@@ -1,3 +1,5 @@
+<img src="apps/web/app/apple-icon.png" width="92" alt="Aigle Eventy sur fond noir">
+
 # Eventy
 
 **Une invitation partageable, une décision privée.** Le visiteur fait sa demande sur le web. L’organisateur garde la main sur chaque billet depuis son iPhone.
