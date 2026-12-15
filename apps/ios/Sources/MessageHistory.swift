@@ -45,6 +45,10 @@ final class MessageHistory {
         do {
             try FileManager.default.createDirectory(at:file.deletingLastPathComponent(), withIntermediateDirectories:true)
             try JSONEncoder().encode(receipts).write(to:file, options:[.atomic, .completeFileProtection])
+            var url = file
+            var attributes = URLResourceValues()
+            attributes.isExcludedFromBackup = true
+            try url.setResourceValues(attributes)
             saveFailed = false
         } catch { saveFailed = true }
     }

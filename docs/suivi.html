@@ -79,17 +79,17 @@ footer{padding-top:22px;color:var(--muted);font-size:14px}
 <summary>Explorer les 72 couvertures</summary>
 <div id="gallery"></div>
 </details>
-<aside><h2>Les 10 derniers points</h2>
-<p>Sur iPhone, ouvrez une fiche acceptée puis choisissez <strong>Ouvrir sur un autre téléphone</strong>. L’invité scanne ce lien avec son appareil photo. Le scanner d’entrée attend le QR du billet.</p>
-<p>Le lot ajoute la pause du scanner, la reprise après une coupure, le retour automatique de luminosité, les grandes polices et des confirmations avec Face ID ou le code. Le portail a été publié depuis GitHub sur Netlify Free. Les billets actifs affichent les consignes renseignées et incluent la fin de l’événement dans le calendrier.</p>
-<p>La publication est terminée. Huit validations sur appareil ou sur sauvegarde restent ouvertes. La protection des mots de passe compromis nécessite le forfait Pro de Supabase et reste désactivée.</p>
-<a href="#dix" id="openTen">Afficher uniquement ces 10 points</a></aside>
-<div class="scope"><label><input id="resume" type="checkbox"> Suivre uniquement les 22 points repris</label><label><input id="finish" type="checkbox"> Suivre les 15 derniers points</label><label><input id="last" type="checkbox"> Suivre les 13 points restants au début du lot</label><label><input id="ten" type="checkbox"> Suivre les 10 derniers points</label><p id="balance" aria-live="polite"></p></div>
+<aside><h2>Billets hors ligne et contrôle des entrées</h2>
+<p><strong>Invité</strong> · Depuis le billet actif, ouvrir <strong>Garder mon billet hors ligne</strong> puis préparer et télécharger le PNG avant de perdre la connexion. La copie contient un QR personnel. Elle peut rester visible après une révocation.</p>
+<p><strong>Organisateur</strong> · Le scanner vérifie le QR en ligne, depuis la caméra ou une photo. Une photo demande une confirmation. Le mode discret masque les noms et la jauge compte les places du groupe.</p>
+<p>Les huit fonctions de ce lot sont intégrées. Les validations physiques et la restauration restent non effectuées. La protection des mots de passe compromis est une option Pro de Supabase laissée désactivée.</p>
+<a href="#huit" id="openEight">Afficher les huit fonctions et leurs limites</a></aside>
+<div class="scope"><label><input id="resume" type="checkbox"> Suivre uniquement les 22 points repris</label><label><input id="finish" type="checkbox"> Suivre les 15 derniers points</label><label><input id="last" type="checkbox"> Suivre les 13 points restants au début du lot</label><label><input id="ten" type="checkbox"> Suivre les 10 derniers points</label><label><input id="eight" type="checkbox"> Suivre les 8 dernières fonctions</label><p id="balance" aria-live="polite"></p></div>
 <nav aria-label="Filtrer les travaux"><select id="phase" aria-label="Phase"><option value="-1">Toutes les phases</option></select></nav>
 <p id="caption" aria-live="polite"></p>
 <div id="items"></div>
 <aside>
-<h2>Les cinq scénarios de validation</h2><p>« À valider » désigne les fonctions déjà intégrées qui attendent une confirmation sur appareil ou sur l’hébergement. Les résultats des essais ci-dessous concernent les versions précédentes. Les mises à jour du lot des dix points ont été compilées sans nouvelle campagne de tests.</p>
+<h2>Les cinq scénarios de validation</h2><p>« Intégré » désigne une fonction livrée dont les essais complémentaires n’ont pas été réalisés. Le détail reste visible sur chaque ligne. Les résultats des essais ci-dessous concernent les versions précédentes. Les huit dernières fonctions ont été développées sans nouvelle campagne de tests.</p>
 <p>Ces vérifications combinent une base PostgreSQL 17 isolée, Chrome et le simulateur iOS. Le portail hébergé affiche sa page privée et renvoie une erreur 404 pour une invitation ou un billet inconnu. Le formulaire hébergé a été utilisé avec une identité fictive, suivie d’une acceptation côté organisateur. La validation sur deux téléphones reste à faire.</p>
 <div id="cases"></div>
 </aside>
@@ -224,12 +224,12 @@ const phases = [
 ["Billets et QR codes",[
 [0,"Billet privé","Jeton opaque, empreinte serveur, QR agrandi sur iPhone et billet individuel web. Aucun jeton dans les URL de requêtes du test navigateur."],
 [0,"Invalidation","Renouvellement d’un billet non utilisé et révocation testés. Le précédent code cesse d’être accepté."],
-[3,"Diffusion du billet","Dans une fiche acceptée, Ouvrir sur un autre téléphone présente le lien personnel sous forme de QR pendant une minute. Le scanner Eventy distingue ce lien du code d’entrée. Ouverture sur deux appareils à confirmer."],
-[3,"Options du billet","Groupe et nombre de places sur le billet agrandi. La luminosité revient à sa valeur précédente après une minute, à la fermeture ou à la sortie de l’app. Mesure physique non confirmée."]]],
+[3,"Diffusion du billet","Lien transférable par QR, masquage immédiat ou après une minute, copie PNG générée sur l’appareil sans nom ni téléphone. Transfert entre deux téléphones non vérifié."],
+[3,"Options du billet","Heure de fin et nombre de places, plein écran et compte à rebours avant le rétablissement de la luminosité. Pas de nouvelle mesure physique."]]],
 ["Scanner et entrées",[
 [0,"Contrôle atomique","Un seul passage accepté lors de deux scans concurrents sur PostgreSQL. Cas invalide, déjà utilisé, révoqué et mauvais événement couverts."],
-[3,"Lecture sur le terrain","Pause manuelle, caméra suspendue pendant la saisie et hors ligne. Une tentative réseau reste manuelle. Le scanner ignore les résultats tardifs d’une autre session. Validation terrain en attente."],
-[3,"Retour de contrôle","Avertissement distinct pour un doublon et déplacement du focus VoiceOver vers le résultat. Vibrations déjà confirmées sur iPhone. Latence de chaque résultat à confirmer."]]],
+[3,"Lecture sur le terrain","Caméra, saisie ou photo. Lecture locale d’un seul QR par image, avec confirmation avant le contrôle serveur. Aucune entrée accordée hors ligne. Essai sur place non effectué."],
+[3,"Retour de contrôle","Compteur de places entrées et attendues, heure à la seconde, mode discret et distinction des doublons. Latence réelle non mesurée."]]],
 ["Partage et notifications",[
 [0,"Journal récent","Demandes, décisions, modifications et contrôles consultables par événement avec filtre de scans."],
 [0,"Messages","Texte personnalisable dans Réglages → SMS des billets. Messages ajoute le lien personnel et attend la décision de l’organisateur. Ouverture puis annulation confirmées sur iPhone sans destinataire."],
@@ -241,10 +241,10 @@ const phases = [
 [0,"Introduction","L’aigle est centré sur une diffusion pastel programmée sur 3,1 secondes. Vibrations synchronisées et désactivables. Un toucher passe le lancement. Un fondu bref remplace l’effet avec Réduire les animations."],
 [0,"Appuis prolongés","Aperçus des événements et invités testés sur simulateur. Menus sur le bandeau et les statistiques. Les actions de gestion conservent leurs confirmations."],
 [0,"Raccourcis et vibrations","Vibrations et appuis prolongés confirmés sur l’iPhone. Les quatre destinations ont été testées en mode démo sur simulateur."],
-[3,"Accessibilité et fluidité","Les noms, numéros et badges peuvent occuper plusieurs lignes. Sélection des badges annoncée, cibles agrandies et navigation au clavier sur le formulaire web. VoiceOver et très grandes polices à confirmer sur appareil."],
-[3,"Robustesse","Le portail surveille la connexion et conserve la saisie tant que la page reste ouverte. Le QR se masque à la déconnexion et le serveur revalide le billet toutes les 45 secondes quand il est affiché. Chrome sur Android réel à confirmer."],
-[3,"Confidentialité et continuité","Rappel à J+23, nettoyage manuel à J+30 avec conservation du journal de l’événement. Correctif appliqué sur Supabase. Outil d’archive chiffrée et de reprise locale ajouté, sans export réel ni restauration de la base hébergée."],
-[3,"Livraison publique","Nouvelle version installée sur iPhone et sur le simulateur du Mac. Portail publié depuis GitHub. Les deux migrations Supabase sont en place. Les cinq parcours sur deux appareils restent à confirmer."]]]
+[3,"Accessibilité et fluidité","Ordre de lecture adapté, statuts et filtres empilés en grandes polices, nombre de places annoncé au résultat, zoom web en paysage. Parcours VoiceOver complet non effectué."],
+[3,"Robustesse","Le portail revalide le billet avant de préparer une copie. Le QR web disparaît hors réseau ou à l’expiration. Le PNG enregistré reste une copie statique. Chrome sur Android réel non vérifié."],
+[3,"Confidentialité et continuité","Masquage des noms, journal local des SMS exclu des sauvegardes lors de son écriture et nettoyage manuel à J+30. L’outil d’archive chiffrée reste disponible. Restauration hébergée non effectuée."],
+[3,"Livraison publique","Application iOS et portail web avec billet PNG sans prestataire supplémentaire. Les cinq parcours sur deux appareils n’ont pas été rejoués."]]]
 ];
 const finishing=new Set(["Sécurité du projet hébergé", "Verrouillage facultatif", "Protection contre les abus", "Hébergement", "Diffusion du billet", "Options du billet", "Lecture sur le terrain", "Retour de contrôle", "Messages", "Historique des SMS", "Raccourcis et vibrations", "Accessibilité et fluidité", "Robustesse", "Confidentialité et continuité", "Livraison publique"]);
 const resumed=new Set(["Sécurité du projet hébergé","Verrouillage facultatif","Lien d’invitation","Présentation personnalisée","Protection contre les abus","Hébergement","Formulaire personnalisable","Synchronisation","Traitement groupé","Fiche enrichie","Diffusion du billet","Options du billet","Lecture sur le terrain","Retour de contrôle","Messages","Historique des SMS","Notifications facultatives","Raccourcis et vibrations","Accessibilité et fluidité","Robustesse","Confidentialité et continuité","Livraison publique"]);
@@ -270,7 +270,7 @@ for(const check of checks){
   };
 }
 reportChecks();
-const names=["Fait","En cours","À faire","À valider","Option Pro"];
+const names=["Fait","En cours","À faire","Intégré","Option Pro"];
 const phase=document.querySelector("#phase"), items=document.querySelector("#items");
 let state=-1;
 const buttons= ["Tout",...names].map((name,i)=>{
@@ -286,7 +286,9 @@ const last=document.querySelector("#last");
 const thirteen=new Set([...finishing].filter(name=>!["Protection contre les abus","Raccourcis et vibrations"].includes(name)));
 const ten=document.querySelector("#ten");
 const focusTen=new Set([...thirteen].filter(name=>!["Verrouillage facultatif","Messages","Historique des SMS"].includes(name)));
-const scopes=[scope,finish,last,ten];
+const eight=document.querySelector("#eight");
+const focusEight=new Set([...focusTen].filter(name=>!["Hébergement","Sécurité du projet hébergé"].includes(name)));
+const scopes=[scope,finish,last,ten,eight];
 for(const input of scopes){
   input.onchange=()=>{
     if(input.checked) scopes.filter(other=>other!==input).forEach(other=>other.checked=false);
@@ -295,21 +297,22 @@ for(const input of scopes){
     render();
   };
 }
-document.querySelector("#openTen").onclick=event=>{
+document.querySelector("#openEight").onclick=event=>{
   event.preventDefault();
-  ten.checked=true;
-  ten.onchange();
+  eight.checked=true;
+  eight.onchange();
   document.querySelector(".scope").scrollIntoView();
 };
+if(location.hash==="#huit") eight.checked=true;
 if(location.hash==="#dix") ten.checked=true;
 if(location.hash==="#treize") last.checked=true;
 if(location.hash==="#finition") finish.checked=true;
 phase.onchange=render;
 function render(){
-  const list=ten.checked?focusTen:last.checked?thirteen:finish.checked?finishing:scope.checked?resumed:null;
+  const list=eight.checked?focusEight:ten.checked?focusTen:last.checked?thirteen:finish.checked?finishing:scope.checked?resumed:null;
   const groups=phases.map(([title,rows],i)=>[title,+phase.value===-1||+phase.value===i?rows.filter(r=>!list||list.has(r[1])):[]]);
   const all=groups.flatMap(([,rows])=>rows);
-  document.querySelector("#balance").textContent=all.length+" points · "+names.map((name,i)=>name+" ("+all.filter(r=>r[0]===i).length+")").join(" · ");
+  document.querySelector("#balance").textContent=all.filter(r=>r[0]===0||r[0]===3).length+" / "+all.length+" fonctionnalités réalisées · "+all.filter(r=>r[0]===3).length+" sans validation complémentaire · "+all.filter(r=>r[0]===4).length+" option(s) payante(s) désactivée(s)";
   buttons.forEach((b,i)=>{
     const count=all.filter(r=>!i||r[0]===i-1).length;
     b.textContent=(i?names[i-1]:"Tout")+" · "+count;
@@ -322,7 +325,7 @@ function render(){
     return visible.length?'<section class="phase"><div class="heading"><span class="num">0'+(index+1)+'</span><h2>'+title+'</h2></div>'+visible.map(([s,name,description])=>
     '<div class="row"><span class="state s'+s+'">'+names[s]+'</span><h3>'+name+'</h3><p>'+description+'</p></div>').join("")+'</section>':"";
   }).join("");
-  document.querySelector("#caption").textContent=shown ? shown+(shown===1?" élément affiché":" éléments affichés")+" · Chaque ligne précise le périmètre validé ou le travail restant." : "Aucun élément pour ces filtres.";
+  document.querySelector("#caption").textContent=shown ? shown+(shown===1?" élément affiché":" éléments affichés")+" · Les résultats d’essais sont distingués des fonctionnalités intégrées." : "Aucun élément pour ces filtres.";
 }
 document.querySelector("#cases").innerHTML=scenarios.map(([title,description])=>'<div class="row"><h3>'+title+'</h3><p>'+description+'</p></div>').join("");
 render();

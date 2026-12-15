@@ -1,4 +1,5 @@
 "use client";
+import OfflineTicket from "./OfflineTicket";
 import Practical from "../Practical";
 import { useEffect, useState } from "react";
 
@@ -69,18 +70,31 @@ export default function TicketPage() {
           signal: request.signal,
         });
         const data: Ticket = await response.json();
+        if (
+          !data ||
+          !("status" in data) ||
+          (data.status !== "active" && !Object.hasOwn(labels, data.status))
+        )
+          throw new Error();
+        if (data.status === "active" && (!data.qr || !response.ok))
+          throw new Error();
         if (request !== current || document.hidden) return;
         if (data.status !== "active") {
           clear();
           setTicket(data);
           return;
         }
-        setTicket(data);
         clearTimeout(expiry);
         const remaining = data.end
           ? Date.parse(data.end) - Date.now()
           : Infinity;
-        if (remaining > 0 && remaining < 60000) {
+        if (remaining <= 0) {
+          clear();
+          setTicket({ status: "closed" });
+          return;
+        }
+        setTicket(data);
+        if (remaining < 60000) {
           expiry = setTimeout(() => {
             clear();
             setTicket({ status: "closed" });
@@ -157,6 +171,21 @@ export default function TicketPage() {
             />
             <span>{large ? "Réduire le QR" : "Agrandir le QR"}</span>
           </button>
+          <OfflineTicket
+            key={[
+              ticket.event,
+              ticket.start,
+              ticket.end,
+              ticket.venue,
+              ticket.seats,
+              ticket.qr,
+            ].join("|")}
+            onInactive={() => {
+              setLarge(false);
+              setTicket(undefined);
+              setAttempt((a) => a + 1);
+            }}
+          />
           <Practical
             title={ticket.event}
             venue={ticket.venue}

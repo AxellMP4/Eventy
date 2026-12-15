@@ -453,3 +453,46 @@ form [role="status"] {
     border: 2px solid currentColor;
   }
 }
+
+.offline-copy {
+  margin: 8px 0 16px;
+  border: 1px solid #405876;
+  background: linear-gradient(130deg, #1d3655, #12253f);
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 0 14px;
+}
+.offline-copy summary {
+  padding: 15px 0;
+  cursor: pointer;
+  color: #d3e8ff;
+  font-weight: 650;
+}
+.offline-copy[open] {
+  padding-bottom: 12px;
+}
+.offline-copy .note {
+  margin: 0 0 16px;
+  text-align: left;
+  color: #ccdaef;
+}
+.offline-copy :focus-visible {
+  outline-offset: -3px;
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .ticket.expanded .ticket-zoom {
+    flex-direction: row;
+  }
+  .ticket.expanded .ticket-zoom img {
+    max-height: 90dvh;
+    width: min(55vw, 90dvh);
+  }
+  .ticket.expanded .ticket-zoom span {
+    margin-inline: 8px;
+  }
+}
+@media (forced-colors: active) {
+  .ticket-zoom img {
+    forced-color-adjust: none;
+  }
+}

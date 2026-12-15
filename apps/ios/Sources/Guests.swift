@@ -20,7 +20,8 @@ struct PeopleView: View {
     @State private var review = false
     @State private var all = false
     @State private var selection = "Tous"
-    private let flags = ["Tous","À envoyer","Envoi signalé","Entrés","Absents"]
+    @Environment(\.dynamicTypeSize) private var size
+    private let flags = ["Tous","À envoyer","Envoi signalé","À accueillir","Entrés","Absents"]
     @State private var order = GuestOrder.recent
     private enum GuestOrder: String, CaseIterable {
         case recent = "Récents"
@@ -35,6 +36,7 @@ struct PeopleView: View {
                 guard let id = guest.ticketId else { return false }
                 return guest.usedAt == nil && guest.status == .accepted && !sent.contains(id)
             case "Envoi signalé": return guest.ticketId.map { sent.contains($0) } ?? false
+            case "À accueillir": return guest.status == .accepted && guest.usedAt == nil && guest.ticketId != nil
             case "Entrés": return guest.usedAt != nil
             case "Absents": return guest.absent
             default: return true
@@ -61,7 +63,8 @@ struct PeopleView: View {
                 else {
                     EventPicker(all:$all)
                     SearchBar(query:$query,placeholder:"Nom, téléphone ou badge")
-                    HStack {
+                    let adaptive = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading,spacing:10)) : AnyLayout(HStackLayout())
+                    adaptive {
                         Menu {
                             Button("Tous les statuts") { desk.filter = nil }
                             ForEach(Status.allCases,id:\.self) { s in Button(s == .declined ? "Refus et absences" : s.label) { desk.filter = s } }
@@ -83,7 +86,7 @@ struct PeopleView: View {
                         }
                     }.scrollIndicators(.hidden)
                     let matches = rows
-                    HStack {
+                    adaptive {
                         Text("\(matches.count) fiches").font(.caption).foregroundStyle(.secondary)
                         Spacer()
                         ExportGuestsButton(guests:matches).font(.subheadline)
@@ -133,10 +136,12 @@ private struct GuestRow: View {
     @Environment(Desk.self) private var desk
     let guest: Guest
     let eventName: String?
+    @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         VStack(alignment:.leading,spacing:9) {
             if let eventName { Text(eventName).font(.caption).foregroundStyle(Color.ice) }
-            HStack(spacing:12) {
+            let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading)) : AnyLayout(HStackLayout(spacing:12))
+            layout {
                 Text(guest.initials)
                     .font(.subheadline.bold()).foregroundStyle(guest.accent)
                     .frame(width:42,height:42).background(guest.accent.opacity(0.16),in:Circle()).accessibilityHidden(true)
@@ -154,7 +159,7 @@ private struct GuestRow: View {
                 Label(latest?.status.rawValue ?? "Aucun SMS sur cet iPhone",systemImage:"message")
                     .font(.caption).foregroundStyle(latest?.status == .sent ? Color.mint : Color.secondary)
             }
-            HStack {
+            layout {
                 Label(guest.usedAt != nil ? "Entré" : guest.statusLabel,
                       systemImage:guest.ticketId == nil ? "person" : "ticket")
                     .foregroundStyle(guest.status.color)
@@ -175,6 +180,7 @@ struct GuestView: View {
     @AppStorage("portal") private var portal = Supabase.portalURL
     @State private var sms = false
     @State private var transfer = false
+    @State private var closed = false
     private let actions = ["reissue":"Réaccepter et créer un nouveau billet","accepted":"Accepter et créer le billet","declined":"Refuser la demande",
                            "revoked":"Révoquer le billet","renew":"Remplacer le QR et invalider l’ancien",
                            "delete":"Supprimer la fiche et le billet"]
@@ -203,7 +209,9 @@ struct GuestView: View {
                     }
                 }
                 if g.status == .accepted {
-                    if g.usedAt == nil && e.canScan { ticket(g) }
+                    if !closed && g.usedAt == nil && e.canScan {
+                        ticket(g)
+                    }
                     Section {
                         if g.usedAt == nil && !e.archived {
                             Button("Renouveler le billet") { confirm = "renew" }
@@ -260,10 +268,18 @@ struct GuestView: View {
                     }
                 }
             }
+            .task(id:e.endsAt) {
+                closed = false
+                while e.endsAt > .now {
+                    do { try await Task.sleep(for:.seconds(min(3600,e.endsAt.timeIntervalSinceNow))) }
+                    catch { return }
+                }
+                closed = true; zoom = nil; transfer = false
+            }
             .sheet(item:$edit) { GuestEditor(guest:$0,new:false) }
             .sheet(isPresented:Binding(get:{zoom != nil},set:{if !$0 { zoom = nil }})) {
-                if let zoom, desk.source.token(for:g) == zoom, g.usedAt == nil, g.status == .accepted, e.canScan {
-                    TicketDisplay(name:g.name, event:e.name, token:zoom, seats:g.seats)
+                if !desk.stale, let zoom, desk.source.token(for:g) == zoom, g.usedAt == nil, g.status == .accepted, e.canScan {
+                    TicketDisplay(name:g.name, event:e.name, token:zoom, seats:g.seats, endsAt:e.endsAt)
                 } else {
                     ContentUnavailableView("Billet indisponible", systemImage:"ticket")
                 }
@@ -273,7 +289,10 @@ struct GuestView: View {
 
     @ViewBuilder private func ticket(_ guest: Guest) -> some View {
         Section("Billet personnel") {
-            if let code = desk.source.token(for:guest) {
+            if desk.stale && !desk.demo {
+                Label("Actualisez les données pour afficher et partager le billet.",systemImage:"wifi.exclamationmark")
+                Button("Actualiser") { Task { await desk.refresh() } }
+            } else if let code = desk.source.token(for:guest) {
                 Button { zoom = code } label: {
                     QR(value:code).frame(maxWidth:220).frame(maxWidth:.infinity)
                 }.accessibilityLabel("Agrandir le QR")
@@ -287,8 +306,8 @@ struct GuestView: View {
                             if !desk.stale, let current = desk.data.guests.first(where: { $0.id == id }),
                                current.status == .accepted, current.usedAt == nil,
                                desk.source.token(for:current) == code,
-                               desk.data.events.contains(where: { $0.id == current.eventId && $0.canScan }) {
-                                TicketTransfer(url:url,guest:current.name)
+                               let active = desk.data.events.first(where: { $0.id == current.eventId && $0.canScan }) {
+                                TicketTransfer(url:url,guest:current.name,endsAt:active.endsAt)
                             } else {
                                 ContentUnavailableView("Billet indisponible",systemImage:"ticket")
                             }

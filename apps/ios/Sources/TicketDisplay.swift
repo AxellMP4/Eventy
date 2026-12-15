@@ -5,6 +5,7 @@ struct TicketDisplay: View {
     let event: String
     let token: String
     var seats = 1
+    var endsAt: Date?
     var report: ((Bool) -> Void)? = nil
     @State private var zoomed = false
     @State private var boostID = UUID()
@@ -12,13 +13,17 @@ struct TicketDisplay: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("haptics") private var haptics = true
     @State private var previousBrightness: CGFloat?
+    @State private var restoreAt: Date?
 
     var body: some View {
         ScrollView {
-        VStack(spacing: 20) {
+        VStack(spacing: 18) {
             if !zoomed {
-                Text(name).font(.title2.bold())
-                Text(event)
+                Label("Billet personnel",systemImage:"ticket.fill")
+                    .font(.subheadline.bold()).foregroundStyle(Color.ice)
+                Text(name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Text(event).foregroundStyle(.secondary)
+                if let endsAt { Text("Fin le " + endsAt.eventyTime).font(.footnote).foregroundStyle(.secondary) }
                 if seats > 1 { Label("Groupe de \(seats) personnes · Entrée ensemble",systemImage:"person.2.fill").font(.headline) }
             }
             Button { zoomed.toggle() } label: {
@@ -32,16 +37,20 @@ struct TicketDisplay: View {
                     previousBrightness = UIScreen.main.brightness
                     UIScreen.main.brightness = 1
                     boostID = UUID()
+                    restoreAt = .now.addingTimeInterval(60)
                 }
             } label: {
                 Label(previousBrightness == nil ? "Augmenter la luminosité" : "Rétablir la luminosité", systemImage:"sun.max")
             }.buttonStyle(.bordered)
-            if previousBrightness != nil {
-                Text("Retour automatique à la luminosité précédente après une minute.").font(.footnote).foregroundStyle(.secondary)
+            if let restoreAt {
+                HStack {
+                    Text("Luminosité rétablie dans")
+                    Text(restoreAt,style:.timer).monospacedDigit().fixedSize()
+                }.font(.footnote).foregroundStyle(.secondary)
             }
             Button("Fermer") { dismiss() }
         }
-        .padding().multilineTextAlignment(.center)
+        .padding().frame(maxWidth:.infinity).multilineTextAlignment(.center)
         }
         .task(id:previousBrightness != nil) {
             guard previousBrightness != nil else { return }
@@ -49,6 +58,7 @@ struct TicketDisplay: View {
             restore()
         }
         .opacity(phase == .active ? 1 : 0)
+        .accessibilityHidden(phase != .active)
         .onChange(of:phase) { if phase != .active { restore() } }
         .onDisappear { restore() }
         .sensoryFeedback(.selection,trigger:previousBrightness != nil) { _,_ in haptics && phase == .active }
@@ -66,12 +76,14 @@ struct TicketDisplay: View {
             }
         }
         previousBrightness = nil
+        restoreAt = nil
     }
 }
 
 struct TicketTransfer: View {
     let url:URL
     let guest:String
+    let endsAt:Date
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
     @State private var until = Date.now.addingTimeInterval(60)
@@ -82,10 +94,13 @@ struct TicketTransfer: View {
                 Text(guest).font(.title2.bold())
                 Text("Utilisez l’appareil photo du téléphone de l’invité pour ouvrir le billet.")
                 TimelineView(.periodic(from:.now, by:1)) { context in
-                    if phase == .active && context.date < until {
+                    if context.date >= endsAt {
+                        Text("Événement terminé")
+                    } else if phase == .active && context.date < until {
                         QR(value:url.absoluteString).frame(maxWidth:380)
                             .accessibilityLabel("Lien personnel à scanner avec l’appareil photo de l’invité")
-                        Text("Masquage dans \(Int(ceil(until.timeIntervalSince(context.date)))) s").monospacedDigit()
+                        Text("Masquage dans \(Int(ceil(min(endsAt,until).timeIntervalSince(context.date)))) s").monospacedDigit()
+                        Button("Masquer maintenant",systemImage:"eye.slash") { until = .distantPast }.frame(minHeight:44)
                     } else {
                         Button("Afficher le lien pendant une minute") { until = .now.addingTimeInterval(60) }
                             .buttonStyle(.borderedProminent)

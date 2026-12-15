@@ -40,7 +40,13 @@ Chaque lien utilise le chemin `/i/<identifiant aléatoire>`. La page d’accueil
 
 Dans la fiche d’un invité accepté, **Ouvrir sur un autre téléphone** crée un QR de transfert affiché pendant une minute. L’invité l’ouvre avec son appareil photo, puis présente le QR du billet à l’entrée. Le scanner distingue les deux codes. Le masquage du lien ne révoque pas le billet.
 
-[Suivi des dix derniers points](docs/suivi.html#dix) · [Guide iPhone](docs/iphone.md) · [Archives chiffrées](docs/developpement.md#archives-chiffrées)
+[Suivi des huit dernières fonctions](docs/suivi.html#huit) · [Guide iPhone](docs/iphone.md) · [Archives chiffrées](docs/developpement.md#archives-chiffrées)
+
+## Garder le billet hors ligne
+
+Depuis un billet actif, ouvrez **Garder mon billet hors ligne → Préparer mon billet → Télécharger le billet PNG**. La copie gratuite est créée dans le navigateur. Elle contient le QR personnel, la date, le lieu et le nombre de places. Toute personne disposant de cette copie peut la présenter. Gardez-la confidentielle.
+
+Dans **Scanner**, utilisez la caméra ou **Lire un QR depuis Photos**. Une image nécessite une confirmation avant d’enregistrer le passage. Le contrôle se fait toujours en ligne. L’option **Masquer les noms** permet d’afficher le résultat sans identité.
 
 ## Avancement du 15 décembre 2026
 
@@ -51,7 +57,7 @@ Pour filtrer les travaux par phase et par état, ouvrir [le tableau de suivi](do
 | Fait | Installation iPhone, brouillon privé, duplication, tri, synthèse globale, halo pastel, introduction, site par événement, formulaire configurable, validation groupée, synchronisation en direct et déploiement GitHub sur Netlify Free. Verrouillage facultatif, vibrations, export, SMS et journal local intégrés. |
 | En ligne | Billets avec consignes, calendrier complet et actualisation automatique. Conservation du journal des événements après nettoyage manuel. |
 | Option payante | Protection des mots de passe compromis de Supabase désactivée sur le forfait gratuit. |
-| À valider | Restauration hébergée, accessibilité, scanner, luminosité et parcours sur deux appareils. |
+| Intégré sans essai complémentaire | Billet PNG, transfert, luminosité, lecture par photo, résultats, accessibilité, robustesse et confidentialité. Les essais physiques et la restauration hébergée n’ont pas été effectués sur cette version. |
 
 ## Essayer l’app iPhone
 

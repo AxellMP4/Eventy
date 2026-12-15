@@ -56,6 +56,14 @@ La vue agrandie du billet indique le nombre de places du groupe. La luminosité 
 
 Dans **Réglages → Portail d’invitation → Modifier le site**, le changement d’adresse nécessite une confirmation puis Face ID ou le code de l’iPhone. La saisie seule ne modifie aucun lien.
 
+## Présenter un billet sans réseau
+
+Avant de partir, ouvrez le billet dans le navigateur puis **Garder mon billet hors ligne → Préparer mon billet**. **Télécharger le billet PNG** enregistre une image. Sur les appareils compatibles, **Enregistrer ou partager…** ouvre aussi le menu du téléphone. Dans Fichiers ou Photos, présentez l’image à l’entrée. La copie est personnelle, statique et indépendante du navigateur. Une modification de date ou de lieu ne met pas à jour l’image. Une révocation invalide le code au contrôle.
+
+Le scanner de l’organisateur doit rester connecté. Depuis **Scanner → Lire un QR depuis Photos**, choisissez une seule image contenant un QR de billet. L’analyse se fait sur l’iPhone. Confirmez le contrôle pour enregistrer l’entrée si le billet est valide. L’app ne téléverse pas la photo. Une image du QR de transfert ne peut pas servir de billet.
+
+**Masquer les noms** active le mode discret pour les résultats du contrôle. La jauge compte les places, accompagnants compris. Le filtre **Invités → À accueillir** retrouve les invités acceptés munis d’un billet non utilisé. Si les données sont anciennes, actualisez avant de partager un billet.
+
 ## Nettoyer les fiches après l’événement
 
 Dans **Modifier → Conservation des fiches**, la date prévue correspond à 30 jours après la fin, en heure de Paris. Une semaine avant cette date, le rappel apparaît sur **Accueil**, même pour un événement archivé. Touchez son nom pour ouvrir la liste concernée. Le rappel reste visible tant que des fiches sont présentes. Dès l’échéance, **Supprimer les fiches échues** dans cette section propose de confirmer le nombre de fiches et de retirer également leurs billets. La suppression reste manuelle et conserve l’événement. Le nettoyage conserve les lignes de création et de modification de l’événement. Archiver ne supprime aucune fiche.
