@@ -29,9 +29,11 @@ export default function Souvenir({ ticket: t }: { ticket: MemoryTicket }) {
           style={{
             backgroundImage:
               "url(" +
-              (art >= 0 && art < 72
-                ? "/landscapes/" + art + ".svg"
-                : "/nuit.svg") +
+              (art === 39
+                ? "/landscapes/live.svg"
+                : art >= 0 && art < 72
+                  ? "/landscapes/" + art + ".svg"
+                  : "/nuit.svg") +
               ")",
             filter: "hue-rotate(" + (t.hue ?? 0) + "deg)",
           }}

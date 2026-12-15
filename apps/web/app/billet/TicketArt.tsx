@@ -10,10 +10,12 @@ const clamp = (v: number) => Math.max(-1, Math.min(1, v));
 const fallback =
   "Inclinaison indisponible. Faites glisser le doigt sur le paysage.";
 
-function Artwork({
+export default function TicketArt({
+  enlarge,
   ticket,
   paused,
 }: {
+  enlarge: () => void;
   ticket: ActiveTicket;
   paused: boolean;
 }) {
@@ -23,6 +25,7 @@ function Artwork({
   const [message, setMessage] = useState("");
   const [reduced, setReduced] = useState(true);
   const d = design(ticket);
+  const [back, setBack] = useState(false);
   const level = ticket.tilt ?? 2;
   const available = !reduced && level > 0;
   const active = available && visible && !paused;
@@ -151,126 +154,121 @@ function Artwork({
 
   return (
     <>
-      <div className="art-window" ref={art}>
-        <div className="ticket-land">
-          <div
-            aria-hidden="true"
-            className="ticket-scene"
-            style={{
-              backgroundImage: 'url("' + d.image + '")',
-              backgroundPosition: ticket.cover ? "center" : "right center",
-              filter: "hue-rotate(" + (ticket.hue ?? 0) + "deg)",
-            }}
-          />
-          <div aria-hidden="true" className="ticket-ornament" />
-          {ticket.foil !== false && (
-            <div aria-hidden="true" className="ticket-foil" />
-          )}
-          <div className="ticket-title">
+      <div className="concert-shell">
+        <div
+          className="concert"
+          style={
+            {
+              "--paper": d.stub,
+              "--head": d.highlight,
+              "--ice": d.text,
+              "--round": d.radius / 6.7 + "cqw",
+            } as CSSProperties
+          }
+        >
+          <div ref={art} className="concert-face">
+            <div
+              className="concert-land"
+              style={{
+                backgroundImage: 'url("' + d.image + '")',
+                backgroundSize: d.stage ? "100% 100%" : "cover",
+                backgroundPosition: ticket.cover ? "center" : "right center",
+                filter: "hue-rotate(" + (ticket.hue ?? 0) + "deg)",
+              }}
+            />
             {ticket.foil !== false && (
-              <div className="microfoil" aria-hidden="true" />
+              <>
+                <div className="rays" />
+                <div className="dust" />
+                <div className="seal" aria-hidden="true">
+                  🦅
+                </div>
+              </>
             )}
-            <header>
-              Eventy{" "}
-              <b
-                className={ticket.foil !== false ? "eagle-seal" : ""}
-                aria-hidden="true"
+            <div className="concert-type">
+              <div className="eyebrow">EVENTY / LIVE {d.year}</div>
+              <h1
+                style={{
+                  fontSize:
+                    Math.max(
+                      4,
+                      Math.min(9.25, 92 / Math.max(1, ticket.event.length)),
+                    ) + "cqw",
+                }}
               >
-                {ticket.foil !== false ? "🦅" : d.mark}
-              </b>
-            </header>
-            <h1>{ticket.event}</h1>
-          </div>
-        </div>
-      </div>
-      {available && (
-        <div className="motion-switch">
-          <button type="button" aria-pressed={enabled} onClick={toggle}>
-            {enabled ? "Couper la 3D" : "Activer la 3D"}
-          </button>
-          <small role="status">
-            {message ||
-              (enabled ? "Inclinez le téléphone" : "Ou glissez sur le paysage")}
-          </small>
-        </div>
-      )}
-    </>
-  );
-}
-
-export default function TicketArt({
-  ticket,
-  paused,
-  enlarge,
-}: {
-  ticket: ActiveTicket;
-  paused: boolean;
-  enlarge: () => void;
-}) {
-  const d = design(ticket);
-  const [back, setBack] = useState(false);
-  return (
-    <>
-      <div
-        className={back ? "souvenir reverse" : "souvenir"}
-        data-theme={d.layout}
-        style={
-          {
-            "--paper": d.base,
-            "--ink": d.ink,
-            "--accent": d.accent,
-            "--radius": d.radius + "px",
-          } as CSSProperties
-        }
-      >
-        <Artwork ticket={ticket} paused={paused} />
-        <div className="ticket-info">
-          <small>{ticket.label || "Billet personnel"}</small>
-          <strong>{ticket.name}</strong>
-          <div>{d.date}</div>
-          <div>{ticket.venue}</div>
-          <b>{d.places}</b>
-        </div>
-        <div className="perforation" aria-hidden="true" />
-        {back ? (
-          <div className="ticket-reverse">
-            <strong>Infos pratiques</strong>
-            <div>Horaires indiqués en heure de Paris.</div>
-            {ticket.practical && <div>{ticket.practical}</div>}
-            <div>
-              Présentez votre QR à l’entrée. Gardez ce billet confidentiel.
+                {ticket.event}
+              </h1>
+              <div className="when">{d.passDate}</div>
+              <div className="where">{ticket.venue}</div>
+              <div className="concert-meta">
+                <div>
+                  <span>INVITÉ</span>
+                  <strong>{ticket.name}</strong>
+                </div>
+                {d.gate && (
+                  <div>
+                    <span>PORTE</span>
+                    <strong>{d.gate}</strong>
+                  </div>
+                )}
+                <div>
+                  <span>ACCÈS</span>
+                  <strong>{d.access}</strong>
+                </div>
+              </div>
             </div>
           </div>
-        ) : (
           <button
             type="button"
-            className="ticket-zoom"
-            aria-expanded={false}
+            className="concert-stub"
             onClick={enlarge}
+            aria-label="Agrandir le QR du billet"
           >
+            <b>
+              PASS · {ticket.seats} {ticket.seats > 1 ? "PLACES" : "PLACE"}
+            </b>
             <img
-              width="320"
-              height="320"
+              width="512"
+              height="512"
               src={ticket.qr}
               alt="QR code personnel à présenter à l’entrée"
             />
-            <span>Agrandir le QR</span>
+            {ticket.reference && <code>N° {ticket.reference}</code>}
+            <b>PERSONNEL</b>
+          </button>
+        </div>
+      </div>
+      <div className="pass-actions">
+        <button type="button" onClick={enlarge}>
+          Présenter mon billet
+        </button>
+        {available && (
+          <button type="button" aria-pressed={enabled} onClick={toggle}>
+            {enabled ? "Couper la 3D" : "Activer la 3D"}
           </button>
         )}
       </div>
-      {d.layout === "foil" && !back && (
-        <button type="button" className="present" onClick={enlarge}>
-          Présenter mon billet
-        </button>
-      )}
+      {message && <p role="status">{message}</p>}
       <button
+        className="back"
         type="button"
-        className="back flip-ticket"
-        aria-pressed={back}
+        aria-expanded={back}
         onClick={() => setBack(!back)}
       >
-        {back ? "Voir le recto et le QR" : "Voir le verso · Infos pratiques"}
+        {back ? "Masquer les informations" : "Voir les informations"}
       </button>
+      {back && (
+        <div className="concert-details">
+          <strong>{ticket.event}</strong>
+          <div>
+            {ticket.name} · {d.places}
+          </div>
+          <div>{d.date} · heure de Paris</div>
+          <div>{ticket.venue}</div>
+          {ticket.label && <div>{ticket.label}</div>}
+          {ticket.practical && <p>{ticket.practical}</p>}
+        </div>
+      )}
     </>
   );
 }

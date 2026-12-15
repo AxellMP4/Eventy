@@ -17,7 +17,7 @@ extension View {
     func eventyPage(_ title: String) -> some View {
         background(Color.ink.ignoresSafeArea())
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.ink,for:.navigationBar)
+            .toolbarBackground(.automatic,for:.navigationBar)
     }
 }
 
@@ -94,6 +94,7 @@ struct EventHero: View {
     let event: Event
     var compact = false
     var preview = false
+    var embedded = false
     var body: some View {
         VStack(alignment:.leading,spacing:9) {
             HStack(spacing:7) {
@@ -112,12 +113,7 @@ struct EventHero: View {
                 .id(event.art)
                 .transition(.opacity)
         }
-        .overlay {
-            RoundedRectangle(cornerRadius:CGFloat(event.ticketRadius))
-                .strokeBorder(event.ticketAccent.opacity(0.25),lineWidth:1)
-        }
-        .clipShape(RoundedRectangle(cornerRadius:CGFloat(event.ticketRadius)))
-        .panel(CGFloat(event.ticketRadius))
+        .clipShape(RoundedRectangle(cornerRadius:embedded ? 0 : 22,style:.continuous))
     }
 }
 

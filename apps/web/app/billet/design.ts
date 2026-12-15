@@ -12,6 +12,7 @@ export type ActiveTicket = {
   map_pin?: string;
   seats: number;
   qr: string;
+  reference?: string;
   art?: number;
   hue?: number;
   cover?: string;
@@ -29,11 +30,14 @@ export function design(t: ActiveTicket) {
   const ink = catalog.inks[(t.tint ?? 0) - 1];
   const accent = ink ? (paper ? ink.dark : ink.light) : theme.accent;
   const art = t.art ?? -1;
-  const image = t.cover
-    ? "data:image/jpeg;base64," + t.cover
-    : art >= 0 && art < 72
-      ? "/landscapes/" + art + ".svg"
-      : "/nuit.svg";
+  const stage = !t.cover && art === 39;
+  const image = stage
+    ? "/landscapes/live.svg"
+    : t.cover
+      ? "data:image/jpeg;base64," + t.cover
+      : art >= 0 && art < 72
+        ? "/landscapes/" + art + ".svg"
+        : "/nuit.svg";
   const format = (value: string, date: boolean) =>
     new Date(value).toLocaleString("fr-FR", {
       timeZone: "Europe/Paris",
@@ -42,8 +46,30 @@ export function design(t: ActiveTicket) {
     });
   const day = (value: string) =>
     new Date(value).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" });
+  const parts = (t.label || "")
+    .split("·")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const gate = parts.find((p) => /^porte .+/i.test(p));
+  const options = { timeZone: "Europe/Paris" };
+  const when = new Date(t.start);
+  const startDate = when.toLocaleDateString("fr-FR", {
+    ...options,
+    dateStyle: "long",
+  });
+  const startTime = when
+    .toLocaleTimeString("fr-FR", { ...options, timeStyle: "short" })
+    .replace(":", " h ");
   return {
     ...theme,
+    stage,
+    passDate: startDate + " · " + startTime,
+    year: when.toLocaleDateString("fr-FR", { ...options, year: "2-digit" }),
+    gate: gate?.slice(6).trim(),
+    access: parts.filter((p) => p !== gate).join(" · ") || "Standard",
+    stub: stage ? "#140d3a" : paper ? "#181627" : "#" + theme.base,
+    highlight: stage ? "#321c70" : paper ? "#3a3545" : "#" + theme.base,
+    text: "#" + (paper ? theme.base : accent),
     image,
     base: "#" + theme.base,
     accent: "#" + accent,

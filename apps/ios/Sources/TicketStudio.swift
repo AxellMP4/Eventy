@@ -1,14 +1,5 @@
 import SwiftUI
 
-private struct Perforation: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to:CGPoint(x:rect.minX,y:rect.midY))
-            path.addLine(to:CGPoint(x:rect.maxX,y:rect.midY))
-        }
-    }
-}
-
 struct DesignedTicket: View {
     let event: Event
     let name: String
@@ -20,66 +11,37 @@ struct DesignedTicket: View {
     @AppStorage("haptics") private var haptics = true
 
     var body: some View {
-        let theme = event.ticketTheme
-        let accent = event.ticketAccent
-        let outline = RoundedRectangle(cornerRadius:CGFloat(event.ticketRadius),style:.continuous)
-        VStack(spacing:12) {
-            if event.perforated && !reverse {
-                StubPass(event:event,name:name,seats:seats,token:token,enlarge:enlarge)
-            } else {
-            VStack(spacing:0) {
-                TicketArt(event:event)
-                VStack(alignment:.leading,spacing:9) {
-                    Text(event.ticketLabel.isEmpty ? "Billet personnel" : event.ticketLabel)
-                        .textCase(.uppercase).tracking(1.6).font(.caption.bold()).foregroundStyle(accent)
-                    Text(name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                    Label(event.ticketDates,systemImage:"calendar")
-                    Label(event.venue.isEmpty ? "Lieu à préciser" : event.venue,systemImage:"mappin.and.ellipse")
+        VStack(spacing:16) {
+            if reverse {
+                VStack(alignment:.leading,spacing:10) {
+                    Text(event.name.isEmpty ? "Votre événement" : event.name).font(.title2.bold())
+                    Text(name).font(.headline)
+                    Label(event.ticketDates + " · Paris",systemImage:"calendar")
+                    Label(event.venue,systemImage:"mappin")
                     Label(seats > 1 ? "\(seats) places · Entrez ensemble" : "1 place · Entrée unique",systemImage:"person.2")
-                        .foregroundStyle(accent).bold()
-                }.font(.subheadline)
-                 .frame(maxWidth:.infinity,alignment:.leading).padding(20)
-                 .multilineTextAlignment(.leading)
-                Perforation().stroke(accent.opacity(0.55),style:StrokeStyle(lineWidth:1,dash:[5,5]))
-                    .padding(.horizontal,15).frame(height:20)
-                    .overlay { HStack { Circle().offset(x:-10); Spacer(); Circle().offset(x:10) }
-                        .foregroundStyle(.black).blendMode(.destinationOut) }
-                Group {
-                    if reverse {
-                        VStack(alignment:.leading,spacing:10) {
-                            Label("Infos pratiques",systemImage:"info.circle").font(.headline)
-                            Text("Horaires indiqués en heure de Paris.")
-                            if !event.practical.isEmpty { Text(event.practical) }
-                            Text("Gardez ce billet confidentiel. Présentez le QR à l’entrée.")
-                        }.multilineTextAlignment(.leading).frame(maxWidth:.infinity,minHeight:180,alignment:.topLeading)
-                    } else if let token {
-                        Button { enlarge?() } label: {
-                            VStack(spacing:10) {
-                                QR(value:token).frame(maxWidth:240)
-                                Label("Agrandir le QR",systemImage:"arrow.up.left.and.arrow.down.right").font(.footnote.bold())
+                    if !event.ticketLabel.isEmpty { Text(event.ticketLabel).bold() }
+                    if !event.program.isEmpty { Text(event.program) }
+                    if !event.practical.isEmpty { Text(event.practical) }
+                }.frame(maxWidth:.infinity,alignment:.leading).multilineTextAlignment(.leading).padding(20).panel(22)
+            } else {
+                AdmissionPass(event:event,name:name,seats:seats,token:token)
+                    .overlay(alignment:.trailing) {
+                        if let enlarge {
+                            GeometryReader { geo in
+                                Button(action:enlarge) { Color.clear.contentShape(Rectangle()) }
+                                    .buttonStyle(.plain)
+                                    .frame(width:geo.size.width*0.26,height:geo.size.height)
+                                    .frame(maxWidth:.infinity,alignment:.trailing)
+                                    .accessibilityLabel("Agrandir le QR")
                             }
-                        }.buttonStyle(.plain)
-                         .accessibilityLabel("Agrandir le QR du billet de " + name)
-                    } else {
-                        HStack(spacing:14) {
-                            Image(systemName:"qrcode").font(.system(size:50)).foregroundStyle(.black)
-                                .padding(9).background(.white,in:RoundedRectangle(cornerRadius:10))
-                            Text("Aperçu fictif\nAucun accès").font(.footnote.bold())
                         }
                     }
-                }.padding(16)
+                if token == nil { Text("Aperçu fictif · Aucun accès").font(.footnote).foregroundStyle(.secondary) }
+                else if seats > 1 { Text("\(seats) places · Entrez ensemble").font(.headline) }
             }
-            .foregroundStyle(theme.ink)
-            .background(LinearGradient(colors:[accent.opacity(0.12),.clear],startPoint:.topTrailing,endPoint:.bottomLeading))
-            .background(Color(ticketRGB:theme.base))
-            .overlay(outline.strokeBorder(accent.opacity(0.3)))
-            .compositingGroup()
-            .clipShape(outline)
-            .shadow(color:accent.opacity(0.12),radius:20,y:6)
-            }
-            Button(reverse ? "Voir le recto" : "Voir le verso",systemImage:"arrow.triangle.2.circlepath") {
+            Button(reverse ? "Voir le recto" : "Voir les informations",systemImage:"arrow.triangle.2.circlepath") {
                 withAnimation(reduced ? nil : .easeInOut(duration:0.22)) { reverse.toggle() }
-            }.buttonStyle(.bordered)
+            }.buttonStyle(.bordered).frame(minHeight:44)
         }
         .sensoryFeedback(.selection,trigger:reverse) { _,_ in haptics }
     }
@@ -104,9 +66,12 @@ struct TicketStudio: View {
                         Text("Modèle \(event.ticketStyle + 1) sur \(catalog.styles.count)")
                             .font(.caption).foregroundStyle(.secondary)
                     }
-                    if !event.perforated {
-                        Button("Découvrir les 12 billets à talon",systemImage:"sparkles") {
-                            if let i = catalog.styles.firstIndex(where:{ $0.layout == "foil" }) { event.chooseTheme(i) }
+                    if !event.usesStage || !event.ticketFoil || event.ticketTheme.scene != 39 {
+                        Button("Choisir Nuit holographique",systemImage:"sparkles") {
+                            if let i = catalog.styles.firstIndex(where:{ $0.scene == 39 }) {
+                                event.chooseTheme(i)
+                                event.ticketFoil = true
+                            }
                         }.buttonStyle(.bordered)
                     }
                     ScrollViewReader { carousel in
@@ -137,7 +102,7 @@ struct TicketStudio: View {
                         .onChange(of:event.ticketStyle) { carousel.scrollTo(event.ticketStyle,anchor:.center) }
                     }
                     VStack(alignment:.leading,spacing:14) {
-                        Text("Les 12 modèles à talon proposent un décor. Vous pouvez ensuite en choisir un autre.")
+                        Text("Chaque billet possède un talon. Les 12 ambiances proposent un décor que vous pouvez changer.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Button { gallery = true } label: {
                             HStack {
@@ -149,12 +114,12 @@ struct TicketStudio: View {
                         }.frame(minHeight:44)
                         Divider()
                         Text("Mention sur le billet").font(.headline)
-                        TextField("Ex. Balcon · Porte B",text:$event.ticketLabel).textFieldStyle(.roundedBorder)
+                        TextField("Ex. Porte B · Fosse",text:$event.ticketLabel).textFieldStyle(.roundedBorder)
                             .onChange(of:event.ticketLabel) {
                                 let limited = String(event.ticketLabel.unicodeScalars.prefix(36))
                                 if limited != event.ticketLabel { event.ticketLabel = limited }
                             }
-                        Text("Visible par tous les invités de cet événement.").font(.footnote).foregroundStyle(.secondary)
+                        Text("Séparez la porte et l’accès par un point médian · pour les afficher en deux colonnes. Visible sur tous les billets.").font(.footnote).foregroundStyle(.secondary)
                         Divider()
                         Picker("Encre",selection:$event.ticketTint) {
                             Text("Du modèle").tag(0)

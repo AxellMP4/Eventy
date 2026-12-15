@@ -1,5 +1,6 @@
 import { portal } from "../../database";
 import QRCode from "qrcode";
+import { createHash } from "node:crypto";
 
 const headers = {
   "Cache-Control": "private, no-store",
@@ -58,6 +59,10 @@ export async function POST(request: Request) {
     if (ticket.status !== "active") return reply({ status: ticket.status });
     return reply({
       ...ticket,
+      // Repère visuel court uniquement. Le contrôle utilise toujours le QR entier.
+      reference: String(
+        createHash("sha256").update(token).digest().readUInt16BE(0) % 10000,
+      ).padStart(4, "0"),
       qr: await QRCode.toDataURL(token, {
         margin: 4,
         width: 512,

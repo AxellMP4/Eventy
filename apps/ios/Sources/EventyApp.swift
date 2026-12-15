@@ -170,9 +170,8 @@ struct Workspace: View {
 
     var body: some View {
         VStack(spacing:0) {
-            if desk.demo || desk.stale || desk.busy {
+            if desk.stale || desk.busy {
                 HStack {
-                    if desk.demo { Text("DÉMO · Données fictives").foregroundStyle(Color.ice) }
                     if desk.busy { ProgressView() }
                     if desk.stale {
                         Button("Hors ligne · Réessayer") { Task { await desk.refresh() } }.tint(.orange)
@@ -203,18 +202,17 @@ struct Workspace: View {
                                 }
                             }
                         }
-                }.toolbar(.hidden,for:.tabBar).tabItem { Label("Accueil",systemImage:"square.grid.2x2.fill") }.tag(0)
+                }.tabItem { Label("Accueil",systemImage:"house.fill") }.tag(0)
                 NavigationStack { EventsView() }
-                    .toolbar(.hidden,for:.tabBar).tabItem { Label("Événements",systemImage:"calendar") }.tag(1)
+                    .tabItem { Label("Événements",systemImage:"calendar") }.tag(1)
                 NavigationStack(path:$guestPath) { PeopleView(path:$guestPath) }
-                    .toolbar(.hidden,for:.tabBar).tabItem { Label("Invités",systemImage:"person.2.fill") }.tag(2).badge(desk.count(.pending))
+                    .tabItem { Label("Invités",systemImage:"person.2.fill") }.tag(2).badge(desk.count(.pending))
                 NavigationStack { ScannerView().id(desk.activeID) }
-                    .toolbar(.hidden,for:.tabBar).tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
+                    .tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
                 NavigationStack { HistoryView() }
-                    .toolbar(.hidden,for:.tabBar).tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
+                    .tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
             }
-            .toolbar(.hidden,for:.tabBar)
-            .safeAreaInset(edge:.bottom,spacing:0) { EventDock() }
+
             .sensoryFeedback(.selection,trigger:desk.tab) { _,_ in haptics }
             .onChange(of:desk.completedChanges) { Feedback.shared.play(.change) }
             .onChange(of:haptics) { if !haptics { Feedback.shared.cancel() } }

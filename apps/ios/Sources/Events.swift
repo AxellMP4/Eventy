@@ -80,6 +80,7 @@ struct Home: View {
         ScrollView {
             VStack(alignment:.leading,spacing:10) {
                 if let e = desk.event {
+                    if desk.demo { Label("Données fictives",systemImage:"theatermasks").font(.caption).foregroundStyle(.secondary) }
                     EventHero(event:e).overlay(alignment:.topTrailing) {
                         Button { edit = e } label: {
                             Image(systemName:"slider.horizontal.3").font(.body.bold())
@@ -126,8 +127,9 @@ struct Home: View {
                     }
                 } else { EmptyEvents() }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }.background { if let e = desk.event { AmbientCover(event:e) } }
-        .eventyPage("Vue d’ensemble")
+        }.background { if let e = desk.event { AmbientCover(event:e).ignoresSafeArea() } }
+        .navigationTitle(desk.demo ? "Accueil · Démo" : "Vue d’ensemble")
+        .navigationBarTitleDisplayMode(.inline)
         .refreshable { await desk.refresh() }
         .toolbar {
             ToolbarItem(placement:.topBarLeading) {
@@ -314,7 +316,7 @@ struct EventsView: View {
                     VStack(spacing:0) {
                         Button { desk.select(e.id) } label: {
                             if archived { Keepsake(event:e) }
-                            else { EventHero(event:e,compact:true) }
+                            else { EventHero(event:e,compact:true,embedded:true) }
                         }.buttonStyle(.plain)
                             .accessibilityIdentifier("event-card-"+e.name)
                         HStack(spacing:10) {
@@ -328,7 +330,8 @@ struct EventsView: View {
                                 Image(systemName:"ellipsis.circle").font(.title3).frame(width:44,height:48)
                             }.accessibilityLabel("Actions pour "+e.name)
                         }.font(.caption.weight(.medium)).padding(.leading,16).padding(.trailing,6)
-                    }.panel()
+                    }.background(Color.surface)
+                    .clipShape(RoundedRectangle(cornerRadius:22,style:.continuous))
                     .contextMenu {
                         actions(for:e)
                     } preview: {
@@ -336,7 +339,7 @@ struct EventsView: View {
                     }
                 }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }.eventyPage("Événements").scrollDismissesKeyboard(.interactively)
+        }.eventyPage(desk.demo ? "Événements · Démo" : "Événements").scrollDismissesKeyboard(.interactively)
         .refreshable { await desk.refresh() }
         .toolbar {
             ToolbarItem(placement:.topBarLeading) {
@@ -506,6 +509,6 @@ struct HistoryView: View {
                     ActivityRow(item:item).padding(.horizontal,16).padding(.vertical,10).panel(16)
                 }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }.eventyPage("Activité").refreshable { await desk.refresh() }
+        }.eventyPage(desk.demo ? "Activité · Démo" : "Activité").refreshable { await desk.refresh() }
     }
 }

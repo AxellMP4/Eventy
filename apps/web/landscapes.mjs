@@ -1,5 +1,5 @@
 // Dessins panoramiques Eventy. Génération déterministe au build, rien à charger depuis un tiers.
-import { mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const names = [
@@ -1669,6 +1669,8 @@ function landscape(i) {
   return (out + "</svg>").replace(/(\d+\.\d{2})\d+/g, "$1");
 }
 const dir = root + "public/landscapes/";
+await mkdir(dir,{recursive:true});
+await copyFile(root+"../ios/Sources/Assets.xcassets/LiveAudience.imageset/LiveAudience.svg",dir+"live.svg");
 await mkdir(dir, { recursive: true });
 const tiles = [];
 for (let i = 0; i < names.length; i++) {

@@ -114,7 +114,7 @@ struct PeopleView: View {
                     }
                 }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }.eventyPage("Invités").scrollDismissesKeyboard(.interactively)
+        }.eventyPage(desk.demo ? "Invités · Démo" : "Invités").scrollDismissesKeyboard(.interactively)
         .refreshable { await desk.refresh() }
         .navigationDestination(for:UUID.self) { GuestView(id:$0) }
         .toolbar {
@@ -188,8 +188,11 @@ struct GuestView: View {
         if let g = desk.data.guests.first(where: { $0.id == id }),
            let e = desk.data.events.first(where: { $0.id == g.eventId }) {
             List {
-                Section(e.name) {
-                    GuestHero(guest:g,event:e).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+                Section {
+                    GuestHero(guest:g,event:e)
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                }
+                Section("Informations") {
                     if let email = g.email { Text(email).textSelection(.enabled) }
                     if g.companions > 0 { LabeledContent("Places du groupe", value:String(g.seats)) }
                     if let prompt = g.prompt, let answer = g.answer {
@@ -213,7 +216,7 @@ struct GuestView: View {
                 }
                 if g.status == .accepted {
                     if !closed && g.usedAt == nil && e.canScan {
-                        ticket(g)
+                        ticket(g,event:e)
                     }
                     Section {
                         if g.usedAt == nil && !e.archived {
@@ -290,18 +293,25 @@ struct GuestView: View {
         } else { ContentUnavailableView("Fiche indisponible",systemImage:"person.slash") }
     }
 
-    @ViewBuilder private func ticket(_ guest: Guest) -> some View {
+    @ViewBuilder private func ticket(_ guest: Guest,event:Event) -> some View {
         Section("Billet personnel") {
             if desk.stale && !desk.demo {
                 Label("Actualisez les données pour afficher et partager le billet.",systemImage:"wifi.exclamationmark")
                 Button("Actualiser") { Task { await desk.refresh() } }
             } else if let code = desk.source.token(for:guest) {
                 Button { zoom = code } label: {
-                    VStack {
-                        QR(value:code).frame(maxWidth:220).frame(maxWidth:.infinity)
-                        Label("Afficher le billet",systemImage:"ticket.fill")
-                    }
-                }.accessibilityLabel("Afficher le billet et agrandir le QR")
+                    AdmissionPass(event:event,name:guest.name,seats:guest.seats,token:code,still:true)
+                        .allowsHitTesting(false)
+                }.buttonStyle(.plain).contentShape(Rectangle())
+                 .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                 .accessibilityLabel("Afficher le billet de "+guest.name+" et agrandir le QR")
+            } else {
+                Text("Le QR n’est pas enregistré sur cet iPhone. Renouvelez le billet pour remplacer le précédent.")
+            }
+        }
+        if !desk.stale, let code = desk.source.token(for:guest) {
+            Section {
+                Button("Présenter le billet",systemImage:"ticket.fill") { zoom = code }
                 if !desk.demo, let base = URL.portal(portal),
                    let url = URL(string:base.appending(path:"billet").absoluteString+"#"+code) {
                     Button("Ouvrir sur un autre téléphone",systemImage:"iphone.gen3.radiowaves.left.and.right") {
@@ -332,8 +342,6 @@ struct GuestView: View {
                 } else if !desk.demo {
                     Text("Ajoutez l’adresse du portail dans Réglages pour activer le partage.").font(.footnote)
                 }
-            } else {
-                Text("Le QR n’est pas enregistré sur cet iPhone. Renouvelez le billet pour remplacer le précédent.")
             }
         }
     }

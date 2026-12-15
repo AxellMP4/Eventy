@@ -8,7 +8,7 @@ import Foundation
     init() {
         let e = Event(name: "Nuit Bleue", venue: "Le Belvédère, Paris", startsAt: .now.addingTimeInterval(-2400),
                       endsAt: .now.addingTimeInterval(10800), capacity: 24,
-                      deadline: .now.addingTimeInterval(3600), published: true, registrationOpen: true)
+                      deadline: .now.addingTimeInterval(3600), published: true, registrationOpen: true, ticketStyle:18, ticketArt:39, ticketLabel:"Porte B · Fosse")
         data.events = [e, Event(name: "Jardin d’été", venue: "Terrasse du musée", capacity: 60)]
         for (i, person) in ["Camille Martin","Noé Simon","Jade Roy","Mila Garcia","Lucas Petit","Sofia Bernard","Lou Lopez","Tom Noel"].enumerated() {
             let days = [0,0,0,1,2,2,4,5][i]

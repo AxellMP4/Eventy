@@ -44,7 +44,7 @@ Dans la fiche d’un invité accepté, **Ouvrir sur un autre téléphone** crée
 
 ## Personnaliser les billets
 
-Sur iPhone, ouvrez **Événements → Créer ou Modifier → Personnaliser le billet**. Le studio propose 30 modèles dont 12 avec talon, 8 encres en plus de celle du modèle, 72 illustrations ou la couverture de l’événement. Réglez les angles, la mention commune, les reflets et l’intensité du relief. Enregistrez l’événement pour mettre à jour les billets actifs, sans changer les liens.
+Sur iPhone, ouvrez **Événements → Créer ou Modifier → Personnaliser le billet**. Le studio propose 30 modèles horizontaux avec talon QR, 8 encres en plus de celle du modèle, 72 illustrations ou la couverture de l’événement. Réglez les angles, la mention commune, les reflets et l’intensité du relief. Enregistrez l’événement pour mettre à jour les billets actifs, sans changer les liens.
 
 Sur le site du billet personnel, **Activer la 3D** permet de piloter le décor à l’inclinaison. Le glissement sur le paysage fonctionne aussi sans autoriser les capteurs. Le QR reste fixe. Les mouvements restent sur l’appareil.
 

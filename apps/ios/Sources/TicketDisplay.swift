@@ -18,7 +18,10 @@ struct TicketDisplay: View {
 
     var body: some View {
         ScrollView {
-        VStack(spacing: 18) {
+        VStack(spacing: 12) {
+            if !zoomed && details != nil {
+                Text("Billet personnel").font(.headline).padding(.bottom,8)
+            }
             if !zoomed, let details {
                 DesignedTicket(event:details, name:name, seats:seats, token:token) { zoomed = true }
             } else {
@@ -35,7 +38,7 @@ struct TicketDisplay: View {
                 }.buttonStyle(.plain)
                  .accessibilityLabel(zoomed ? "Réduire le billet" : "Agrandir le billet")
             }
-            Button(zoomed ? "Taille normale" : "Plein écran",systemImage:zoomed ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") { zoomed.toggle() }
+            Button(zoomed ? "Retour au billet" : "Agrandir le QR",systemImage:zoomed ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") { zoomed.toggle() }
             Button {
                 if previousBrightness != nil { restore() }
                 else {
@@ -55,8 +58,11 @@ struct TicketDisplay: View {
             }
             Button("Fermer") { dismiss() }
         }
-        .padding().frame(maxWidth:.infinity).multilineTextAlignment(.center)
+        .padding(.horizontal,14).padding(.vertical,24).frame(maxWidth:760).multilineTextAlignment(.center)
         }
+        .presentationDetents([.fraction(0.74),.large])
+        .presentationDragIndicator(.visible)
+        .presentationBackground { Color.ink.overlay { if let details { AmbientCover(event:details) } } }
         .task(id:previousBrightness != nil) {
             guard previousBrightness != nil else { return }
             do { try await Task.sleep(for:.seconds(60)) } catch { return }

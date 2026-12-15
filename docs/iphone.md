@@ -40,6 +40,10 @@ Dans **Invités → Ajouter**, le prénom, le nom et un numéro valide complète
 
 ## Studio de l’événement
 
+Dans **Invités**, la fiche affiche désormais le billet horizontal. Touchez **Présenter le billet**, puis le talon pour agrandir le QR. **Voir les informations** donne les textes en entier, y compris les horaires. Le numéro à quatre chiffres est un repère visuel. Seul le QR sert à contrôler l’entrée.
+
+Pour retrouver le décor violet, ouvrez **Événements → Modifier → Personnaliser le billet** et choisissez **Nuit holographique**. Une mention comme « Porte B · Fosse » répartit la porte et l’accès en deux colonnes. Pour changer le décor, sélectionnez **Illustration**. Enregistrez l’événement à la fin.
+
 Dans **Événements → Modifier → Studio de l’événement**, passez entre les aperçus Accueil, Invitation, Site et Billet. Choisir une ambiance remplace la couverture et la teinte du brouillon. Pour conserver votre photo avec un talon holographique, choisissez le modèle dans **Personnaliser le billet**, puis **Illustration → Suivre la couverture de l’événement**.
 
 - Saisissez une ligne par étape, par exemple « 19 h 45 · Ouverture des portes ». Dépliez **Programme** sur le site ou sur le billet.

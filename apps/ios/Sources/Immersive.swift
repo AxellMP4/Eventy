@@ -66,54 +66,18 @@ struct LiveDoorButton: View {
 
 struct AmbientCover: View {
     let event:Event
+    @Environment(\.accessibilityReduceTransparency) private var opaque
     var body: some View {
-        GeometryReader { geo in
-            Landscape(event:event,live:false)
-                .frame(width:geo.size.width,height:geo.size.height*0.68)
-                .scaleEffect(1.35).blur(radius:42).opacity(0.75)
-                .overlay(event.ticketAccent.opacity(0.09))
-                .mask(LinearGradient(colors:[.white,.white,.clear],startPoint:.top,endPoint:.bottom))
-        }.clipped().allowsHitTesting(false).accessibilityHidden(true)
-    }
-}
-
-struct EventDock: View {
-    @Environment(Desk.self) private var desk
-    @Environment(\.accessibilityReduceMotion) private var reduced
-    @Environment(\.dynamicTypeSize) private var type
-    @Namespace private var dock
-    private let tabs = [("Accueil","house.fill"),("Événements","calendar"),("Invités","person.2.fill"),("Scanner","qrcode.viewfinder"),("Activité","clock.fill")]
-    var body: some View {
-        HStack(spacing:0) {
-            ForEach(tabs.indices,id:\.self) { i in
-                let selected = desk.tab == i
-                let count = i == 2 ? desk.count(.pending) : 0
-                Button { desk.tab = i } label: {
-                    VStack(spacing:4) {
-                        Image(systemName:tabs[i].1).font(.system(size:19,weight:.semibold))
-                            .overlay(alignment:.topTrailing) {
-                                if count > 0 {
-                                    Text(count>99 ? "99+" : String(count)).font(.system(size:10,weight:.bold))
-                                        .foregroundStyle(.white).padding(3).background(.red,in:Capsule()).offset(x:13,y:-7)
-                                }
-                            }
-                        if !type.isAccessibilitySize {
-                            Text(tabs[i].0).font(.system(size:10,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        }
-                    }.frame(maxWidth:.infinity,minHeight:52)
-                     .foregroundStyle(selected ? Color.black : Color.white)
-                     .background {
-                        if selected { Capsule().fill(Color.ice).matchedGeometryEffect(id:"focus",in:dock) }
-                     }
-                }.buttonStyle(.plain)
-                 .accessibilityLabel(tabs[i].0)
-                 .accessibilityValue(count>0 ? "\(count) demandes" : "")
-                 .accessibilityAddTraits(selected ? .isSelected : [])
+        ZStack {
+            Color.ink
+            if !opaque {
+                Landscape(event:event,live:false)
+                    .scaleEffect(1.3).blur(radius:52,opaque:true)
+                    .opacity(0.39)
+                LinearGradient(colors:[.black.opacity(0.8),.black.opacity(0.36),.black.opacity(0.67),.black],
+                               startPoint:.top,endPoint:.bottom)
             }
-        }.padding(5).background(.ultraThinMaterial,in:Capsule())
-         .overlay(Capsule().strokeBorder(.white.opacity(0.15)))
-         .animation(reduced ? nil : .spring(duration:0.34,bounce:0.23),value:desk.tab)
-         .padding(.horizontal,12).padding(.bottom,5)
+        }.clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

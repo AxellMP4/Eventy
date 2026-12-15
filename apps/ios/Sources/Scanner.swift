@@ -165,7 +165,7 @@ struct ScannerView: View {
                     }
                 } else { EmptyEvents() }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }.eventyPage(desk.evening ? "Mode soirée" : "Scanner")
+        }.eventyPage((desk.evening ? "Mode soirée" : "Scanner") + (desk.demo ? " · Démo" : ""))
         .photosPicker(isPresented:$importing,selection:$picked,matching:.images)
         .onChange(of:picked) { _,item in
             guard let item else { return }

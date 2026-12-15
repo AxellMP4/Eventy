@@ -44,8 +44,6 @@ extension Event {
         return styles[styles.indices.contains(ticketStyle) ? ticketStyle : 0]
     }
 
-    var perforated: Bool { ticketTheme.layout == "foil" }
-
     mutating func chooseTheme(_ i: Int) {
         let suggested = ticketTheme.scene
         ticketStyle = i
@@ -88,12 +86,13 @@ extension Event {
 struct TicketArt: View {
     let event: Event
     var mini = false
+    var stationary = false
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
     @State private var visible = false
     @State private var tilt = CGSize.zero
     @GestureState private var drag: CGSize?
-    private var active: Bool { visible && !mini && !reduced && phase == .active && event.ticketTilt > 0 }
+    private var active: Bool { visible && !stationary && !mini && !reduced && phase == .active && event.ticketTilt > 0 }
     private var theme: TicketTheme { event.ticketTheme }
     private var displacement: CGSize {
         guard active else { return .zero }
@@ -104,47 +103,38 @@ struct TicketArt: View {
 
     var body: some View {
         let d = displacement
-        let strength = Double(d.width)
-        ZStack(alignment:.bottomLeading) {
-            Landscape(event:event.ticketScene,live:!mini)
-                .scaleEffect(1.09).offset(x:-d.width*7,y:-d.height*5)
-            Color(ticketRGB:theme.base).opacity(theme.paper ? 0.06 : 0.24)
-            Color.clear.overlay { decoration.offset(x:d.width*7,y:d.height*4) }
-            if event.ticketFoil && !mini {
-                PrismaticInk(d:d)
+        ZStack {
+            if event.usesStage {
+                Image("LiveAudience").resizable().hueRotation(.degrees(Double(event.ticketScene.hue)))
+                    .scaleEffect(1.035).offset(x:-d.width*4,y:-d.height*3)
+            } else {
+                Landscape(event:event.ticketScene,live:!mini)
+                    .scaleEffect(1.05).offset(x:-d.width*4,y:-d.height*3)
             }
-            if event.ticketFoil {
-                LinearGradient(colors:[.clear,.cyan.opacity(0.14),.white.opacity(0.38),.pink.opacity(0.16),.clear],
-                               startPoint:.topLeading,endPoint:.bottomTrailing)
-                    .frame(width:mini ? 54 : 124)
-                    .rotationEffect(.degrees(18)).scaleEffect(y:2)
-                    .offset(x:mini ? 50 : 154+d.width*148+d.height*50)
-                    .blendMode(.screen)
+            LinearGradient(colors:[.black.opacity(event.usesStage ? 0.41 : 0.16),.clear],startPoint:.leading,endPoint:.trailing)
+            LinearGradient(colors:[.clear,Color(ticketRGB:event.stubBase).opacity(0.90)],startPoint:UnitPoint(x:0.5,y:0.57),endPoint:.bottom)
+            if event.ticketFoil { PrismaticInk(d:d) }
+            if mini {
+                VStack(alignment:.leading,spacing:4) {
+                    Text("EVENTY").tracking(1.6).font(.caption2.bold())
+                    Spacer(minLength:12)
+                    Text(theme.name).font(.system(.callout,design:theme.font,weight:.bold))
+                }.foregroundStyle(.white).padding(10).frame(maxWidth:.infinity,alignment:.leading)
             }
-            LinearGradient(colors:[.clear,.black.opacity(0.75)],startPoint:.top,endPoint:.bottom)
-            VStack(alignment:theme.layout == "frame" ? .center : .leading,spacing:mini ? 6 : 12) {
-                HStack {
-                    Text(!mini && event.ticketFoil ? "EVENTY" : "🦅  EVENTY").tracking(mini ? 1 : 2).minimumScaleFactor(0.7)
-                    Spacer()
-                    if !mini && event.ticketFoil {
-                        EagleSeal(angle:d.width*115+d.height*55)
-                    } else { Text(theme.mark).font(mini ? .caption : .title2) }
-                }.font(mini ? .caption2.bold() : .caption.bold())
-                Spacer(minLength:mini ? 6 : 22)
-                let title = mini ? theme.name : (event.name.isEmpty ? "Votre événement" : event.name)
-                Text((theme.layout == "stage" || event.perforated) && !mini ? title.uppercased() : title)
-                    .font(.system(mini ? .callout : event.perforated ? .title2 : .largeTitle,design:theme.font,weight:theme.layout == "stage" || event.perforated ? .black : .semibold))
-                    .italic(theme.layout == "paper")
-                    .multilineTextAlignment(theme.layout == "frame" ? .center : .leading)
-                    .fixedSize(horizontal:false,vertical:true)
-            }.foregroundStyle(.white).shadow(radius:4).padding(mini ? 10 : 20)
-             .offset(x:d.width*3,y:d.height*2)
         }
-        .frame(minHeight:mini ? 94 : 150)
+        .frame(minHeight:mini ? 94 : 0)
         .clipped()
+        .overlay(alignment:.topTrailing) {
+            if event.ticketFoil && !mini {
+                GeometryReader { proxy in
+                    let size = proxy.size.width * 0.135
+                    EagleSeal(angle:d.width*115+d.height*55)
+                        .frame(width:size,height:size)
+                        .position(x:proxy.size.width*0.882,y:proxy.size.height*0.207)
+                }.allowsHitTesting(false)
+            }
+        }
         .contentShape(Rectangle())
-        .rotation3DEffect(.degrees(-Double(d.height)*5),axis:(1,0,0),perspective:0.6)
-        .rotation3DEffect(.degrees(strength*5),axis:(0,1,0),perspective:0.6)
         .animation(reduced ? nil : .smooth(duration:0.18),value:drag)
         .simultaneousGesture(DragGesture(minimumDistance:6).updating($drag) { value,state,_ in
             state = CGSize(width:max(-1,min(1,value.translation.width/95)),height:max(-1,min(1,value.translation.height/95)))
@@ -157,45 +147,6 @@ struct TicketArt: View {
         .task(id:active) {
             guard active else { tilt = .zero; return }
             await followPhone()
-        }
-    }
-
-    @ViewBuilder private var decoration: some View {
-        let accent = event.ticketAccent
-        switch theme.layout {
-        case "foil":
-            ZStack {
-                ForEach(0..<9,id:\.self) { i in
-                    Ellipse().stroke(.white.opacity(0.17),lineWidth:0.6)
-                        .rotationEffect(.degrees(Double(i)*7-27))
-                        .frame(width:mini ? 82 : 240,height:mini ? 44 : 104)
-                }
-            }.frame(maxWidth:.infinity,alignment:.trailing).offset(x:30)
-        case "frame":
-            Rectangle().strokeBorder(accent,lineWidth:1).padding(7)
-            Rectangle().strokeBorder(accent.opacity(0.5),lineWidth:1).padding(11)
-        case "stage", "prism":
-            HStack(spacing:theme.layout == "stage" ? 5 : 15) {
-                ForEach(0..<5,id:\.self) { i in
-                    Rectangle().fill(theme.layout == "stage" ? accent : [Color.pink,.cyan,.white,.yellow,.purple][i])
-                        .frame(width:theme.layout == "stage" ? 5 : 24)
-                }
-            }.opacity(theme.layout == "stage" ? 0.65 : 0.25)
-             .rotationEffect(.degrees(28)).scaleEffect(y:2)
-             .frame(maxWidth:.infinity,alignment:.trailing).padding(.trailing,24)
-        case "rail":
-            VStack { Spacer(); HStack(spacing:4) {
-                ForEach(0..<44,id:\.self) { _ in Rectangle().fill(Color(ticketRGB:theme.base)).frame(height:6) }
-            }}
-        default:
-            ZStack {
-                ForEach(0..<4,id:\.self) { i in
-                    Circle().strokeBorder(.white.opacity(0.38),lineWidth:0.7)
-                        .padding(CGFloat(i)*6)
-                        .offset(x:theme.paper ? CGFloat(i)*11 : 0)
-                }
-            }.frame(width:mini ? 80 : 164,height:mini ? 80 : 164)
-             .frame(maxWidth:.infinity,alignment:.trailing).offset(x:18,y:-10)
         }
     }
 

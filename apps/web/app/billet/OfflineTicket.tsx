@@ -10,140 +10,174 @@ async function drawTicket(ticket: ActiveTicket, includeName: boolean) {
   qr.src = ticket.qr;
   await qr.decode();
   const canvas = document.createElement("canvas");
-  canvas.width = 900;
-  canvas.height = 1480;
+  // Coordonnées du même billet horizontal que le recto, à 4× pour le QR.
+  canvas.width = 2680;
+  canvas.height = 1152;
   const context = canvas.getContext("2d");
   if (!context) throw Error();
   const ctx = context;
+  ctx.scale(4, 4);
+  const split = 496;
   ctx.beginPath();
-  if (typeof ctx.roundRect === "function")
-    ctx.roundRect(0, 0, 900, 1480, d.radius * 2.4);
-  else ctx.rect(0, 0, 900, 1480);
+  ctx.roundRect(0, 0, 670, 288, d.radius);
   ctx.clip();
-  ctx.fillStyle = d.base;
-  ctx.fillRect(0, 0, 900, 1480);
-  ctx.fillStyle = "#101b33";
-  ctx.fillRect(0, 0, 900, 300);
+  const stub = ctx.createLinearGradient(496, 0, 635, 275);
+  stub.addColorStop(0, d.highlight);
+  stub.addColorStop(1, d.stub);
+  ctx.fillStyle = stub;
+  ctx.fillRect(0, 0, 670, 288);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, split, 288);
+  ctx.clip();
   const scene = new Image();
   scene.src = d.image;
   try {
     await scene.decode();
-    const scale = Math.max(900 / scene.naturalWidth, 300 / scene.naturalHeight);
-    const w = scene.naturalWidth * scale,
-      h = scene.naturalHeight * scale;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, 900, 300);
-    ctx.clip();
+    const scale = Math.max(
+      split / scene.naturalWidth,
+      288 / scene.naturalHeight,
+    );
+    const w = d.stage ? split : scene.naturalWidth * scale,
+      h = d.stage ? 288 : scene.naturalHeight * scale;
     ctx.filter = "hue-rotate(" + (ticket.hue ?? 0) + "deg)";
     ctx.drawImage(
       scene,
-      (900 - w) / (ticket.cover ? 2 : 1),
-      (300 - h) / 2,
+      (split - w) / (ticket.cover ? 2 : 1),
+      (288 - h) / 2,
       w,
       h,
     );
-    ctx.restore();
+    ctx.filter = "none";
   } catch {
-    // Une illustration manquante ne doit pas bloquer le billet.
+    /* Le QR doit aussi être disponible si le décor manque. */
   }
-  const shade = ctx.createLinearGradient(0, 0, 0, 300);
-  shade.addColorStop(0, "#0005");
-  shade.addColorStop(1, "#040714e0");
+  const shade = ctx.createLinearGradient(0, 0, 400, 0);
+  shade.addColorStop(0, "#09021e92");
+  shade.addColorStop(1, "transparent");
   ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, 900, 300);
-  if (d.layout === "frame") {
-    ctx.strokeStyle = d.accent;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(22, 22, 856, 256);
-  }
+  ctx.fillRect(0, 0, split, 288);
+  const floor = ctx.createLinearGradient(0, 148, 0, 288);
+  floor.addColorStop(0, "transparent");
+  floor.addColorStop(1, d.stub + "ec");
+  ctx.fillStyle = floor;
+  ctx.fillRect(0, 0, split, 288);
   if (ticket.foil !== false) {
-    const foil = ctx.createLinearGradient(520, 0, 800, 110);
-    foil.addColorStop(0, "#adfaff00");
-    foil.addColorStop(0.5, "#dafaff55");
-    foil.addColorStop(1, "#ffbfee00");
-    ctx.fillStyle = foil;
-    ctx.fillRect(0, 0, 900, 300);
+    const glow = ctx.createLinearGradient(45, 0, 250, 86);
+    glow.addColorStop(0, "transparent");
+    glow.addColorStop(0.4, "#9dfff432");
+    glow.addColorStop(0.52, "#ffcfef4d");
+    glow.addColorStop(0.67, "#ffe7b227");
+    glow.addColorStop(1, "transparent");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, split, 288);
+    ctx.beginPath();
+    ctx.lineWidth = 0.5;
+    ctx.strokeStyle = "#ffffff21";
+    for (let i = 0; i < 710; i += 4) {
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i - 192, 288);
+    }
+    ctx.stroke();
+    ctx.fillStyle =
+      typeof ctx.createConicGradient === "function" ? seal(ctx) : "#bddeff";
+    ctx.beginPath();
+    ctx.arc(437, 60, 33, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = "#43307f4d";
+    for (let r = 31; r > 12; r -= 2) {
+      ctx.beginPath();
+      ctx.arc(437, 60, r, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+    ctx.textAlign = "center";
+    ctx.font = "31px system-ui";
+    ctx.fillStyle = "#101129";
+    ctx.fillText("🦅", 437, 71);
+  }
+  ctx.restore();
+  function seal(c: CanvasRenderingContext2D) {
+    const fill = c.createConicGradient(-1, 437, 60);
+    ["#c6fbff", "#ffb9f1", "#ffffc7", "#7edfff", "#e0bdff", "#c6fbff"].forEach(
+      (col, i) => fill.addColorStop(i / 5, col),
+    );
+    return fill;
   }
   function line(
     text: string,
     x: number,
     y: number,
     size: number,
-    color: string,
-    bold = false,
-    max = 770,
+    width: number,
+    spacing = 0,
+    ink = "#fff",
+    weight = 650,
   ) {
-    ctx.font =
-      (bold ? "700 " : "500 ") +
-      size +
-      "px -apple-system, system-ui, sans-serif";
-    ctx.fillStyle = color;
-    const chars = Array.from(text.replace(/\s+/g, " ").trim());
-    let label = chars.join("");
-    if (ctx.measureText(label).width > max) {
-      while (chars.length && ctx.measureText(chars.join("") + "…").width > max)
+    ctx.font = weight + " " + size + "px -apple-system,system-ui,sans-serif";
+    ctx.fillStyle = ink;
+    ctx.letterSpacing = spacing + "px";
+    const chars = Array.from(text.trim().replace(/\s+/g, " "));
+    if (ctx.measureText(chars.join("")).width > width * 1.6) {
+      while (
+        chars.length &&
+        ctx.measureText(chars.join("") + "…").width > width * 1.6
+      )
         chars.pop();
-      label = chars.join("") + "…";
+      chars.push("…");
     }
-    ctx.fillText(label, x, y);
+    ctx.fillText(chars.join(""), x, y, width);
   }
-  line("🦅  EVENTY    /    BILLET PERSONNEL", 64, 94, 27, "#ffffff", true, 660);
-  line(d.mark, 758, 108, 66, "#ffffff", false, 90);
+  line("EVENTY / LIVE " + d.year, 26, 38, 12, 350, 2, d.text);
+  line(ticket.event.toUpperCase(), 24, 101, 61, 340, -3, "#fff", 850);
+  line(d.passDate, 26, 134, 18, 430, -0.35);
+  line(ticket.venue, 26, 160, 14, 430, 0, "#fff", 500);
+  line(includeName ? "INVITÉ" : "BILLET", 26, 229, 11, 190, 1.3, d.text);
   line(
-    d.layout === "stage" || d.layout === "foil"
-      ? ticket.event.toUpperCase()
-      : ticket.event,
-    64,
-    234,
-    61,
-    "#ffffff",
-    true,
+    includeName ? ticket.name : "Personnel",
+    26,
+    257,
+    16,
+    d.gate ? 212 : 284,
   );
-  line(ticket.label || "Entrée", 64, 365, 31, d.accent, true);
-  line(includeName ? ticket.name : d.places, 64, 429, 44, d.ink, true);
-  line(d.date + " · heure de Paris", 64, 492, 31, d.ink);
-  line(ticket.venue, 64, 544, 32, d.ink);
-  ctx.setLineDash([12, 12]);
-  ctx.strokeStyle = d.accent;
-  ctx.lineWidth = 2;
+  if (d.gate) {
+    line("PORTE", 255, 229, 11, 84, 1.3, d.text);
+    line(d.gate, 255, 257, 16, 85);
+  }
+  ctx.textAlign = "right";
+  line("ACCÈS", 470, 229, 11, 102, 1.3, d.text);
+  line(d.access, 470, 257, 16, d.gate ? 116 : 148);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#ffffff99";
+  ctx.setLineDash([5, 5]);
   ctx.beginPath();
-  ctx.moveTo(40, 596);
-  ctx.lineTo(860, 596);
+  ctx.moveTo(split, 10);
+  ctx.lineTo(split, 278);
   ctx.stroke();
   ctx.save();
   ctx.globalCompositeOperation = "destination-out";
-  for (const x of [0, 900]) {
+  for (const y of [0, 288]) {
     ctx.beginPath();
-    ctx.arc(x, 596, 24, 0, 2 * Math.PI);
+    ctx.arc(split, y, 7.5, 0, 2 * Math.PI);
     ctx.fill();
   }
   ctx.restore();
-  ctx.fillStyle = "#fff";
-  ctx.beginPath();
-  if (typeof ctx.roundRect === "function")
-    ctx.roundRect(144, 636, 612, 612, 36);
-  else ctx.rect(144, 636, 612, 612);
-  ctx.fill();
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(qr, 194, 686, 512, 512);
   ctx.textAlign = "center";
   line(
-    includeName ? d.places : "Billet personnel",
-    450,
-    1326,
-    40,
-    d.accent,
-    true,
+    "PASS · " + ticket.seats + (ticket.seats === 1 ? " PLACE" : " PLACES"),
+    583,
+    45,
+    11,
+    147,
+    1.6,
   );
-  line(
-    "Copie hors ligne · Validité contrôlée à l’entrée",
-    450,
-    1383,
-    29,
-    d.ink,
-  );
-  line("Gardez ce QR confidentiel.", 450, 1428, 27, d.ink);
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.roundRect(516, 62, 134, 134, 8);
+  ctx.fill();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(qr, 519, 65, 128, 128);
+  if (ticket.reference) line("N° " + ticket.reference, 583, 221, 13, 134, 1.6);
+  line("HORS LIGNE", 583, 250, 11, 145, 1.3);
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(Error())),
