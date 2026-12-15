@@ -7,6 +7,8 @@ type Ticket =
       status: "active";
       event: string;
       start: string;
+      end?: string;
+      practical?: string;
       venue: string;
       name: string;
       qr: string;
@@ -26,51 +28,98 @@ export default function TicketPage() {
   const [ticket, setTicket] = useState<Ticket>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    let controller: AbortController | undefined;
+    let current: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    let expiry: ReturnType<typeof setTimeout>;
+    function cancel() {
+      current?.abort();
+      current = undefined;
+      clearTimeout(timer);
+      clearTimeout(expiry);
+    }
     function clear() {
-      controller?.abort();
+      cancel();
       setLarge(false);
       setTicket(undefined);
     }
-    async function refresh() {
+    function unavailable() {
       clear();
+      setTicket({ status: "unavailable" });
+    }
+    async function verify() {
+      if (document.hidden || current) return;
       const token = location.hash.slice(1);
-      if (document.hidden) return;
       if (!token) {
         setTicket({ status: "invalid" });
         return;
       }
-      controller = new AbortController();
-      const { signal } = controller;
+      if (!navigator.onLine) {
+        unavailable();
+        return;
+      }
+      const request = new AbortController();
+      current = request;
+      const timeout = setTimeout(() => request.abort(), 10000);
       try {
         const response = await fetch("/api/billet", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(token),
           cache: "no-store",
-          signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+          signal: request.signal,
         });
-        const data = await response.json();
-        if (!signal.aborted) setTicket(data);
+        const data: Ticket = await response.json();
+        if (request !== current || document.hidden) return;
+        if (data.status !== "active") {
+          clear();
+          setTicket(data);
+          return;
+        }
+        setTicket(data);
+        clearTimeout(expiry);
+        const remaining = data.end
+          ? Date.parse(data.end) - Date.now()
+          : Infinity;
+        if (remaining > 0 && remaining < 60000) {
+          expiry = setTimeout(() => {
+            clear();
+            setTicket({ status: "closed" });
+          }, remaining);
+        }
+        timer = setTimeout(verify, 45000);
       } catch {
-        if (!signal.aborted) setTicket({ status: "unavailable" });
+        if (request === current) unavailable();
+      } finally {
+        clearTimeout(timeout);
+        if (current === request) current = undefined;
       }
     }
-    void refresh();
+    function refresh() {
+      clear();
+      void verify();
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) refresh();
+    }
     function reduceQR(event: KeyboardEvent) {
       if (event.key === "Escape") setLarge(false);
     }
+    refresh();
     window.addEventListener("keydown", reduceQR);
     window.addEventListener("hashchange", refresh);
     window.addEventListener("pagehide", clear);
-    window.addEventListener("pageshow", refresh);
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("offline", unavailable);
+    window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
-      controller?.abort();
+      cancel();
       window.removeEventListener("keydown", reduceQR);
       window.removeEventListener("hashchange", refresh);
       window.removeEventListener("pagehide", clear);
-      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("offline", unavailable);
+      window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [attempt]);
@@ -112,20 +161,34 @@ export default function TicketPage() {
             title={ticket.event}
             venue={ticket.venue}
             start={ticket.start}
+            end={ticket.end}
           />
+          {ticket.practical && (
+            <details className="instructions">
+              <summary>Consignes de l’organisateur</summary>
+              <p className="details">{ticket.practical}</p>
+            </details>
+          )}
           <p>
             {ticket.seats > 1
               ? "Groupe de " + ticket.seats + " personnes · Entrez ensemble"
               : "Billet actif · Une seule entrée"}
           </p>
           <p className="note">
-            Présentez ce code à l’organisateur. Gardez ce lien confidentiel.
+            Présentez ce code à l’organisateur. Gardez ce lien confidentiel. Le
+            billet se met à jour toutes les 45 secondes.
           </p>
         </>
       ) : (
         <>
           <h2>{labels[ticket.status]}</h2>
-          <p>Vérifiez votre connexion ou contactez l’organisateur.</p>
+          <p>
+            {ticket.status === "used"
+              ? "Ce billet a déjà servi pour une entrée."
+              : ticket.status === "unavailable"
+                ? "Connexion interrompue. Le QR reste masqué jusqu’à une nouvelle vérification."
+                : "Ce billet ne permet pas d’entrer. Contactez l’organisateur."}
+          </p>
         </>
       )}
       {ticket && (

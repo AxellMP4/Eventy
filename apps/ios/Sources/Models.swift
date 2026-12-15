@@ -136,7 +136,7 @@ struct Entry: Codable {
     var seats: Int?
     var usedAt: Date?
     static func label(_ value: String) -> String {
-        ["valid":"Accès autorisé", "already_used":"Déjà utilisé", "invalid":"Billet invalide",
+        ["transfer":"Lien de transfert", "valid":"Accès autorisé", "already_used":"Déjà utilisé", "invalid":"Billet invalide",
          "revoked":"Billet révoqué", "wrong_event":"Mauvais événement",
          "event_closed":"Événement fermé"][value] ?? "Vérification impossible"
     }

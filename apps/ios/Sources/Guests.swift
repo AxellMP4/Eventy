@@ -174,6 +174,7 @@ struct GuestView: View {
     @State private var zoom: String?
     @AppStorage("portal") private var portal = Supabase.portalURL
     @State private var sms = false
+    @State private var transfer = false
     private let actions = ["reissue":"Réaccepter et créer un nouveau billet","accepted":"Accepter et créer le billet","declined":"Refuser la demande",
                            "revoked":"Révoquer le billet","renew":"Remplacer le QR et invalider l’ancien",
                            "delete":"Supprimer la fiche et le billet"]
@@ -236,7 +237,7 @@ struct GuestView: View {
                 }
                 Section("Historique récent") {
                     ForEach(desk.data.activity.filter { item in
-                        item.targetId == g.id || (g.ticketId != nil && item.targetId == g.ticketId) || (g.previousTickets?.contains { $0.id == item.targetId } == true) || g.previousTickets?.contains(where: { $0.id == item.targetId }) == true
+                        item.targetId == g.id || (g.ticketId != nil && item.targetId == g.ticketId) || (g.previousTickets?.contains { $0.id == item.targetId } == true)
                     }) { item in ActivityRow(item:item) }
                 }
                 Section {
@@ -262,7 +263,7 @@ struct GuestView: View {
             .sheet(item:$edit) { GuestEditor(guest:$0,new:false) }
             .sheet(isPresented:Binding(get:{zoom != nil},set:{if !$0 { zoom = nil }})) {
                 if let zoom, desk.source.token(for:g) == zoom, g.usedAt == nil, g.status == .accepted, e.canScan {
-                    TicketDisplay(name:g.name, event:e.name, token:zoom)
+                    TicketDisplay(name:g.name, event:e.name, token:zoom, seats:g.seats)
                 } else {
                     ContentUnavailableView("Billet indisponible", systemImage:"ticket")
                 }
@@ -278,6 +279,21 @@ struct GuestView: View {
                 }.accessibilityLabel("Agrandir le QR")
                 if !desk.demo, let base = URL.portal(portal),
                    let url = URL(string:base.appending(path:"billet").absoluteString+"#"+code) {
+                    Button("Ouvrir sur un autre téléphone",systemImage:"iphone.gen3.radiowaves.left.and.right") {
+                        transfer = true
+                    }.disabled(desk.stale)
+                    .sheet(isPresented:$transfer) {
+                        NavigationStack {
+                            if !desk.stale, let current = desk.data.guests.first(where: { $0.id == id }),
+                               current.status == .accepted, current.usedAt == nil,
+                               desk.source.token(for:current) == code,
+                               desk.data.events.contains(where: { $0.id == current.eventId && $0.canScan }) {
+                                TicketTransfer(url:url,guest:current.name)
+                            } else {
+                                ContentUnavailableView("Billet indisponible",systemImage:"ticket")
+                            }
+                        }
+                    }
                     ShareLink(item:url) { Label("Partager le billet",systemImage:"square.and.arrow.up") }
                     CopyLinkButton(url:url, label:"Copier le lien du billet", personal:true)
                     Button("Envoyer le billet par SMS") {
@@ -299,6 +315,7 @@ struct GuestView: View {
 }
 
 struct QR: View {
+    private static let context = CIContext()
     private static func filter(_ value: String) -> CIQRCodeGenerator {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(value.utf8)
@@ -308,7 +325,7 @@ struct QR: View {
     let value: String
     var body: some View {
         let filter = Self.filter(value)
-        if let image = filter.outputImage, let cg = CIContext().createCGImage(image,from:image.extent) {
+        if let image = filter.outputImage, let cg = Self.context.createCGImage(image,from:image.extent) {
             Image(decorative:cg,scale:1).interpolation(.none).resizable().scaledToFit()
                 .padding(26).background(.white,in:RoundedRectangle(cornerRadius:16))
         } else { Text("QR indisponible") }

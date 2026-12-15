@@ -391,3 +391,65 @@ dd small {
 .ticket.expanded > :not(.ticket-zoom) {
   visibility: hidden;
 }
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+form h2 {
+  margin: 0 0 16px;
+}
+form [role="status"] {
+  color: #ffda99;
+}
+.instructions {
+  text-align: left;
+}
+.instructions summary {
+  cursor: pointer;
+  color: #bddcff;
+  padding-block: 12px;
+}
+.ticket {
+  width: 100%;
+}
+.ticket-zoom span {
+  margin: 0;
+  font-size: 1rem;
+}
+.ticket.expanded .ticket-zoom {
+  overflow: auto;
+  height: 100vh;
+  height: 100dvh;
+}
+.ticket.expanded .ticket-zoom img {
+  flex: 0 0 auto;
+  max-height: calc(100dvh - 100px);
+  object-fit: contain;
+}
+@media (max-width: 26rem) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .ticket,
+  .content {
+    padding: 18px;
+  }
+}
+@media (prefers-contrast: more) {
+  .note,
+  dd,
+  dt,
+  p,
+  label {
+    color: white;
+  }
+  button,
+  input,
+  select {
+    border: 2px solid currentColor;
+  }
+}

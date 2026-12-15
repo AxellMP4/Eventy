@@ -15,19 +15,29 @@ function connection(value: string): PoolConfig {
     database: decodeURIComponent(url.pathname.slice(1)),
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
-    ssl: { ca: certificate.pem, rejectUnauthorized: true, servername: url.hostname },
+    ssl: {
+      ca: certificate.pem,
+      rejectUnauthorized: true,
+      servername: url.hostname,
+    },
   };
 }
 
 let pool: Pool | undefined;
 export function portal() {
   if (!process.env.PORTAL_DATABASE_URL) throw Error("Portail non configuré");
-  return (pool ??= new Pool({
+  if (pool) return pool;
+  pool = new Pool({
     ...connection(process.env.PORTAL_DATABASE_URL),
     max: 4,
     connectionTimeoutMillis: 4000,
     statement_timeout: 5000,
-  }));
+  });
+  // Un client inactif déconnecté par le pooler ne doit pas arrêter le serveur.
+  pool.on("error", () =>
+    console.warn("Eventy · connexion inactive interrompue"),
+  );
+  return pool;
 }
 export const isSlug = (slug: string) =>
   /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(slug);

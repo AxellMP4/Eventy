@@ -14,11 +14,12 @@ extension Guest {
 struct GuestBadge: View {
     let guest: Guest
     var live = true
+    @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
     var body: some View {
         if !guest.badge.clean.isEmpty {
-            Label(guest.badge.clean,systemImage:"sparkle").font(.caption.bold()).lineLimit(1)
+            Label(guest.badge.clean,systemImage:"sparkle").font(.caption.bold()).lineLimit(type.isAccessibilitySize ? nil : 1)
                 .foregroundStyle(.white)
                 .padding(.horizontal,12).padding(.vertical,7)
                 .background(.black.opacity(0.55),in:Capsule())
@@ -54,7 +55,7 @@ struct GuestHero: View {
         VStack(alignment:.leading,spacing:compact ? 8 : 18) {
             if !compact {
                 HStack {
-                    Label(event.name,systemImage:"calendar").lineLimit(1)
+                    Label(event.name,systemImage:"calendar").lineLimit(size.isAccessibilitySize ? nil : 1)
                     Spacer()
                     if editing { Text("\(guest.fieldsReady) / 3").monospacedDigit().accessibilityLabel("\(guest.fieldsReady) champs renseignés sur 3") }
                 }.font(.caption.bold()).foregroundStyle(.white.opacity(0.9))
@@ -76,9 +77,9 @@ struct GuestHero: View {
                 VStack(alignment:.leading,spacing:5) {
                     Text(guest.name.clean.isEmpty ? "Nouvel invité" : guest.name.clean)
                         .font(.system(compact ? .headline : .title2,design:.rounded,weight:.bold))
-                        .lineLimit(2).minimumScaleFactor(0.75).contentTransition(.interpolate)
+                        .lineLimit(size.isAccessibilitySize ? nil : 2).minimumScaleFactor(0.75).contentTransition(.interpolate)
                     Text(guest.phone.clean.isEmpty ? "Numéro à compléter" : guest.phone)
-                        .font(.subheadline.monospacedDigit()).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.75)
+                        .font(.subheadline.monospacedDigit()).foregroundStyle(.white.opacity(0.85)).lineLimit(size.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength:0)
             }
@@ -131,7 +132,7 @@ struct GuestEditor: View {
                     ScrollView {
                         VStack(alignment:.leading,spacing:14) {
                             if size.isAccessibilitySize { GuestHero(guest:guest,event:event,editing:true) }
-                            Text("Coordonnées").font(.headline)
+                            Text("Coordonnées").font(.headline).accessibilityAddTraits(.isHeader)
                             VStack(spacing:0) {
                                 row("Prénom","person",.first,$guest.firstName)
                                 Divider()
@@ -142,7 +143,7 @@ struct GuestEditor: View {
                             if !guest.phone.clean.isEmpty && !guest.validPhone {
                                 Text("Indiquez 10 chiffres pour la France ou ajoutez l’indicatif international.").font(.footnote).foregroundStyle(.orange)
                             }
-                            Text("Badge privé").font(.headline).padding(.top,4)
+                            Text("Badge privé").font(.headline).accessibilityAddTraits(.isHeader).padding(.top,4)
                             VStack(alignment:.leading,spacing:12) {
                                 row("Libellé facultatif","tag",.badge,$guest.badge)
                                     .onChange(of:guest.badge) { guest.badge = String(guest.badge.unicodeScalars.prefix(24)) }
@@ -152,10 +153,11 @@ struct GuestEditor: View {
                                             Button(tag) { guest.badge = guest.badge == tag ? "" : tag; focus = nil }
                                                 .font(.caption.bold()).buttonStyle(.bordered)
                                                 .tint(guest.badge == tag ? guest.accent : .white).frame(minHeight:44)
+                                                .accessibilityAddTraits(guest.badge == tag ? .isSelected : [])
                                         }
                                     }
                                 }.scrollIndicators(.hidden)
-                                LazyVGrid(columns:[GridItem(.adaptive(minimum:38),spacing:2)],spacing:4) {
+                                LazyVGrid(columns:[GridItem(.adaptive(minimum:44),spacing:2)],spacing:4) {
                                     ForEach(Guest.swatches.indices,id:\.self) { i in
                                         Button { guest.tint = i; focus = nil } label: {
                                             Circle().fill(Guest.swatches[i].gradient).frame(width:30,height:30)
@@ -199,7 +201,7 @@ struct GuestEditor: View {
     private func row(_ title:String,_ symbol:String,_ field:Field,_ value:Binding<String>) -> some View {
         HStack(spacing:12) {
             Image(systemName:symbol).foregroundStyle(guest.accent).frame(width:24).accessibilityHidden(true)
-            TextField(title,text:value).focused($focus,equals:field).textInputAutocapitalization(.words)
+            TextField(title,text:value).accessibilityLabel(title).focused($focus,equals:field).textInputAutocapitalization(.words)
                 .autocorrectionDisabled().submitLabel(field == .badge ? .done : .next).frame(minHeight:53)
         }
     }

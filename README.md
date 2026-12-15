@@ -36,6 +36,12 @@ Dans **Invités**, filtrez la liste par envoi, entrée ou absence avant d’expo
 
 Chaque lien utilise le chemin `/i/<identifiant aléatoire>`. La page d’accueil du portail ne liste aucun événement. Toute personne ayant le lien peut consulter le lieu et le contenu du site publié. Fermer les demandes laisse la page visible. Dépublier, archiver ou atteindre la date de fin la rend indisponible.
 
+## Transférer un billet
+
+Dans la fiche d’un invité accepté, **Ouvrir sur un autre téléphone** crée un QR de transfert affiché pendant une minute. L’invité l’ouvre avec son appareil photo, puis présente le QR du billet à l’entrée. Le scanner distingue les deux codes. Le masquage du lien ne révoque pas le billet.
+
+[Suivi des dix derniers points](docs/suivi.html#dix) · [Guide iPhone](docs/iphone.md) · [Archives chiffrées](docs/developpement.md#archives-chiffrées)
+
 ## Avancement du 15 décembre 2026
 
 Pour filtrer les travaux par phase et par état, ouvrir [le tableau de suivi](docs/suivi.html) dans un navigateur depuis le dépôt téléchargé. GitHub affiche le code source du fichier HTML.
@@ -43,7 +49,8 @@ Pour filtrer les travaux par phase et par état, ouvrir [le tableau de suivi](do
 | État | Périmètre |
 |---|---|
 | Fait | Installation iPhone, brouillon privé, duplication, tri, synthèse globale, halo pastel, introduction, site par événement, formulaire configurable, validation groupée, synchronisation en direct et déploiement HTTPS manuel. Verrouillage facultatif, vibrations, export, SMS et journal local intégrés. |
-| En cours | Liaison GitHub avec Netlify et protection des mots de passe compromis. |
+| En cours | Publication de la révision web et liaison limitée au dépôt Eventy avec Netlify. |
+| Option payante | Protection des mots de passe compromis de Supabase désactivée sur le forfait gratuit. |
 | À valider | Restauration hébergée, accessibilité, scanner, luminosité et parcours sur deux appareils. |
 
 ## Essayer l’app iPhone

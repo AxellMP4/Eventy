@@ -140,3 +140,17 @@ Le portail consulte `site_art` avec le même identifiant que `invitation_site`. 
 Une archive masque l’événement et conserve les données. La suppression de l’événement retire les fiches liées, leurs billets et le journal associé. La durée retenue est de 30 jours calendaires après la fin en heure de Paris. L’accueil rappelle le nettoyage dès le 23e jour, archives comprises, jusqu’au retrait de la dernière fiche. Aucun effacement automatique des invités n’est programmé. Sur l’iPhone, le journal des compositions Messages est limité à 500 traces, sans le texte ni le numéro. Il est nettoyé à la synchronisation lorsque les fiches n’existent plus.
 
 Le test de reprise de `tests/access.test.mjs` utilise exclusivement des événements fictifs dans `evenements_test`. Il vérifie la restitution de quatre tables, leurs relations et le refus d’un second passage après restauration. Pour valider une sauvegarde de l’hébergement, restaurer une copie isolée sans accès public, vérifier la désignation du compte et les droits des rôles, comparer les effectifs par événement et contrôler les révocations et les passages. Les codes personnels dans le trousseau ne figurent pas dans la base. Une sauvegarde antérieure au dernier scan ne suffit pas à rétablir les contrôles d’entrée.
+
+## Billets personnels
+
+La migration `20261215141230_ticket_practical_details.sql` ajoute la fin de l’événement et les consignes déjà publiques à la réponse d’un billet actif. Le portail accepte les deux formats de réponse pendant la mise à jour. La vérification automatique s’effectue toutes les 45 secondes tant que le billet actif reste visible. Une coupure, un changement de lien ou la perte de visibilité masque le QR. Seul le contrôle côté base enregistre l’entrée.
+
+## Archives chiffrées
+
+Le script [archives.sh](../scripts/archives.sh) est manuel. Il nécessite les outils PostgreSQL adaptés à la version du serveur et [age](https://github.com/FiloSottile/age). Aucune sauvegarde de production n’est lancée par l’app ou par GitHub.
+
+1. Configurer un service libpq privé nommé `eventy_archive` avec une connexion directe ou un pooler en mode session, TLS vérifié et des droits de lecture complets sur les quatre tables. Garder les identifiants hors du dépôt. Le rôle limité du site ne convient pas à cette opération.
+2. Sur Mac, exécuter `PGSERVICE=eventy_archive bash scripts/archives.sh sauvegarder`. Le script envoie la sortie de [pg_dump](https://www.postgresql.org/docs/17/app-pgdump.html) à age. Conserver la phrase secrète séparément. Le fichier se trouve dans `~/Library/Application Support/Eventy/Archives`.
+3. Préparer une base locale isolée et vide nommée `eventy_reprise` sur le socket `/tmp` et le port 5432, avec le schéma Eventy correspondant et l’identité de l’organisateur déjà désignée dans Auth. Restaurer uniquement une archive de confiance avec `bash scripts/archives.sh restaurer-local "/chemin/vers/archive.dump.age"`. [pg_restore](https://www.postgresql.org/docs/17/app-pgrestore.html) importe les données dans une transaction. Ne jamais repointer la production vers une copie ancienne sans réconcilier les passages et révocations postérieurs.
+
+Seules les données des événements, invités, billets et actions sont incluses. Les comptes Auth, les clés du trousseau, les réglages de l’hébergement et le journal local des SMS restent exclus. Une archive peut contenir des fiches de plusieurs événements. Appliquer le calendrier de conservation également aux copies et aux exports locaux. Un nettoyage dans l’app ne détruit pas les anciennes archives.

@@ -104,7 +104,7 @@ struct Root: View {
         }
         .onChange(of:deviceLock) { unlocked = phase != .background }
         .onChange(of:phase) {
-            if phase == .background { unlocked = false; lockGeneration += 1 }
+            if phase == .background { password = ""; unlocked = false; lockGeneration += 1 }
         }
         .onChange(of:introducing) {
             #if DEBUG
@@ -247,11 +247,7 @@ struct Workspace: View {
                 Form {
                     NavigationLink { MessageSettings() } label: { Label("SMS des billets",systemImage:"message") }
                     NavigationLink { FieldTests() } label: { Label("Essais sur cet iPhone",systemImage:"checklist") }
-                    Section("Portail d’invitation") {
-                        TextField("https://…",text:$portal).keyboardType(.URL)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        Text("Les liens des invitations et des billets utilisent ce site. Ne modifiez cette adresse que si vous gérez votre propre portail Eventy.").font(.footnote)
-                    }
+                    PortalSettings(portal:$portal)
                     if !desk.demo { LockSettings() }
                     Section("Synchronisation") {
                         if !desk.demo {
@@ -288,5 +284,42 @@ extension URL {
         guard let url = URL(string:string.clean), url.scheme == "https", url.host != nil,
               url.user == nil, url.password == nil, url.fragment == nil, url.query == nil else { return nil }
         return url
+    }
+}
+
+private struct PortalSettings: View {
+    @Binding var portal:String
+    @State private var candidate = ""
+    @State private var confirming = false
+    @State private var authorizing = false
+    @State private var denied = false
+    var body: some View {
+        Section("Portail d’invitation") {
+            LabeledContent("Site actif",value:URL.portal(portal)?.host ?? "Indisponible")
+            DisclosureGroup("Modifier le site") {
+                TextField("https://…",text:$candidate).keyboardType(.URL)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                if candidate.clean != portal {
+                    Button("Confirmer cette adresse") { confirming = true }
+                        .disabled(URL.portal(candidate) == nil || authorizing)
+                }
+                Button("Rétablir le portail Eventy") { candidate = Supabase.portalURL }
+                if denied { Text("Changement annulé. Adresse inchangée.").foregroundStyle(.orange) }
+            }
+            .onAppear { candidate = portal }
+            .confirmationDialog("Confier les liens personnels à ce site ?",isPresented:$confirming,titleVisibility:.visible) {
+                Button("Autoriser avec Face ID ou le code") {
+                    let chosen = candidate.clean
+                    authorizing = true
+                    Task {
+                        defer { authorizing = false }
+                        guard await DeviceLock.verify() else { denied = true; return }
+                        portal = chosen
+                        candidate = chosen
+                        denied = false
+                    }
+                }
+            } message: { Text(candidate.clean + " recevra les demandes et les codes personnels des billets ouverts. Utilisez uniquement un portail que vous administrez.") }
+        }
     }
 }

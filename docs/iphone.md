@@ -46,9 +46,19 @@ Dans **Réglages → SMS des billets**, personnalisez le texte placé avant le l
 
 Sur le site et le billet, **Ajouter au calendrier** crée un rappel sans QR ni coordonnées de l’invité. **Itinéraire** transmet le lieu à Google Maps au toucher. Touchez le QR du billet pour l’agrandir ou le réduire.
 
+## Transférer et contrôler un billet
+
+Sur une fiche acceptée avec billet disponible sur cet iPhone, choisissez **Ouvrir sur un autre téléphone**. Montrez le QR uniquement à l’invité. Son appareil photo ouvre le billet. L’écran de transfert masque le lien après une minute ou dès que l’app devient inactive. Ce délai concerne l’affichage. Pour invalider un lien déjà copié, révoquez ou renouvelez le billet.
+
+Le scanner d’entrée reconnaît ce QR de transfert et attend le code affiché à l’intérieur du billet. La vérification manuelle d’un lien collé dans le scanner reste un vrai contrôle et peut enregistrer une entrée. **Suspendre la caméra** permet de faire une pause. La saisie et la perte du réseau suspendent aussi le viseur. Aucun passage n’est accordé sur la seule base d’une copie locale.
+
+La vue agrandie du billet indique le nombre de places du groupe. La luminosité renforcée se rétablit après une minute, à la fermeture ou en quittant l’app.
+
+Dans **Réglages → Portail d’invitation → Modifier le site**, le changement d’adresse nécessite une confirmation puis Face ID ou le code de l’iPhone. La saisie seule ne modifie aucun lien.
+
 ## Nettoyer les fiches après l’événement
 
-Dans **Modifier → Conservation des fiches**, la date prévue correspond à 30 jours après la fin, en heure de Paris. Une semaine avant cette date, le rappel apparaît sur **Accueil**, même pour un événement archivé. Touchez son nom pour ouvrir la liste concernée. Le rappel reste visible tant que des fiches sont présentes. Dès l’échéance, **Supprimer les fiches échues** dans cette section propose de confirmer le nombre de fiches et de retirer également leurs billets. La suppression reste manuelle et conserve l’événement. Tant que la migration de préservation du journal n’est pas appliquée, les actions de création et de modification de l’événement sont aussi effacées du journal. Archiver ne supprime aucune fiche.
+Dans **Modifier → Conservation des fiches**, la date prévue correspond à 30 jours après la fin, en heure de Paris. Une semaine avant cette date, le rappel apparaît sur **Accueil**, même pour un événement archivé. Touchez son nom pour ouvrir la liste concernée. Le rappel reste visible tant que des fiches sont présentes. Dès l’échéance, **Supprimer les fiches échues** dans cette section propose de confirmer le nombre de fiches et de retirer également leurs billets. La suppression reste manuelle et conserve l’événement. Le nettoyage conserve les lignes de création et de modification de l’événement. Archiver ne supprime aucune fiche.
 
 ## Partager le site d’un événement
 

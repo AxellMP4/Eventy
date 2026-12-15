@@ -2,6 +2,7 @@ import SwiftUI
 import AVFoundation
 import VisionKit
 import Vision
+import Network
 
 private struct CameraSession: Equatable {
     let phase: ScenePhase
@@ -15,6 +16,11 @@ struct ScannerView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
     @State private var camera = false
+    @State private var paused = false
+    @State private var online = true
+    @State private var cycle = UUID()
+    @AccessibilityFocusState private var resultFocus: Bool
+    @FocusState private var typing: Bool
     @State private var unavailable = false
     @State private var checking = false
     @State private var entry: Entry?
@@ -27,6 +33,10 @@ struct ScannerView: View {
             VStack(spacing:Layout.gap) {
                 if let event = desk.event {
                     EventPicker().disabled(checking)
+                    if !online && !desk.demo {
+                        Label("Hors ligne · Reconnectez-vous pour contrôler les billets.",systemImage:"wifi.slash")
+                            .foregroundStyle(.orange).font(.callout.bold())
+                    }
                     if !event.canScan {
                         ContentUnavailableView("Contrôle fermé",systemImage:"lock",
                             description:Text("Sélectionnez un événement publié, en cours ou à venir."))
@@ -35,10 +45,15 @@ struct ScannerView: View {
                     } else if let result = entry {
                         let ok = result.result == "valid"
                         let failed = result.result == "network"
+                        let duplicate = result.result == "already_used"
+                        let transfer = result.result == "transfer"
                         VStack(spacing:14) {
-                            Image(systemName:ok ? "checkmark.circle.fill" : failed ? "wifi.slash" : "xmark.circle.fill")
-                                .font(.system(size:72))
+                            Image(systemName:ok ? "checkmark.circle.fill" : failed ? "wifi.slash" : duplicate ? "clock.badge.exclamationmark.fill" : transfer ? "link" : "xmark.circle.fill")
+                                .font(.system(size:72)).accessibilityHidden(true)
                             Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center)
+                                .accessibilityAddTraits(.isHeader).accessibilityFocused($resultFocus)
+                            if transfer { Text("Demandez à l’invité d’ouvrir le lien sur son téléphone, puis scannez le QR du billet. Aucune entrée enregistrée.") }
+                            if duplicate { Text("Ce billet a déjà servi. Ne laissez pas entrer une deuxième fois.") }
                             if let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
                             if let seats = result.seats, seats > 1 {
                                 Text("Groupe de \(seats) personnes").font(.headline)
@@ -51,13 +66,13 @@ struct ScannerView: View {
                                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                             }
                             if failed { Text("Aucune autorisation confirmée. Rétablissez le réseau puis relancez le contrôle.") }
-                        }.foregroundStyle(ok ? Color.mint : failed ? .orange : .red)
+                        }.foregroundStyle(ok ? Color.mint : failed || duplicate || transfer ? .orange : .red)
                             .frame(maxWidth:.infinity,minHeight:270).padding()
                             .background(Color.surface,in:RoundedRectangle(cornerRadius:26))
                         if failed, let retryCode {
                             Button("Réessayer ce billet",systemImage:"arrow.clockwise") {
                                 entry = nil; verify(retryCode,event)
-                            }.buttonStyle(.bordered).controlSize(.large)
+                            }.buttonStyle(.bordered).controlSize(.large).disabled(!online)
                         }
                         Button { entry = nil; typed = ""; retryCode = nil } label: { Text("Scan suivant").font(.headline).frame(maxWidth:.infinity).foregroundStyle(Color.ink) }
                             .buttonStyle(.borderedProminent).controlSize(.large)
@@ -76,8 +91,8 @@ struct ScannerView: View {
                             }
                             Button("Simuler un QR inconnu") { verify("invalid",event) }
                         } else {
-                            if camera && phase == .active && desk.tab == 3 && !unavailable {
-                                Camera(read:{ verify($0,event) },failed:{ unavailable = true })
+                            if camera && online && !paused && !typing && typed.isEmpty && phase == .active && desk.tab == 3 && !unavailable {
+                                Camera(read:{ verify($0,event,fromCamera:true) },failed:{ unavailable = true })
                                     .aspectRatio(1,contentMode:.fit)
                                     .clipShape(RoundedRectangle(cornerRadius:24))
                                     .overlay { Image(systemName:"viewfinder").font(.system(size:160,weight:.ultraLight)).foregroundStyle(.white) }
@@ -90,15 +105,32 @@ struct ScannerView: View {
                                     if let url = URL(string:UIApplication.openSettingsURLString) { openURL(url) }
                                 }
                             }
+                            if camera && !unavailable && online {
+                                Button(paused ? "Reprendre la caméra" : "Suspendre la caméra",systemImage:paused ? "play.circle" : "pause.circle") {
+                                    paused.toggle()
+                                    if !paused { typed = ""; typing = false }
+                                }.frame(minHeight:44)
+                            }
                             SecureField("Lien ou code du billet",text:$typed).textFieldStyle(.roundedBorder)
+                                .focused($typing).submitLabel(.done).onSubmit { typing = false }
                                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                             Button("Vérifier le billet") { verify(typed,event) }
-                                .disabled(typed.clean.isEmpty).buttonStyle(.borderedProminent)
+                                .disabled(typed.clean.isEmpty || !online).buttonStyle(.borderedProminent)
                         }
                     }
                 } else { EmptyEvents() }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
         }.eventyPage("Scanner")
+        .task(id:desk.tab) {
+            guard desk.tab == 3, !desk.demo else { return }
+            let monitor = NWPathMonitor()
+            let statuses = AsyncStream<Bool>(bufferingPolicy:.bufferingNewest(1)) { continuation in
+                monitor.pathUpdateHandler = { path in continuation.yield(path.status != .unsatisfied) }
+            }
+            monitor.start(queue:DispatchQueue(label:"Eventy.Scanner.Network"))
+            defer { monitor.cancel() }
+            for await status in statuses { online = status }
+        }
         .task(id:CameraSession(phase:phase,tab:desk.tab,event:desk.activeID,canScan:desk.event?.canScan == true)) {
             guard phase == .active, !desk.demo, desk.tab == 3, desk.event?.canScan == true else { return }
             let granted = await AVCaptureDevice.requestAccess(for:.video)
@@ -108,33 +140,50 @@ struct ScannerView: View {
         }
         .onChange(of:entry?.result) { _, result in
             guard let result, phase == .active, desk.tab == 3 else { return }
+            resultFocus = true
             Feedback.shared.scan(result, audible:scanSounds)
         }
-        .onChange(of:desk.activeID) { retryCode = nil; entry = nil; typed = ""; latency = nil }
-        .onChange(of:phase) { if phase == .background { retryCode = nil; entry = nil; typed = "" } }
-        .onDisappear { camera = false; entry = nil; typed = ""; retryCode = nil }
+        .onChange(of:desk.activeID) { resetSession() }
+        .onChange(of:desk.tab) { if desk.tab != 3 { resetSession() } }
+        .onChange(of:phase) { if phase == .background { resetSession() } }
+        .onDisappear { camera = false; resetSession() }
     }
-    private func verify(_ input: String,_ event: Event) {
+    private func resetSession() {
+        cycle = UUID()
+        checking = false
+        entry = nil; typed = ""; retryCode = nil; latency = nil; typing = false
+    }
+
+    private func verify(_ input: String,_ event: Event,fromCamera:Bool = false) {
         guard desk.tab == 3, phase == .active, !checking, entry == nil, desk.activeID == event.id else { return }
+        guard desk.demo || online else { return }
+        guard !fromCamera || (!paused && !typing && typed.isEmpty) else { return }
+        typing = false
+        let request = cycle
         let start = ContinuousClock.now
         latency = nil
+        if fromCamera && input.contains("#") {
+            entry = Entry(result:URL(string:input)?.lastPathComponent == "billet" ? "transfer" : "invalid")
+            return
+        }
         let code = input.clean.components(separatedBy:"#").last ?? ""
         guard desk.demo || code.range(of:"^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$",options:.regularExpression) != nil
         else { entry = Entry(result:"invalid"); return }
         checking = true; retryCode = nil; typed = ""
         Task {
-            defer { checking = false }
+            defer { if cycle == request { checking = false } }
             do {
                 let result = try await desk.source.check(code,event:event.id)
-                guard desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
+                guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
                 latency = start.duration(to:.now)
+                checking = false
                 entry = result
-                await desk.refresh()
+                Task { await desk.refresh() }
             } catch is SessionExpired { desk.expired = true }
             catch {
-                guard desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
+                guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
                 latency = start.duration(to:.now)
-                if error is URLError { desk.stale = true; retryCode = code }
+                if !(error is Failure) { desk.stale = true; retryCode = code }
                 entry = Entry(result:error is Failure ? "event_closed" : "network")
             }
         }
