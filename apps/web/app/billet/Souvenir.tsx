@@ -1,3 +1,4 @@
+import Collection from "../Collection";
 import catalog from "./TicketThemes.json";
 export type MemoryTicket = {
   status: "used";
@@ -48,6 +49,7 @@ export default function Souvenir({ ticket: t }: { ticket: MemoryTicket }) {
           ✧
         </div>
       </div>
+      <Collection ticket={t} />
       <p>Billet déjà utilisé. Ce souvenir ne permet pas de rentrer.</p>
     </div>
   );

@@ -1,3 +1,4 @@
+import Collection from "./Collection";
 import Invitation from "./Invitation";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +9,7 @@ export default function Home() {
       <section>
         <h1>Invitation privée</h1>
         <p>Ouvrez le lien personnellement partagé par l’organisateur.</p>
+        <Collection />
       </section>
     );
   return (

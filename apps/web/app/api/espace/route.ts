@@ -35,6 +35,40 @@ export async function POST(request: Request) {
       !/^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$/.test(token)
     )
       return reply(null, 400);
+    if (typeof op === "string" && op.startsWith("club.")) {
+      const action = op.slice(5);
+      const input: Record<string, string> = { op: action };
+      if (
+        ["cancel", "release", "claim", "confirm", "withdraw"].includes(action)
+      ) {
+        if (typeof id !== "string" || !isSlug(id)) return reply(null, 400);
+        input.id = id;
+      } else if (
+        !["meet", "agree", "sing", "join", "share", "stamp", "read"].includes(
+          action,
+        )
+      )
+        return reply(null, 400);
+      if (["agree", "join", "stamp"].includes(action)) {
+        if (typeof id !== "string" || !isSlug(id)) return reply(null, 400);
+        input.code = id;
+      }
+      if (["meet", "sing", "join", "share"].includes(action)) {
+        if (
+          typeof body !== "string" ||
+          !body.trim() ||
+          body.length > 160 ||
+          consent !== true
+        )
+          return reply(null, 400);
+        input.body = body.trim();
+      }
+      const result = await portal().query(
+        "select public.eclipse_visit($1,$2::jsonb) as hub",
+        [token, input],
+      );
+      return reply(result.rows[0].hub);
+    }
     let params: Record<string, unknown> = { op };
     if (op === "add") {
       if (

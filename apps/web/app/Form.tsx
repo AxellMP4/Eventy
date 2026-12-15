@@ -1,4 +1,5 @@
 "use client";
+import { useWords } from "./Locale";
 import { useEffect, useRef, useState } from "react";
 import { requestSeat, responseState, amend } from "./request";
 
@@ -17,6 +18,7 @@ export default function Form({
   question?: string;
   maxExtra?: number;
 }) {
+  const t = useWords();
   const [step, setStep] = useState<"intro" | "form" | "done">("intro");
   const [receipt, setReceipt] = useState("");
   const [progress, setProgress] = useState("");
@@ -41,7 +43,7 @@ export default function Form({
           }
         }}
       >
-        Suivre ma demande
+        {t("track")}
       </button>
       <details>
         <summary>Mon lien privé et ma réponse</summary>
@@ -155,18 +157,10 @@ export default function Form({
           ✓
         </div>
         <h2 tabIndex={-1} ref={title}>
-          {demo
-            ? "Demande simulée"
-            : absent
-              ? "Réponse reçue"
-              : "Demande reçue"}
+          {demo ? "Demande simulée" : absent ? t("received") : t("thanks")}
         </h2>
         <strong>{name}</strong>
-        <p>
-          {absent
-            ? "Merci d’avoir prévenu l’organisateur. Aucun billet n’est délivré pour une absence."
-            : "Votre demande reste en attente de validation par l’organisateur. Seul un billet personnel permettra d’entrer."}
-        </p>
+        <p>{absent ? t("absent") : t("wait")}</p>
         {!demo && (
           <p className="note">
             Une seule réponse par numéro. Pour la modifier, contactez
@@ -196,11 +190,9 @@ export default function Form({
             setStep("form");
           }}
         >
-          Répondre à l’invitation <span aria-hidden>→</span>
+          {t("respond")} <span aria-hidden>→</span>
         </button>
-        <p className="note">
-          L’organisateur examine chaque demande avant de délivrer un billet.
-        </p>
+        <p className="note">{t("wait")}</p>
       </>
     );
   return (
@@ -241,7 +233,7 @@ export default function Form({
       }}
     >
       <h2 tabIndex={-1} ref={title} id="guest-heading">
-        Votre réponse
+        {t("answer")}
       </h2>
       <div className="guest-draft">
         <div className="portrait" aria-hidden="true">
@@ -271,20 +263,20 @@ export default function Form({
       <fieldset disabled={busy}>
         {rsvp && (
           <label>
-            Votre réponse
+            {t("answer")}
             <select
               name="attendance"
               value={absent ? "no" : "yes"}
               onChange={(event) => setAbsent(event.target.value === "no")}
             >
-              <option value="yes">Je souhaite participer</option>
-              <option value="no">Je ne pourrai pas venir</option>
+              <option value="yes">{t("yes")}</option>
+              <option value="no">{t("no")}</option>
             </select>
           </label>
         )}
         <div className="pair">
           <label>
-            Prénom
+            {t("first")}
             <input
               name="first"
               autoComplete="given-name"
@@ -295,7 +287,7 @@ export default function Form({
             />
           </label>
           <label>
-            Nom
+            {t("last")}
             <input
               name="last"
               autoComplete="family-name"
@@ -307,7 +299,7 @@ export default function Form({
           </label>
         </div>
         <label>
-          Téléphone
+          {t("phone")}
           <input
             type="tel"
             name="phone"
@@ -322,7 +314,7 @@ export default function Form({
         </label>
         {askEmail && (
           <label>
-            Adresse e-mail (facultatif)
+            {t("email")}
             <input
               type="email"
               name="email"
@@ -333,17 +325,15 @@ export default function Form({
         )}
         {!absent && maxExtra > 0 && (
           <label>
-            Accompagnants
+            {t("extra")}
             <select name="companions">
               {Array.from({ length: maxExtra + 1 }, (_, n) => (
                 <option key={n} value={n}>
-                  {n === 0 ? "Je viens seul(e)" : String(n)}
+                  {n === 0 ? t("solo") : String(n)}
                 </option>
               ))}
             </select>
-            <small>
-              Un seul billet pour tout le groupe. Vous devrez entrer ensemble.
-            </small>
+            <small>{t("group")}</small>
           </label>
         )}
         {question && (
@@ -363,9 +353,7 @@ export default function Form({
           autoComplete="off"
         />
         <p className="note">
-          {demo
-            ? "Identité fictive. Aucune donnée transmise."
-            : "Prénom, nom et téléphone obligatoires. L’organisateur utilise ces informations pour gérer les réponses et transmettre les billets. La suppression des fiches par l’organisateur est prévue 30 jours après la fin de l’événement. Contactez-le pour corriger ou supprimer vos données."}
+          {demo ? "Identité fictive. Aucune donnée transmise." : t("privacy")}
         </p>
       </fieldset>
       {error && <p role="alert">{error}</p>}
@@ -381,8 +369,8 @@ export default function Form({
           : demo
             ? "Simuler la demande"
             : absent
-              ? "Signaler mon absence"
-              : "Envoyer ma demande"}
+              ? t("decline")
+              : t("send")}
       </button>
       <button
         className="back"
@@ -394,7 +382,7 @@ export default function Form({
           setError("");
         }}
       >
-        Retour
+        {t("back")}
       </button>
     </form>
   );

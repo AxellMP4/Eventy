@@ -1,4 +1,5 @@
 import "./style.css";
+import { Language } from "./Locale";
 import type { ReactNode } from "react";
 
 export const metadata = {
@@ -10,7 +11,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="fr">
       <body>
-        <main>{children}</main>
+        <Language>
+          <main>{children}</main>
+        </Language>
       </body>
     </html>
   );

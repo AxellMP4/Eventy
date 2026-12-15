@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Layers } from "./Pulse";
 export type Look = {
+  glaze?: string[];
   pulse?: {
     opening?: string;
     font: string;
@@ -133,6 +134,21 @@ export function Atmosphere({
           objectPosition: photo ? "center" : "76% 50%",
         }}
       />
+      {Array.isArray(look?.glaze) &&
+        look.glaze.length === 2 &&
+        look.glaze.every((c) => /^[\da-f]{6}$/i.test(c)) && (
+          <div
+            aria-hidden
+            style={{
+              position: "absolute",
+              inset: 0,
+              pointerEvents: "none",
+              opacity: 0.42,
+              background:
+                "linear-gradient(45deg,#" + look.glaze.join(",#") + ")",
+            }}
+          />
+        )}
       <Layers look={look} />
       {look && (
         <div

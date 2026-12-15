@@ -198,7 +198,12 @@ struct GuestView: View {
                 }
                 Section("Informations") {
                     if let email = g.email { Text(email).textSelection(.enabled) }
-                    if g.companions > 0 { LabeledContent("Places du groupe", value:String(g.seats)) }
+                    if g.companions > 0 {
+                        LabeledContent("Places du groupe", value:String(g.seats))
+                        if !desk.demo && e.delegation==nil && g.status == .accepted && !g.absent && g.usedAt==nil && e.published && !e.archived && e.endsAt > Date.now {
+                            NavigationLink("Détacher un billet individuel"){DetachTicket(group:g)}
+                        }
+                    }
                     if let prompt = g.prompt, let answer = g.answer {
                         VStack(alignment:.leading,spacing:4) {
                             Text(prompt).font(.caption).foregroundStyle(.secondary)

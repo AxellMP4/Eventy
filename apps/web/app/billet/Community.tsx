@@ -1,5 +1,6 @@
 "use client";
 import { ZoneMap } from "../Signature";
+import Club from "./Club";
 import AuraSpace from "./AuraSpace";
 import { Live } from "./Live";
 import { Program } from "../GuestExperience";
@@ -200,6 +201,7 @@ export function Community({
     [tab, select] = useState(ended ? "memories" : "news"),
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
+  const [signature, sign] = useState("");
   const [frame, setFrame] = useState("Original");
   const [camera, capture] = useState(false);
   const [color, tint] = useState("#ffe3b6");
@@ -308,6 +310,7 @@ export function Community({
   return (
     <section className="community">
       {!finished && <Live />}
+      <Club ended={finished}/>
       <AuraSpace
         compress={(file) => photo(file, "Original", eventTitle, "#fff")}
       />
@@ -439,6 +442,20 @@ export function Community({
                       />
                       Utiliser la caméra avant
                     </label>
+                    {frame === "Instantané" && tab !== "lost" && (
+                      <label>
+                        Signature de la photo
+                        <input
+                          maxLength={32}
+                          placeholder="Facultatif · avant de prendre la photo"
+                          value={signature}
+                          onChange={(e) => {
+                            sign(e.target.value);
+                            setImage("");
+                          }}
+                        />
+                      </label>
+                    )}
                     <input
                       capture={camera ? "user" : undefined}
                       aria-label="Photo de la soirée"
@@ -455,7 +472,9 @@ export function Community({
                             await photo(
                               f,
                               tab === "lost" ? "Original" : frame,
-                              eventTitle,
+                              frame === "Instantané" && signature.trim()
+                                ? eventTitle + " · " + signature.trim()
+                                : eventTitle,
                               color,
                             ),
                           );
@@ -469,6 +488,7 @@ export function Community({
                     />
                     {image && (
                       <img
+                        className="develop"
                         alt="Avant envoi"
                         src={"data:image/jpeg;base64," + image}
                       />

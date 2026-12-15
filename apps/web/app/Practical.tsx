@@ -1,5 +1,7 @@
 "use client";
 
+import Journey from "./Journey";
+import { useWords } from "./Locale";
 function escapeCalendar(value: string) {
   return value
     .replace(/\\/g, "\\\\")
@@ -39,6 +41,7 @@ export default function Practical({
   start: string;
   end?: string;
 }) {
+  const t = useWords();
   async function calendar() {
     // Pas de lien d'invitation, code, nom d'invité ou autre donnée privée dans le fichier.
     const bytes = new TextEncoder().encode([title, venue, start].join("\n"));
@@ -81,20 +84,23 @@ export default function Practical({
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   return (
-    <div className="practical" id="trajet">
-      <button type="button" onClick={calendar}>
-        Ajouter au calendrier
-      </button>
-      <a
-        target="_blank"
-        rel="noopener noreferrer"
-        href={
-          "https://www.google.com/maps/dir/?api=1&destination=" +
-          encodeURIComponent(pin || venue)
-        }
-      >
-        Itinéraire ↗
-      </a>
-    </div>
+    <>
+      <div className="practical" id="trajet">
+        <button type="button" onClick={calendar}>
+          {t("calendar")}
+        </button>
+        <a
+          target="_blank"
+          rel="noopener noreferrer"
+          href={
+            "https://www.google.com/maps/dir/?api=1&destination=" +
+            encodeURIComponent(pin || venue)
+          }
+        >
+          {t("route")} ↗
+        </a>
+      </div>
+      <Journey start={start} venue={venue} />
+    </>
   );
 }

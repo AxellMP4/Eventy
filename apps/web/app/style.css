@@ -496,3 +496,25 @@ form [role="status"] {
     forced-color-adjust: none;
   }
 }
+
+.lang-pick{width:auto;max-width:100%;margin:0 0 1rem auto;display:block;font:inherit;font-size:.86rem;color:inherit;background:#85849725;border:1px solid #9396ae52;border-radius:26px;padding:.65rem .95rem}
+.lang-pick option{color:#161222;background:#faf7ff}
+.journey,.club>details,.local-memory details{margin:1rem 0;padding:1rem;border-radius:22px;border:1px solid #b7ade233;background:linear-gradient(140deg,#9b8bea17,#eec5a507);text-align:left}
+.journey summary,.club summary,.local-memory summary{cursor:pointer;min-height:44px;align-content:center;font-size:.96rem;font-weight:650}
+.journey input,.club input:not([type=checkbox]){width:100%;min-height:44px;margin:.45rem 0 1rem}
+.journey button,.local-memory button,.club button{min-height:44px;padding:.66rem 1rem;border-radius:23px;border:1px solid #bfbbdc36;color:inherit;background:#8683bb26;font:inherit;font-weight:600;cursor:pointer;margin:.25rem 0}
+.club fieldset{margin:0;padding:0;min-width:0;border:0}
+.club details details{padding:.35rem 0;border-top:1px solid #88839f47}
+.club canvas,.club code,.journey small{display:block;margin:.65rem auto}
+.club button:disabled{opacity:.55}
+.club .spotlight{display:block;background:linear-gradient(120deg,#5b3677,#302454);color:#fff;padding:1rem;border-radius:18px}
+.e-dust{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.e-dust i{position:absolute;bottom:0;background:#fff9eb;width:3px;height:3px;border-radius:50%;opacity:0}
+.e-dust[data-pattern="1"] i{height:7px;animation-direction:reverse}
+.e-dust[data-pattern="2"] i{width:9px}
+@media(prefers-reduced-motion:no-preference){
+ .e-dust i{animation-name:driftEclipse;animation-timing-function:linear;animation-iteration-count:infinite}
+ @keyframes driftEclipse{0%{opacity:0;transform:translate(0,0)}45%{opacity:.65;transform:translate(22px,-22vh)}100%{opacity:0;transform:translate(-5px,-53vh)}}
+ .develop,.club .spotlight,.local-memory article{animation:revealPaper .75s ease-out both}
+ @keyframes revealPaper{from{opacity:0;transform:translateY(8px) rotate(-1.5deg)}to{opacity:1;transform:none}}
+}

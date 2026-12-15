@@ -199,6 +199,9 @@ struct Coordination:View {
                 if desk.demo {Text("Démo · Modifications temporaires").font(.caption)}
                 if !plan.message.isEmpty {Text(plan.message).foregroundStyle(.orange)}
             }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            if !desk.demo && (event.delegation==nil || event.delegation=="editor") {
+                NavigationLink { EclipseDesk(event:event) } label: {Label("Régie Éclipse · plan et équipe",systemImage:"square.3.layers.3d")}
+            }
             NavigationLink { AuraHub(event:event) } label: {Label("Espaces et passeports",systemImage:"sparkles.rectangle.stack")}
             if mode=="Équipe" {NavigationLink("Gérer les accès"){CrewView(event:event)}}
             else if mode=="Attente" { queue }

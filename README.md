@@ -4,7 +4,7 @@
 
 **Une invitation partageable, une décision privée.** Le visiteur fait sa demande sur le web. L’organisateur garde la main sur chaque billet depuis son iPhone.
 
-**3.0 Aura** · [Plan des 15 priorités](docs/suivi.html#aura) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
+**3.1 Éclipse** · [Suivi des 15 priorités](docs/suivi.html#eclipse) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
 
 Pour partager une invitation, ouvrir l’événement et copier son lien dans « Site des invités ». L’adresse d’accueil du portail ne contient aucun identifiant d’événement.
 
@@ -17,6 +17,14 @@ Pour partager une invitation, ouvrir l’événement et copier son lien dans « 
 </p>
 
 [Portail privé HTTPS](https://eventy-axellmp4.netlify.app) · [Introduction filmée](docs/iphone/introduction.mp4) · [Vue globale](docs/iphone/synthese.png)
+
+## Eventy 3.1 · Éclipse
+
+**Accueil** propose les trois moments de la soirée. **Studio** réunit 300 décors, la palette extraite de la couverture et six nouvelles finitions de billet. **Activité → Stats → Régie Éclipse** ouvre le plan, les relèves, le stock et le direct sur un événement réel. Les compteurs de zone reflètent les derniers visas volontaires.
+
+Sur un billet actif, les invités peuvent se donner rendez-vous, partager un pseudo par double accord, réserver un cadeau ou proposer un morceau. La collection locale ne garde aucun QR. Le formulaire propose cinq langues pour les principales actions. Les alertes nécessitent un navigateur compatible ouvert sur le billet.
+
+Les migrations Éclipse suivent `20261215215000_vercel_portal.sql`. Le script de préparation Vercel inclut la page hors ligne. Les billets privés restent hors du cache du service worker. Générer les planches iOS depuis la racine avec `node apps/web/landscapes.mjs --ios`.
 
 ## Eventy 2.1 · Signature
 

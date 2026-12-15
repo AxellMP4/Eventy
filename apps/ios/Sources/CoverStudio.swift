@@ -49,9 +49,17 @@ struct Landscape: View {
                 } else { Horizon(daylight:!event.published) }
                 if live && !reduced && phase == .active && event.motion > 0 {
                     SkyMotion(effect:event.motion).id(event.motion)
+                    if event.art>=150 && event.cover.isEmpty {
+                        EclipseDust(variant:(event.art-150)/6%3).allowsHitTesting(false)
+                    }
                 }
             }
             .hueRotation(.degrees(Double(event.hue)))
+            .overlay {
+                if let tones=event.appearance.glaze, tones.count==2 {
+                    LinearGradient(colors:tones.map{Color(ticketRGB:$0)},startPoint:.bottomLeading,endPoint:.topTrailing).opacity(0.42)
+                }
+            }
             .overlay{if live && localSky {EclipseLight(event:event)}}
             .overlay {
                 LinearGradient(stops:[.init(color:.black.opacity(0.82),location:0),
@@ -227,6 +235,26 @@ struct CoverStudio: View {
                     .font(.caption.bold()).foregroundStyle(favorites.contains(index) ? .pink : .white)
                     .frame(width:26,height:26).background(.black.opacity(0.58),in:Circle()).frame(width:44,height:44)
             }.accessibilityLabel((favorites.contains(index) ? "Retirer des favoris " : "Ajouter aux favoris ") + Scenery.names[index])
+        }
+    }
+}
+
+private struct EclipseDust:View {
+    let variant:Int
+    var body:some View {
+        TimelineView(.animation(minimumInterval:1.0/24)){ tick in
+            Canvas{ctx,size in
+                let time=tick.date.timeIntervalSinceReferenceDate
+                for n in 0..<18 {
+                    let i=Double(n)
+                    let f=(time/(9+i.truncatingRemainder(dividingBy:5))+i*0.618).truncatingRemainder(dividingBy:1)
+                    let x=size.width*((i*0.382).truncatingRemainder(dividingBy:1)+0.05*sin(f*6.28+i))
+                    let y=size.height*(variant==1 ? f:1-f)
+                    let r=1.5+1.5*sin(f*3.14)
+                    let rect=CGRect(x:x,y:y,width:variant==2 ? r*3:r,height:variant==1 ? r*2:r)
+                    ctx.fill(Path(ellipseIn:rect),with:.color(.white.opacity(0.52*sin(f*3.14))))
+                }
+            }
         }
     }
 }

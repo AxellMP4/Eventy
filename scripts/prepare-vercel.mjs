@@ -23,7 +23,8 @@ for (const name of [
   });
 }
 await mkdir(join(out, "public"));
-await cp(source("public/nuit.svg"), join(out, "public/nuit.svg"));
+for (const file of ["nuit.svg", "sw.js", "offline.html", "eagle.svg"])
+  await cp(source("public/" + file), join(out, "public", file));
 await cp(
   source(
     "../ios/Sources/Assets.xcassets/LiveAudience.imageset/LiveAudience.svg",

@@ -44,7 +44,9 @@ struct EventStudio: View {
                 }.animation(reduced ? nil : .smooth(duration:0.25),value:surface)
                 DisclosureGroup("Aperçu simultané") {
                     EventHero(event:event,compact:true,preview:true)
+                    Landscape(event:event).overlay(BrandMark(identity:event.appearance)).frame(height:100).clipShape(RoundedRectangle(cornerRadius:16))
                     Text(event.intro.isEmpty ? "Invitation privée":event.intro).font(.subheadline)
+                    Text("Répondre à l’invitation").font(.caption.bold()).padding(10).background(accent,in:Capsule()).foregroundStyle(.black)
                     DesignedTicket(event:event,name:"Camille Martin",seats:1)
                 }.padding().panel()
                 NavigationLink {LayerStudio(event:$event)} label:{

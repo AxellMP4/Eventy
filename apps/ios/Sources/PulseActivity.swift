@@ -62,6 +62,14 @@ struct HistoryView:View {
                         if let n=report.duplicates,n>=3 {
                             Button {page=3} label:{Label("\(n) billets déjà utilisés en 5 min",systemImage:"exclamationmark.triangle.fill").foregroundStyle(.orange)}.padding().panel()
                         }
+                        if page==2 {
+                            NavigationLink {EclipseReport(event:event,report:report)} label:{
+                                Label("Rejouer les entrées et comparer",systemImage:"play.circle.fill").padding().frame(maxWidth:.infinity).liquid()
+                            }
+                            if !desk.demo && (event.delegation==nil || event.delegation=="editor") {
+                                NavigationLink("Régie Éclipse · plan et équipe"){EclipseDesk(event:event)}
+                            }
+                        }
                         if let stamp,page==2 {AuraInsights(event:event,report:report,stamp:stamp).id(event.id)}
                         if let stamp, page==2 || event.archived || stamp>=event.endsAt {
                             SignatureReport(report:report,event:event,stamp:stamp,stale:error).id(event.id)

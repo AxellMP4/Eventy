@@ -1,3 +1,4 @@
+import { LanguageChoice } from "./Locale";
 import { Scene, Trailer } from "./Eclipse";
 import Opening from "./Opening";
 import { Concierge } from "./Signature";
@@ -110,12 +111,31 @@ export default function Invitation({
           photo={!!event.cover}
           hue={event.hue ?? 0}
         />
+        {(event.art ?? -1) >= 150 && !event.cover && !!event.motion && (
+          <div
+            aria-hidden
+            className="e-dust"
+            data-pattern={Math.floor(((event.art ?? 150) - 150) / 6) % 3}
+          >
+            {Array.from({ length: 18 }, (_, i) => (
+              <i
+                key={i}
+                style={{
+                  left: ((i * 38.2) % 100) + "%",
+                  animationDelay: -i * 0.61 + "s",
+                  animationDuration: 9 + (i % 5) + "s",
+                }}
+              />
+            ))}
+          </div>
+        )}
         <Scene
           start={event.starts_at.toISOString()}
           end={event.ends_at?.toISOString()}
         />
       </div>
       <div className="content">
+        <LanguageChoice />
         <header>
           <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
             <path

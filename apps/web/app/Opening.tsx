@@ -1,4 +1,5 @@
 "use client";
+import { useWords } from "./Locale";
 import { useState, useRef } from "react";
 export default function Opening({
   name,
@@ -9,6 +10,7 @@ export default function Opening({
   sticker: string;
   effect?: string;
 }) {
+  const t = useWords();
   const [open, set] = useState(false);
   const origin = useRef<number | null>(null);
   function finish() {
@@ -43,7 +45,7 @@ export default function Opening({
         <b>{sticker}</b>
       </div>
       <strong>{name}</strong>
-      <span>Glisser vers le haut ou toucher ↑</span>
+      <span>{t("open")}</span>
     </button>
   );
 }

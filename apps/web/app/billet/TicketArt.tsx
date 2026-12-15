@@ -249,6 +249,23 @@ export default function TicketArt({
                 </div>
               </>
             )}
+            {Array.isArray(ticket.look?.glaze) &&
+              ticket.look.glaze.length === 2 &&
+              ticket.look.glaze.every((c) => /^[\da-f]{6}$/i.test(c)) && (
+                <div
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    pointerEvents: "none",
+                    opacity: 0.42,
+                    background:
+                      "linear-gradient(45deg,#" +
+                      ticket.look.glaze.join(",#") +
+                      ")",
+                  }}
+                />
+              )}
             <Layers look={ticket.look} />
             <span className="micro" aria-hidden="true">
               {("EVENTY  ·  " + (ticket.reference || "") + "  ✦  ").repeat(12)}

@@ -4,6 +4,7 @@ import CoreImage
 
 struct Identity:Codable,Hashable {
     var pulse:Composition?
+    var glaze:[String]?
     var theme = "Midnight"
     var material = "Original"
     var typeface = "Arrondie"
@@ -185,7 +186,20 @@ struct IdentityStudio: View {
                         undo.append(prev);redo=[]
                     })
             }.frame(height:145)
-            Button("Extraire la couleur du paysage",systemImage:"eyedropper") { sample() }
+            Button("Créer une palette à partir de la couverture",systemImage:"eyedropper") { sample() }
+            if let tones=event.appearance.glaze, tones.count==2 {
+                LinearGradient(colors:tones.map{Color(ticketRGB:$0)},startPoint:.leading,endPoint:.trailing).frame(height:30).clipShape(Capsule())
+                ForEach(0..<2,id:\.self) { i in
+                    ColorPicker(i==0 ? "Ombres":"Lumières",selection:Binding(get:{Color(ticketRGB:tones[i])},set:{ color in
+                        var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=0
+                        guard UIColor(color).getRed(&r,green:&g,blue:&b,alpha:&a) else{return}
+                        var pair=event.appearance.glaze ?? tones
+                        pair[i]=[r,g,b].map{String(format:"%02x",Int(max(0,min(1,$0))*255))}.joined()
+                        binding.glaze.wrappedValue=pair
+                    }),supportsOpacity:false)
+                }
+                Button("Retirer le dégradé"){binding.glaze.wrappedValue=nil}
+            }
             TextField("Signature du billet",text:binding.signature).onChange(of:event.appearance.signature) {
                 event.appearance.signature=String(event.appearance.signature.prefix(24))
             }
@@ -247,6 +261,17 @@ struct IdentityStudio: View {
         let avg=input.applyingFilter("CIAreaAverage",parameters:["inputExtent":CIVector(cgRect:input.extent)])
         var rgba=[UInt8](repeating:0,count:4)
         CIContext().render(avg,toBitmap:&rgba,rowBytes:4,bounds:CGRect(x:0,y:0,width:1,height:1),format:.RGBA8,colorSpace:CGColorSpaceCreateDeviceRGB())
-        binding.accent.wrappedValue=rgba.prefix(3).map{String(format:"%02x",Int($0)/2+127)}.joined();error=""
+        var next=event.appearance
+        next.accent=rgba.prefix(3).map{String(format:"%02x",Int($0)/2+127)}.joined()
+        let context=CIContext()
+        next.glaze=[0.0,0.5].map{ x in
+            var rect=input.extent
+            rect.origin.x += x*rect.width
+            rect.size.width /= 2
+            let part=input.applyingFilter("CIAreaAverage",parameters:["inputExtent":CIVector(cgRect:rect)])
+            context.render(part,toBitmap:&rgba,rowBytes:4,bounds:CGRect(x:0,y:0,width:1,height:1),format:.RGBA8,colorSpace:CGColorSpaceCreateDeviceRGB())
+            return rgba.prefix(3).map{String(format:"%02x",Int($0))}.joined()
+        }
+        change(next);error=""
     }
 }
