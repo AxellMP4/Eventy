@@ -488,33 +488,12 @@ struct ActivityRow: View {
             Image(systemName:item.action.hasPrefix("scan_") ? "qrcode" : "clock.arrow.circlepath").foregroundStyle(Color.ice)
             VStack(alignment:.leading) {
                 Text(item.label).font(.subheadline.bold())
-                if let id = item.targetId, let g = desk.data.guests.first(where: { $0.id == id || $0.ticketId == id }) {
+                if let name=item.guest {Text(name).font(.caption).foregroundStyle(.secondary)} else if let id = item.targetId, let g = desk.data.guests.first(where: { $0.id == id || $0.ticketId == id }) {
                     Text(g.name).font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer()
             Text(item.createdAt,format:.relative(presentation:.named)).font(.caption).foregroundStyle(.secondary)
         }.padding(.vertical,4)
-    }
-}
-
-struct HistoryView: View {
-    @Environment(Desk.self) private var desk
-    var body: some View {
-        @Bindable var model = desk
-        ScrollView {
-            LazyVStack(alignment:.leading,spacing:Layout.gap) {
-                EventPicker()
-                Picker("Activité",selection:$model.scansOnly) {
-                    Text("Tout").tag(false)
-                    Text("Scans").tag(true)
-                }.pickerStyle(.segmented)
-                let rows = desk.feed.filter { !desk.scansOnly || $0.action.hasPrefix("scan_") }
-                if rows.isEmpty { ContentUnavailableView("Aucune activité",systemImage:"clock") }
-                ForEach(rows) { item in
-                    ActivityRow(item:item).padding(.horizontal,16).padding(.vertical,10).panel(16)
-                }
-            }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }.eventyPage(desk.demo ? "Activité · Démo" : "Activité").refreshable { await desk.refresh() }
     }
 }

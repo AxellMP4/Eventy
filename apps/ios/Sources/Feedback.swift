@@ -77,7 +77,7 @@ final class Feedback {
                     ], relativeTime: 0.06, duration: 0.96),
                     pulse(0.44, 0.72, 0.52), pulse(1.05, 0.30, 0.33), pulse(1.64, 0.16, 0.20)]
         case .change: return [pulse(0, 0.30, 0.35), pulse(0.09, 0.48, 0.60)]
-        case .accepted: return [pulse(0, 0.48, 0.30), pulse(0.12, 0.84, 0.70)]
+        case .accepted: return [pulse(0, 0.75, 0.55)]
         case .attention: return [pulse(0, 0.60, 0.24), pulse(0.21, 0.60, 0.24)]
         case .blocked: return [pulse(0, 0.86, 0.70), pulse(0.10, 0.72, 0.62), pulse(0.20, 0.58, 0.52)]
         }

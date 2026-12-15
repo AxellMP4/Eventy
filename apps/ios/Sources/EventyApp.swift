@@ -229,7 +229,7 @@ struct Workspace: View {
                 NavigationStack { ScannerView().id(desk.activeID) }
                     .tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
                 NavigationStack { HistoryView() }
-                    .tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
+                    .tabItem { Label("Activité",systemImage:"waveform.path.ecg") }.tag(4)
             }
 
             .floatingTabs()

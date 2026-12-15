@@ -182,8 +182,11 @@ private enum Vault {
         if let old = guest.ticketId { Vault.erase(old.uuidString) }
         if let id = grant.ticketId, let token = grant.token { try Vault.store(token,id.uuidString) }
     }
-    func gate(_ token:String,event:UUID,door:String,leaving:Bool) async throws -> Entry {
-        try json.decode(Entry.self,from:await rpc("passage",["p_event":event.uuidString,"p_token":token,"p_door":door,"p_exit":leaving]))
+    func pulse<T:Decodable>(_ event:UUID,_ data:[String:Any]) async throws -> T {
+        try json.decode(T.self,from:await rpc("pulse",["p_event":event.uuidString,"p_data":data]))
+    }
+    func gate(_ token:String,event:UUID,door:String,leaving:Bool,count:Int,request:UUID) async throws -> Entry {
+        try json.decode(Entry.self,from:await rpc("pulse_gate",["p_count":count,"p_request":request.uuidString,"p_event":event.uuidString,"p_token":token,"p_door":door,"p_exit":leaving]))
     }
     func check(_ token: String,event: UUID) async throws -> Entry {
         try json.decode(Entry.self,from:await rpc("check_entry",["p_event":event.uuidString,"p_token":token]))

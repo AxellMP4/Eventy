@@ -121,7 +121,11 @@ struct Activity: Identifiable, Codable {
     let targetId: UUID?
     let action: String
     var createdAt = Date.now
+    var door, operatorCode, guest, cursorTime, assignee: String?
+    var resolved: Bool?
     var label: String {
+        if action == "incident_signal" { return "Intervention demandée" }
+        if action == "incident_sync" { return "Passage à vérifier · réseau" }
         if action == "absent" { return "Absence signalée" }
         if let status = Status(rawValue: action) { return status.label }
         if action.hasPrefix("scan_") { return Entry.label(String(action.dropFirst(5))) }
@@ -149,8 +153,11 @@ struct Entry: Codable {
     var name: String?
     var seats: Int?
     var usedAt: Date?
+    var remaining: Int?
+    var vip: Bool?
+    var previous: String?
     static func label(_ value: String) -> String {
-        ["exit":"Sortie enregistrée", "not_inside":"Aucune entrée en cours", "transfer":"Lien de transfert", "valid":"Accès autorisé", "already_used":"Déjà utilisé", "invalid":"Billet invalide",
+        ["zone":"Zone non autorisée","overflow":"Places insuffisantes","uncertain":"Tentative déjà reçue · consultez le journal","exit":"Sortie enregistrée", "not_inside":"Aucune entrée en cours", "transfer":"Lien de transfert", "valid":"Accès autorisé", "already_used":"Déjà utilisé", "invalid":"Billet invalide",
          "revoked":"Billet révoqué", "wrong_event":"Mauvais événement",
          "event_closed":"Événement fermé"][value] ?? "Vérification impossible"
     }
