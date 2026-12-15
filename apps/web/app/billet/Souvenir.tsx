@@ -31,7 +31,7 @@ export default function Souvenir({ ticket: t }: { ticket: MemoryTicket }) {
               "url(" +
               (art === 39
                 ? "/landscapes/live.svg"
-                : art >= 0 && art < 150
+                : art >= 0 && art < 300
                   ? "/landscapes/" + art + ".svg"
                   : "/nuit.svg") +
               ")",

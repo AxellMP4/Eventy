@@ -77,6 +77,7 @@ const names = [
   "Observatoire",
   "La grande vague",
   ...["Fjord","Médina","Régate","Pinède","Orbite","Cime","Club","Prairie","Skyline","Marée","Rosace","Envol libre","Ruban"].flatMap(name=>["à l’aube","opale","solaire","du soir","nocturne","polaire"].map(t=>name+" "+t)),
+ ...["Tokyo Midnight","Riviera","Paris Lumière","Éclipse","Sakura","Grand Hôtel","Cosmos","Ibiza","Neige éternelle","Liquid Metal","Champagne","Aurora","Kyoto","Amalfi","Londres","Lune de sang","Magnolia","Opéra","Andromède","Palm Springs","Dolomites","Ondes","Rosé","Grand Nord","Feux de Seine"].flatMap(f=>["Ambre","Lilas","Minuit","Azur","Corail","Perle"].map(t=>f+" · "+t)),
 ];
 const colors = [
   "05112e 214d9c a8cdff 102c65 040e28",
@@ -171,6 +172,38 @@ function auraArt(i){
  const range=(base,height,c,a=1)=>path("M-60 440 "+seq(24,j=>"L"+(j*48-50)+" "+(base-rnd()*height))+"V440Z",c,a)
  const sea=()=>rect(0,292,1000,128,"url(#sea)")+seq(112,()=>{let h=rnd()*118;return rect(sunX+(rnd()-.55)*(h*1.3+55),295+h,8+rnd()*54,1+rnd()*2,gold,(1-h/120)*rnd()*.88)})
  const pine=(x,y,s,c)=>group(x,y,s,rect(-3,-8,6,16,c)+seq(4,j=>path("M0 "+(-100+j*17)+"l"+(12+j*4)+" 37h-"+(24+j*8)+"Z",c)))
+ if(family>=13){
+ const motif=(family-13)%12,late=family>=25
+ const dots=(cx,cy,w,h,n)=>seq(n,()=>circle(cx+rnd()*w,cy+rnd()*h,1+rnd()*2,gold,rnd()))
+ const lights=seq(80,j=>rect(j*13,282+rnd()*21,6,2,gold,rnd()))
+ const palm=(x,y,n)=>group(x,y,n,line("M0 0Q35 -100 0 -208",ink,10)+seq(13,k=>group(0,-208,1,path("M0 0 Q54 -82 113 6 Q64 -19 0 0",ink),k*28)),v*5-15)
+ const petal=(x,y,s)=>group(x,y,s,seq(5,j=>group(0,0,1,path("M0 0Q-16 -23 -4 -23L0 -19L4 -23Q17 -20 0 0",j%2?gold:"#ffb5d5",.87),j*72))+circle(0,0,3,sky),rnd()*180)
+ if(![3,5,6,9,10,11].includes(motif))svg+=sun+range(319,144,far,.44)
+ switch(motif){
+ case 0:
+ svg+=seq(22,k=>{let h=50+rnd()*184,x=k*47;return rect(x,h,44,380,ink)+seq(12,a=>rect(x+3,h+8+a*13,34,2,sky,rnd()))+rect(x+29,h+19,10,83,k%2?"#ff5db4":gold,.74)+seq(5,a=>rect(x+32,h+25+a*15,4,7,ink))})
+ +rect(0,304,1000,130,far)+seq(68,j=>line("M"+j*16+" 308l"+(j-36)*9+" 122",j%2?sky:gold,2+rnd()*4,.36))+seq(80,()=>rect(rnd()*1000,280+rnd()*21,34,2,gold,.78))+seq(100,()=>line("M"+rnd()*1000+" "+rnd()*420+"l-9 24",gold,1,.29))
+ if(late)svg+=group(sunX,275,1,seq(4,j=>path("M-90 "+(-j*49)+"l90 -48 90 48h-35v36h-110v-36Z",ink))+rect(-3,-230,6,180,ink))
+ break
+ case 1:svg+=sea()+seq(21,k=>{let x=970-k*14,y=67+k*10;return rect(x,y,300,30,k%3?far:ink)+rect(x+4,y,31,22,gold,.74)+rect(x+15,y+4,7,9,ink)})+seq(5,k=>group(100+rnd()*570,310+rnd()*70,.25+rnd(),path("M-40 0H44L29 10H-25ZM-3-7V-83L-38-7Z",gold)+path("M3-6V-67L26-6Z",ink)));break
+ case 2:svg+=seq(44,j=>rect(j*24,197+rnd()*55,25,130,far))+lights+sea()
+ if(!late||family===37)svg+=group(sunX,291,1.1,path("M-76 0Q-16-68-8-189L0-240 8-189Q16-68 76 0H44Q0-60-44 0ZM-46-53H46v9h-92ZM-23-125h46v7h-46Z",ink)+line("M-56 0Q-12-85 0-224Q12-85 56 0",gold,1.8)+circle(0,-240,4,gold))
+ else svg+=group(sunX,309,1,rect(-39,-209,78,230,ink)+path("M-46-209L0-296L46-209Z",ink)+circle(0,-160,27,gold)+line("M-12-173L0-160V-180",ink,4))
+ svg+=seq(6,j=>path("M"+(j*185-80)+" 306h185v59q-88-85-185 0Z",ink))+dots(0,297,1000,8,90)
+ if(family===37)svg+=seq(6,j=>group(rnd()*970,rnd()*160,.3+rnd()*.6,seq(30,k=>group(0,0,1,line("M0 23Q12 50 0 94",gold,2),k*12))))
+ break
+ case 3:svg+=group(sunX,161,1,circle(0,0,219,"url(#halo)")+seq(150,k=>group(0,0,1,line("M0 79L0 "+(99+rnd()*59),late?"#ff6c48":gold,rnd()*3,.55),k*2.4))+circle(0,0,93,gold)+circle(-5-v*4,2,92,late?"#5c182c":ink))+range(420,112,ink,.98);break
+ case 4:svg+=line("M1040 389Q882 55 556 87M871 165Q853 50 941-17M754 97L702-18",ink,18)+seq(150,()=>petal(545+rnd()*469,rnd()*156,.25+rnd()*.72))+seq(40,()=>petal(rnd()*990,115+rnd()*305,.1+rnd()*.32));break
+ case 5:svg+=seq(7,k=>group(96+k*148,0,.64+rnd()*.67,line("M0 0V142",gold,3)+seq(11,j=>line("M"+(j*11-55)+" 142v"+(48+70*Math.sin(j*Math.PI/10)),gold,3,.83)+circle(j*11-55,190+70*Math.sin(j*Math.PI/10),6,gold))+circle(0,194,133,"url(#halo)")))+seq(8,j=>path("M"+j*140+" 421v-99q70-108 140 0v99Z",ink,.77));break
+ case 6:svg+=seq(12,k=>group(sunX,190,.33+.083*k,'<ellipse rx="255" ry="76" stroke="'+gold+'" stroke-width="1" opacity=".6" fill="none"/>',-36+v*7))+group(sunX,190,1,circle(0,0,83,"url(#sea)")+circle(32,18,57,ink,.48)+circle(-126,-98,21,gold))+dots(0,0,1000,420,210);break
+ case 7:svg+=sea()+palm(922,410,1.5)+palm(138,400,1.2)+palm(489,411,.72)+path("M0 345Q529 412 1000 355V420H0Z",ink);break
+ case 8:svg+=seq(10,j=>group(j*112,391,.46+rnd()*.84,path("M-150 0L0-255 152 0Z",ink)+path("M0-255L59-155 15-181 -2-142 -32-193 -53-161Z",gold)))+seq(25,j=>pine(j*41,402,.56+rnd(),far))+dots(0,0,1000,420,176);break
+ case 9:svg+=seq(95,j=>line("M-20 "+j*5+"C387 "+(-195+j*1.1)+" 583 "+(599-j*9)+" 1060 "+(100+v*16+110*Math.sin(j/26)),j%7?gold:ink,1+j%4,.54));break
+ case 10:svg+=seq(180,()=>{let x=rnd()*1000,y=rnd()*420,r=rnd()**3*40+2;return circle(x,y,r,gold,.13)+circle(x-r*.36,y-r*.36,r*.23,gold,.77)})+seq(2,j=>group(sunX-105+j*146,304,.94,line("M-39-187Q-38-58 0-58Q38-58 39-187ZM0-58V29M-36 29H36",gold,3)+path("M-32-150H32Q20-70 0-65Q-23-73-32-150",gold,.62),j?12:-12));break
+ case 11:svg+=seq(98,k=>line("M-10 "+(65+k)+"Q350 "+(403-k*2)+" 667 "+(110+Math.sin(k/54)*142)+"T1044 "+(65+k*2),k%2?gold:"#69ffc6",3,.19))+range(389,116,ink,.96)+seq(33,j=>pine(j*32,420,.44+rnd()*.7,ink));break
+ }
+ return (svg+rect(0,0,1000,420,dark,.08)+'</svg>').replace(/(\d+\.\d{2})\d+/g,"$1")
+ }
  if(![4,6,10,12].includes(family))svg+=sun+range(289,125,far,.45)+range(329,100,far,.8)
  switch(family){
  case 0:svg+=range(318,112,ink,.64)+sea()+path("M0 140L202 222L380 208L511 315L0 372ZM1000 216L915 251L851 322L1000 353Z",ink)+seq(16,j=>pine(j*27,265+rnd()*47,0.3+rnd()*.8,ink));break
@@ -1720,7 +1753,7 @@ for (let i = 0; i < names.length; i++) {
 }
 if (process.argv.includes("--ios")) {
   const { default: sharp } = await import("sharp");
-  for (let n = process.argv.includes("--aura") ? 2 : 0; n < names.length / 36; n++) {
+  for (let n = process.argv.includes("--eclipse") ? 4 : process.argv.includes("--aura") ? 2 : 0; n < names.length / 36; n++) {
     const layer = tiles
       .slice(n * 36, n * 36 + 36)
       .map((t) => ({ ...t, top: t.top % 2520 }));

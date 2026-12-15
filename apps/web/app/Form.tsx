@@ -251,7 +251,9 @@ export default function Form({
         </div>
         <div>
           <strong>
-            {[profile.first, profile.last].join(" ").trim() || "Votre profil"}
+            <span key={profile.first} className="e-name">
+              {[profile.first, profile.last].join(" ").trim() || "Votre profil"}
+            </span>
           </strong>
           <small>
             {absent

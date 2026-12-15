@@ -204,7 +204,7 @@ export default function TicketArt({
                 style={{
                   backgroundImage:
                     "url(/landscapes/" +
-                    ((Math.max(0, ticket.art ?? 0) + 37) % 150) +
+                    ((Math.max(0, ticket.art ?? 0) + 37) % 300) +
                     ".svg)",
                 }}
               />

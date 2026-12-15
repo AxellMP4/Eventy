@@ -78,7 +78,7 @@ struct GateDirectory:View {
                         }
                     }
                 }
-            }.searchable(text:$query,prompt:"Nom ou prénom")
+            }.searchable(text:$query,prompt:"Nom ou prénom · dictée du clavier")
              .overlay {if query.clean.isEmpty {ContentUnavailableView("Rechercher un invité",systemImage:"person.text.rectangle",description:Text("Le contrôle de l’entrée nécessite toujours le billet."))}}
              .navigationTitle("Accueil manuel").navigationBarTitleDisplayMode(.inline)
              .toolbar{Button("Fermer"){dismiss()}}

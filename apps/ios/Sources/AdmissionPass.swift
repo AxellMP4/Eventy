@@ -159,7 +159,7 @@ struct AdmissionPass: View {
                 .font(.system(size:11.5*u,weight:.bold)).tracking(1.6*u)
             QR(value:token ?? "EVENTY-PREVIEW-0042",margin:14*u)
                 .frame(width:134*u,height:134*u)
-            Text("N° "+reference).font(.system(size:13*u,design:.monospaced)).tracking(u)
+            Text("N° "+reference).foregroundStyle(LinearGradient(colors:[.white,LensPalette.champagne,.white],startPoint:.topLeading,endPoint:.bottomTrailing)).shadow(color:.black,radius:0,y:u).font(.system(size:13*u,design:.monospaced)).tracking(u)
             Text(demo ? "DÉMO" : "PERSONNEL").font(.system(size:11*u,weight:.bold)).tracking(1.7*u)
         }.lineLimit(1).minimumScaleFactor(0.75)
     }

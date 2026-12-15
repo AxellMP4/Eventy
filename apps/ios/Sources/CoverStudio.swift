@@ -3,13 +3,9 @@ import PhotosUI
 
 // Le catalogue local ne transite jamais dans l'instantané Supabase.
 @MainActor enum Artwork {
-    static let original = UIImage(named:"Landscapes.jpg")?.cgImage
-    static let edition = UIImage(named:"Landscapes1.jpg")?.cgImage
-    static let aura2 = UIImage(named:"Landscapes2.jpg")?.cgImage
-    static let aura3 = UIImage(named:"Landscapes3.jpg")?.cgImage
-    static let aura4 = UIImage(named:"Landscapes4.jpg")?.cgImage
     static func atlas(_ n:Int)->CGImage? {
-        switch n {case 0:original;case 1:edition;case 2:aura2;case 3:aura3;default:aura4}
+        guard let file=Bundle.main.url(forResource:"Landscapes"+(n==0 ? "":String(n)),withExtension:"jpg") else{return nil}
+        return UIImage(contentsOfFile:file.path)?.cgImage
     }
     static let cache = NSCache<NSString,UIImage>()
     static func image(_ index: Int, photo: String = "") -> UIImage? {
@@ -56,6 +52,7 @@ struct Landscape: View {
                 }
             }
             .hueRotation(.degrees(Double(event.hue)))
+            .overlay{if live && localSky {EclipseLight(event:event)}}
             .overlay {
                 LinearGradient(stops:[.init(color:.black.opacity(0.82),location:0),
                                       .init(color:.black.opacity(0.48),location:0.46),
@@ -104,7 +101,7 @@ struct CoverStudio: View {
     @AppStorage("haptics") private var haptics = true
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var type
-    private let families = ["Reliefs","Rivages","Villes","Cosmos","Terres","Poésie","Fêtes","Grand large","Escales","Jardins","Lumières","Songes","Fjords","Médinas","Balnéaire","Pinèdes","Orbite","Sommets","Club","Saisons","Gratte-ciel","Marées","Rosaces","Montgolfières","Rubans"]
+    private let families = ["Reliefs","Rivages","Villes","Cosmos","Terres","Poésie","Fêtes","Grand large","Escales","Jardins","Lumières","Songes","Fjords","Médinas","Balnéaire","Pinèdes","Orbite","Sommets","Club","Saisons","Gratte-ciel","Marées","Rosaces","Montgolfières","Rubans","Tokyo Midnight","Riviera","Paris Lumière","Éclipse","Sakura","Grand Hôtel","Cosmos","Ibiza","Neige éternelle","Liquid Metal","Champagne","Aurora","Kyoto","Amalfi","Londres","Lune de sang","Magnolia","Opéra","Andromède","Palm Springs","Dolomites","Ondes","Rosé","Grand Nord","Feux de Seine"]
     @AppStorage("likedCovers") private var liked = ""
     @State private var favoritesOnly = false
     private var favorites: [Int] { liked.split(separator:",").compactMap { Int($0) }.filter { Scenery.names.indices.contains($0) } }

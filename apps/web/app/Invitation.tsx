@@ -1,3 +1,4 @@
+import { Scene, Trailer } from "./Eclipse";
 import Opening from "./Opening";
 import { Concierge } from "./Signature";
 import { Visit } from "./Pulse";
@@ -65,7 +66,7 @@ export default function Invitation({
   const scene = event.art ?? -1;
   const image = event.cover
     ? "data:image/jpeg;base64," + event.cover
-    : scene >= 0 && scene < 150
+    : scene >= 0 && scene < 300
       ? "/landscapes/" + scene + ".svg"
       : "/nuit.svg";
   const theme = catalog.styles[event.ticket_style ?? 0] ?? catalog.styles[0];
@@ -109,6 +110,10 @@ export default function Invitation({
           photo={!!event.cover}
           hue={event.hue ?? 0}
         />
+        <Scene
+          start={event.starts_at.toISOString()}
+          end={event.ends_at?.toISOString()}
+        />
       </div>
       <div className="content">
         <header>
@@ -121,6 +126,7 @@ export default function Invitation({
           Invitation privée
         </header>
         <h1>{event.name}</h1>
+        <Trailer src={look?.pulse?.video} />
         <Countdown
           start={event.starts_at.toISOString()}
           end={event.ends_at?.toISOString()}

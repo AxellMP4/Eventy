@@ -579,3 +579,90 @@ label.print-name {
     }
   }
 }
+
+.concert-stub code {
+  color: #ffe7c0;
+  text-shadow: 0 1px #000b;
+}
+.concert .finish[data-finish="23"] {
+  background: repeating-linear-gradient(
+    110deg,
+    #b3bfc9 0 1px,
+    #fff 1px 2px,
+    #7e899c 2px 3px
+  );
+}
+.concert .finish[data-finish="24"] {
+  background: linear-gradient(124deg, #80433b, #ffdeca, #b65457, #ffedcf);
+}
+.concert .finish[data-finish="25"] {
+  background: repeating-radial-gradient(
+    ellipse at 70% 70%,
+    #dce4ff,
+    #535a86 8%,
+    #fff 12%,
+    #8291aa 18%
+  );
+}
+.concert .finish[data-finish="26"] {
+  background: conic-gradient(
+    at 70% 40%,
+    #b5ffea,
+    #ffb1e0,
+    #fedba0,
+    #9ec9ff,
+    #b5ffea
+  );
+}
+.concert .finish[data-finish="27"] {
+  background: linear-gradient(
+    52deg,
+    #08060c,
+    #958ba3,
+    #120d1b,
+    #c7c7ce,
+    #090913
+  );
+  mix-blend-mode: hard-light;
+}
+.concert .finish[data-finish="28"] {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      #ffdaa644 0 1px,
+      #24110933 1px 2px,
+      transparent 2px 4px
+    ),
+    repeating-linear-gradient(-45deg, #fff5 0 1px, transparent 1px 4px);
+}
+.concert[data-gold="true"] .concert-meta > div:first-child strong {
+  color: #ffe6bb;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .concert[data-gold="true"] .concert-meta > div:first-child strong {
+    background: linear-gradient(
+      108deg,
+      #ffd593 25%,
+      #fff9ee 44%,
+      #dfab67 65%,
+      #ffe8c1
+    );
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .tear-now .memory-paper:after {
+    content: "";
+    position: absolute;
+    inset: 0 12% 0 auto;
+    width: 8px;
+    background: radial-gradient(circle, #0c0a18 3px, transparent 3.5px) center
+      top / 8px 14px;
+    animation: punch 0.6s steps(14) both;
+    transform-origin: top;
+  }
+  @keyframes punch {
+    from {
+      transform: scaleY(0);
+    }
+  }
+}

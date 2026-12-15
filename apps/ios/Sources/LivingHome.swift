@@ -51,6 +51,7 @@ struct LivingHome: View {
             .onGeometryChange(for:CGFloat.self) { g in
                 max(0,min(1,-g.frame(in:.scrollView).minY/130))
             } action: { scrollTint = reduced ? 0 : $0 }
+            EclipseStrip(event:event).id(event.id)
             HStack(spacing:10) {
                 Menu {
                     Button("Ajouter un invité",systemImage:"person.badge.plus") { add = Guest(eventId:event.id) }

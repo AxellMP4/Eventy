@@ -18,6 +18,7 @@ struct ScannerView: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
     @AppStorage("gateName") private var door="Entrée principale"
+    @AppStorage("eclipseOutdoor") private var outdoor=false
     @State private var leaving=false
     @State private var camera = false
     @State private var paused = false
@@ -136,6 +137,7 @@ struct ScannerView: View {
         .animation(reduced ? nil:.smooth(duration:0.23),value:immersive)
         .animation(reduced ? nil:.smooth(duration:0.2),value:entry?.result)
         }
+        .contrast(outdoor ? 1.28:1)
         .tint(LensPalette.champagne)
         .toolbar(immersive && running ? .hidden:.automatic,for:.tabBar)
         .toolbar(immersive && running ? .hidden:.automatic,for:.navigationBar)
@@ -177,6 +179,12 @@ struct ScannerView: View {
         }
         .eventyPage(desk.evening ? "Mode soirée" : "Scanner")
         .toolbar{
+            Menu {
+                Toggle("Contraste extérieur",isOn:$outdoor)
+                Toggle("Masquer les identités",isOn:$privacy)
+                Toggle("Sons du scanner",isOn:$scanSounds)
+                Button("Mode discret"){scanSounds=false;privacy=true}
+            } label:{Image(systemName:"sun.max").accessibilityLabel("Ambiance du scanner")}
             if !desk.demo && camera && !leaving && count==0 {
                 Button("Scanner un lot",systemImage:"square.stack.3d.up") {multi=true}
                     .disabled(checking || entry != nil || imported != nil)
@@ -228,7 +236,7 @@ struct ScannerView: View {
         .onChange(of:entry?.result) { _, result in
             guard let result, phase == .active, desk.tab == 3 else { return }
             resultFocus = true
-            Feedback.shared.scan(result == "exit" ? "valid" : result, audible:scanSounds)
+            Feedback.shared.scan(result == "exit" ? "valid" : result, audible:scanSounds && !privacy)
         }
         .onChange(of:desk.activeID) { resetSession() }
         .onChange(of:desk.tab) { if desk.tab != 3 { desk.evening = false; resetSession() } }
@@ -253,7 +261,10 @@ struct ScannerView: View {
             if result.result=="uncertain" {Text("Ne faites entrer personne sans vérifier le journal.")}
             if transfer { Text("Demandez à l’invité d’ouvrir le lien sur son téléphone, puis scannez le QR du billet. Aucune entrée enregistrée.") }
             if duplicate { Text("Ce billet a déjà servi. Ne laissez pas entrer une deuxième fois.") }
-            if !privacy && !desk.evening, let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
+            if !privacy && !desk.evening, let name = result.name { HStack {
+                Text(name.split(separator:" ").prefix(2).compactMap{$0.first}.map(String.init).joined()).font(.headline).frame(width:48,height:48).background(LensPalette.champagne.opacity(0.19),in:Circle())
+                Text(name).font(.title3.bold())
+            }.padding(.horizontal,13).padding(.vertical,6).liquid().foregroundStyle(.white).transition(reduced ? .opacity:.scale(scale:0.84).combined(with:.opacity)) }
             if let seats = result.seats, seats > 1 {
                 Text("\(seats) personnes").font(.headline)
             }
@@ -310,7 +321,7 @@ struct ScannerView: View {
                     if !desk.demo && entry == nil && !checking {
                         if let badge=station.badge {Label("Zone réservée · "+badge,systemImage:"lock.fill").foregroundStyle(.orange)}
                         if let high=station.traffic.max(by:{$0.value<$1.value}),high.value>=4,high.value*2 > station.traffic.values.reduce(0,+) {
-                            Text("\(high.key) · \(high.value) passages en 5 min").font(.caption.bold()).foregroundStyle(.orange)
+                            Text("\(high.key) · \(high.value) passages en 5 min · Envisagez un renfort si la file s’allonge.").font(.caption.bold()).foregroundStyle(.orange)
                         }
                         if !notice.isEmpty {Text(notice).font(.caption.bold())}
                         if count>0 && !leaving {Text("Prochaine entrée · \(count) place(s)").foregroundStyle(LensPalette.champagne)}
@@ -477,7 +488,7 @@ struct Camera: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIViewController(context:Context) -> DataScannerViewController {
         let scanner = DataScannerViewController(recognizedDataTypes:[.barcode(symbologies:[.qr])],
-                                               recognizesMultipleItems:true,isHighFrameRateTrackingEnabled:true,isPinchToZoomEnabled:zoom==nil,isGuidanceEnabled:false,isHighlightingEnabled:true)
+                                               recognizesMultipleItems:true,isHighFrameRateTrackingEnabled:true,isPinchToZoomEnabled:zoom==nil,isGuidanceEnabled:false,isHighlightingEnabled:batch != nil)
         scanner.delegate = context.coordinator
         Task { @MainActor in
             do { try scanner.startScanning() } catch { failed() }
@@ -495,9 +506,12 @@ struct Camera: UIViewControllerRepresentable {
         scanner.delegate = nil
     }
     @MainActor final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        let focus=FocusFrame()
+        func dataScanner(_ scanner:DataScannerViewController,didUpdate updatedItems:[RecognizedItem],allItems:[RecognizedItem]) {focus.trace(allItems,in:scanner)}
         var owner: Camera
         init(_ owner: Camera) { self.owner = owner }
         func dataScanner(_ scanner:DataScannerViewController,didAdd addedItems:[RecognizedItem],allItems:[RecognizedItem]) {
+            focus.trace(allItems,in:scanner)
             if let batch=owner.batch {
                 batch(allItems.compactMap{if case .barcode(let b)=$0 {return b.payloadStringValue};return nil})
                 return
@@ -511,6 +525,7 @@ struct Camera: UIViewControllerRepresentable {
             }
         }
         func dataScanner(_ scanner:DataScannerViewController,didRemove removedItems:[RecognizedItem],allItems:[RecognizedItem]) {
+            focus.trace(allItems,in:scanner)
             if owner.batch != nil || allItems.count==1 {dataScanner(scanner,didAdd:allItems,allItems:allItems)}
         }
         func dataScanner(_ scanner:DataScannerViewController,becameUnavailableWithError error:DataScannerViewController.ScanningUnavailable) {
