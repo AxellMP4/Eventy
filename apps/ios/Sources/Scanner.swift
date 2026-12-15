@@ -86,12 +86,21 @@ struct ScannerView: View {
             if running,let event=desk.event {
                 Camera(read:{ verify($0,event,fromCamera:true) },failed:{ unavailable = true },zoom:Double(zoom*magnification))
                     .ignoresSafeArea().accessibilityLabel("Viseur du scanner")
-                    .overlay {LinearGradient(colors:[.black.opacity(0.84),.clear,.black.opacity(0.85)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)}
+                    .overlay {
+                        LinearGradient(stops:[.init(color:.black.opacity(0.94),location:0),
+                            .init(color:.black.opacity(0.63),location:0.22),
+                            .init(color:.clear,location:0.46),
+                            .init(color:.black.opacity(0.29),location:0.65),
+                            .init(color:.black.opacity(0.94),location:0.87)],
+                            startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
+                    }
             }
             if immersive && running && entry == nil && !checking {
                 VStack(spacing:16) {
-                    Text((leaving ? "SORTIE · " : "ENTRÉE · ") + door).font(.headline).padding().liquid()
-                    Text(desk.event?.name ?? "").shadow(radius:2)
+                    Label((leaving ? "Sortie · " : "Entrée · ") + door,systemImage:leaving ? "arrow.up.right":"arrow.down.left")
+                        .font(.subheadline.bold()).lineLimit(1).padding(.horizontal,16).frame(minHeight:44)
+                        .foregroundStyle(leaving ? .orange:LensPalette.ivory).liquid(.black.opacity(0.32))
+                    Text(desk.event?.name ?? "").font(.headline).lineLimit(1).shadow(radius:2)
                     PulseLens()
                     Text(count == 0 ? "Un QR à la fois" : "\(count) place(s)").font(.headline)
                     controls
@@ -101,13 +110,19 @@ struct ScannerView: View {
 
                 scannerContent(height:geo.size.height)
             }
-        }.background(oled ? Color.black:Color.ink)
+        }.background {
+            Color.black.ignoresSafeArea()
+            if !oled && !running {
+                LinearGradient(colors:[LensPalette.champagne.opacity(0.10),.clear],startPoint:.topTrailing,endPoint:.center).ignoresSafeArea()
+            }
+        }
         .simultaneousGesture(MagnifyGesture()
             .updating($magnification){value,state,_ in state=value.magnification}
             .onEnded{value in zoom=min(6,max(1,zoom*value.magnification))})
         .animation(reduced ? nil:.smooth(duration:0.23),value:immersive)
         .animation(reduced ? nil:.smooth(duration:0.2),value:entry?.result)
         }
+        .tint(LensPalette.champagne)
         .toolbar(immersive && running ? .hidden:.automatic,for:.tabBar)
         .toolbar(immersive && running ? .hidden:.automatic,for:.navigationBar)
         .sheet(isPresented:$history) {
@@ -140,7 +155,7 @@ struct ScannerView: View {
             try? await Task.sleep(for:.milliseconds(festival ? 1950:1200))
             if !Task.isCancelled && running {next()}
         }
-        .eventyPage((desk.evening ? "Mode soirée" : "Scanner") + (desk.demo ? " · Démo" : ""))
+        .eventyPage(desk.evening ? "Mode soirée" : "Scanner")
         .toolbar{
             if let event=desk.event,event.delegation==nil {
                 NavigationLink {Radio(event:event)} label:{Image(systemName:"waveform").accessibilityLabel("Radio")}
@@ -193,15 +208,12 @@ struct ScannerView: View {
         .onDisappear { camera = false; resetSession() }
     }
     @ViewBuilder private func outcome(_ result:Entry,_ event:Event)->some View {
-        let ok=result.result=="valid" || result.result=="exit"
         let failed = result.result == "network"
         let duplicate = result.result == "already_used"
         let transfer = result.result == "transfer"
         VStack(spacing:14) {
-            Image(systemName:ok ? "checkmark.circle.fill" : failed ? "wifi.slash" : duplicate ? "clock.badge.exclamationmark.fill" : transfer ? "link" : "xmark.circle.fill")
-                .font(.system(size:72)).accessibilityHidden(true)
-                .symbolEffect(.bounce,value:ok && !reduced)
-            Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center)
+            GateSeal(entry:result)
+            Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center).foregroundStyle(result.light)
                 .accessibilityAddTraits(.isHeader).accessibilityFocused($resultFocus)
                 .accessibilityValue(result.seats.map { $0 == 1 ? "Une place" : "\($0) places" } ?? "")
             if result.result == "valid" {
@@ -228,34 +240,43 @@ struct ScannerView: View {
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
             if failed { Text("Aucune autorisation confirmée. Rétablissez le réseau puis relancez le contrôle.") }
-        }.foregroundStyle(result.light).dynamicTypeSize(festival ? .xxxLarge ... .accessibility5 : .xSmall ... .accessibility5)
+        }.foregroundStyle(LensPalette.ivory).multilineTextAlignment(.center).dynamicTypeSize(festival ? .xxxLarge ... .accessibility5 : .xSmall ... .accessibility5)
             .frame(maxWidth:.infinity,minHeight:270).padding()
-            .background(oled || desk.evening ? Color.black : Color.surface,in:RoundedRectangle(cornerRadius:26))
-            .overlay { RoundedRectangle(cornerRadius:26).strokeBorder(result.light.opacity(0.75),lineWidth:2) }.transition(.opacity)
+             .background {
+                RoundedRectangle(cornerRadius:34).fill(oled || desk.evening ? Color.black:LensPalette.charcoal)
+                    .overlay {RoundedRectangle(cornerRadius:34).fill(LinearGradient(colors:[result.light.opacity(0.15),.clear],startPoint:.top,endPoint:.center))}
+                    .overlay {RoundedRectangle(cornerRadius:34).strokeBorder(.white.opacity(0.13))}
+            }.transition(reduced ? .opacity:.opacity.combined(with:.scale(scale:0.97)))
         if failed, let retryCode {
             Button("Réessayer ce billet",systemImage:"arrow.clockwise") {
                 entry = nil; verify(retryCode,event,retry:true)
             }.buttonStyle(.bordered).controlSize(.large).disabled(!online)
         }
-        Button { next() } label: { Text("Scan suivant").font(.headline).frame(maxWidth:.infinity).foregroundStyle(Color.ink) }
-            .buttonStyle(.borderedProminent).controlSize(.large)
+        Button {next()} label:{
+            Label("Scan suivant",systemImage:"viewfinder").font(.headline).foregroundStyle(Color.black)
+                .frame(maxWidth:.infinity,minHeight:52).background(LensPalette.ivory,in:Capsule())
+        }.buttonStyle(.plain)
     }
     private func scannerContent(height:CGFloat)->some View {
         ScrollView {
             VStack(spacing:Layout.gap) {
                 if let event = desk.event {
-                    if running && (checking || entry != nil) { Text(event.name).font(.headline) } else if desk.evening {
+                    if checking || entry != nil { Text(event.name).font(.headline).foregroundStyle(LensPalette.ivory) } else if desk.evening {
                         HStack {
                             Text(event.name).font(.headline)
                             Spacer()
                             Button("Quitter le mode soirée") { desk.evening = false }.frame(minHeight:44)
                         }
-                    } else { EventPicker().disabled(checking || reading) }
+                    } else { GateHeader(online:online,locked:checking || reading || imported != nil) }
                     if event.canScan && !desk.demo && entry == nil && !checking {
-                        HStack {
-                            TextField("Porte",text:$door).textFieldStyle(.roundedBorder).focused($gateField,equals:.door).submitLabel(.done)
-                            Toggle("Sortie",isOn:$leaving).fixedSize().tint(.orange)
-                        }.disabled(checking || entry != nil || imported != nil)
+                        HStack(spacing:10){
+                            Image(systemName:"door.left.hand.open").foregroundStyle(LensPalette.champagne)
+                            TextField("Porte",text:$door).font(.subheadline.weight(.medium)).focused($gateField,equals:.door).submitLabel(.done)
+                            Toggle("Sortie",isOn:$leaving).font(.subheadline).fixedSize().tint(.orange)
+                        }.padding(.horizontal,16).frame(minHeight:52)
+                            .background(.black.opacity(0.45),in:Capsule())
+                            .overlay {Capsule().strokeBorder(.white.opacity(0.16))}
+                            .disabled(checking || entry != nil || imported != nil)
                         if leaving { Text("Sortie du groupe · un nouveau passage sera autorisé").font(.caption.bold()).foregroundStyle(.orange) }
                     }
                     if !desk.demo && entry == nil && !checking {
@@ -264,7 +285,7 @@ struct ScannerView: View {
                             Text("\(high.key) · \(high.value) passages en 5 min").font(.caption.bold()).foregroundStyle(.orange)
                         }
                         if !notice.isEmpty {Text(notice).font(.caption.bold())}
-                        if count>0 && !leaving {Text("Prochaine entrée · \(count) place(s)").foregroundStyle(.mint)}
+                        if count>0 && !leaving {Text("Prochaine entrée · \(count) place(s)").foregroundStyle(LensPalette.champagne)}
                     }
                     if event.canScan && !desk.demo && event.delegation == nil && !running && entry == nil {
                         AdmissionSummary(guests:desk.people,capacity:event.capacity,stale:desk.stale || !online)
@@ -295,7 +316,7 @@ struct ScannerView: View {
                     } else {
                         if desk.demo {
                             DemoLens(event:event)
-                            Text("Simulation locale").font(.headline)
+                            Text("Simulation locale").font(.headline).foregroundStyle(LensPalette.ivory)
                             ForEach(desk.people.filter { $0.ticketId != nil }) { g in
                                 Button { if let token = desk.source.token(for:g) { verify(token,event) } } label: {
                                     HStack {
@@ -303,14 +324,23 @@ struct ScannerView: View {
                                         Text(g.name)
                                         Spacer()
                                         Text(g.usedAt == nil ? "Simuler" : "Déjà utilisé").font(.caption)
-                                    }.padding().background(Color.surface,in:RoundedRectangle(cornerRadius:14))
+                                    }.padding().background(LensPalette.charcoal,in:RoundedRectangle(cornerRadius:18))
                                 }.accessibilityIdentifier("simulate-"+g.firstName)
                             }
                             Button("Simuler un QR inconnu") { verify("invalid",event) }
                         } else {
                             if running {
-                                PulseLens().frame(height:max(255,height-325))
-                                Text("Un QR à la fois · Pincez pour zoomer").font(.callout.bold())
+                                PulseLens().frame(height:max(242,min(height-307,476)))
+                                VStack(spacing:6) {
+                                    Text("Présentez un billet").font(.headline)
+                                    HStack(spacing:8) {
+                                        if burst && !leaving && !voiceOver {Label("Rafale",systemImage:"square.stack.3d.up.fill")}
+                                        Text("Pincez pour zoomer")
+                                    }.font(.caption.weight(.medium)).foregroundStyle(LensPalette.champagne)
+                                }.shadow(color:.black,radius:4)
+                            } else if paused && !unavailable {
+                                Label("Caméra en pause",systemImage:"pause.circle").font(.headline)
+                                    .foregroundStyle(LensPalette.ivory).padding(.vertical,24)
                             } else if unavailable {
                                 ContentUnavailableView("Caméra indisponible",systemImage:"camera.fill",
                                     description:Text("Vérifiez les autorisations ou collez le lien du billet."))
@@ -319,13 +349,13 @@ struct ScannerView: View {
                                 }
                             }
                             if camera && !unavailable && online {
-                                controls
+                                controls.padding(.vertical,6)
                             }
                             if event.delegation == nil {
                                 DisclosureGroup("Accès par badge") {
                                     TextField("Badge exigé · vide pour tous",text:$zone).textFieldStyle(.roundedBorder).focused($gateField,equals:.badge).submitLabel(.done)
                                     Button("Appliquer à cette porte"){gateField=nil;Task{await signal("zone")}}.disabled(door.clean.isEmpty)
-                                }.padding().panel()
+                                }.padding().background(LensPalette.charcoal,in:RoundedRectangle(cornerRadius:20))
                             }
                             if !desk.evening || unavailable {
                             Button("Lire un QR depuis Photos",systemImage:"photo.on.rectangle") {
@@ -411,7 +441,7 @@ struct Camera: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIViewController(context:Context) -> DataScannerViewController {
         let scanner = DataScannerViewController(recognizedDataTypes:[.barcode(symbologies:[.qr])],
-                                               recognizesMultipleItems:true,isHighFrameRateTrackingEnabled:true,isPinchToZoomEnabled:zoom==nil,isGuidanceEnabled:false,isHighlightingEnabled:true)
+                                               recognizesMultipleItems:true,isHighFrameRateTrackingEnabled:true,isPinchToZoomEnabled:zoom==nil,isGuidanceEnabled:false,isHighlightingEnabled:zoom==nil)
         scanner.delegate = context.coordinator
         Task { @MainActor in
             do { try scanner.startScanning() } catch { failed() }

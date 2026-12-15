@@ -235,6 +235,7 @@ struct Workspace: View {
             }
 
             .floatingTabs()
+            .tint(desk.tab == 3 ? LensPalette.champagne : Color.ice)
             .sensoryFeedback(.selection,trigger:desk.tab) { _,_ in haptics }
             .onChange(of:desk.completedChanges) { Feedback.shared.play(.change) }
             .onChange(of:haptics) { if !haptics { Feedback.shared.cancel() } }
