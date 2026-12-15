@@ -9,6 +9,12 @@ final class EntryTests: XCTestCase {
         let scanner = app.tabBars.buttons["Scanner"]
         XCTAssertTrue(scanner.waitForExistence(timeout:30))
         capture("Accueil")
+        app.tabBars.buttons["Événements"].tap()
+        XCTAssertTrue(app.buttons["Créer"].firstMatch.waitForExistence(timeout:10) || app.navigationBars["Événements"].exists)
+        capture("Événements")
+        app.tabBars.buttons["Activité"].tap()
+        XCTAssertTrue(app.navigationBars["Activité"].waitForExistence(timeout:10))
+        capture("Activité")
         app.tabBars.buttons["Invités"].tap()
         let first = app.staticTexts["Camille Martin"].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout:10))

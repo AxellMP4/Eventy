@@ -1,26 +1,5 @@
 import SwiftUI
 
-struct EventPicker: View {
-    @Environment(Desk.self) private var desk
-    var body: some View {
-        Menu {
-            ForEach(desk.data.events) { e in
-                Button { desk.activeID = e.id } label: {
-                    if desk.activeID == e.id { Label(e.name,systemImage:"checkmark") }
-                    else { Text(e.name) }
-                }
-            }
-        } label: {
-            HStack {
-                Image(systemName:"calendar")
-                Text(desk.event?.name ?? "Choisir un événement").bold()
-                Spacer()
-                Image(systemName:"chevron.up.chevron.down").font(.caption)
-            }.frame(minHeight:44)
-        }
-    }
-}
-
 struct EmptyEvents: View {
     @State private var new = false
     var body: some View {
@@ -35,50 +14,33 @@ struct EmptyEvents: View {
 
 struct Home: View {
     @Environment(Desk.self) private var desk
+    @Environment(\.dynamicTypeSize) private var type
     @State private var new = false
     @State private var edit: Event?
     @AppStorage("portal") private var portal = ""
     var body: some View {
         ScrollView {
-            VStack(alignment:.leading,spacing:18) {
+            VStack(alignment:.leading,spacing:Layout.gap) {
                 if let e = desk.event {
-                    EventPicker()
-                    VStack(alignment:.leading,spacing:12) {
-                        HStack {
-                            Text(e.state.uppercased()).font(.caption.bold()).tracking(1.6)
-                            Spacer()
-                            Button { edit = e } label: { Image(systemName:"slider.horizontal.3")
-                                .frame(width:44,height:44).accessibilityLabel("Modifier l’événement") }
-                        }
-                        Text(e.startsAt.formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute().locale(Locale(identifier:"fr_FR"))))
-                            .font(.title2.bold())
-                        Label(e.venue,systemImage:"mappin.and.ellipse").font(.subheadline)
-                        Divider()
-                        HStack {
-                            Label(e.open ? "Demandes ouvertes" : "Demandes fermées",
-                                  systemImage:e.open ? "envelope.open" : "lock")
-                            Spacer()
-                            if let cap = e.capacity { Text("\(max(0,cap-desk.count(.accepted))) places libres") }
-                        }.font(.caption.bold())
-                        if let cap = e.capacity {
-                            ProgressView(value:Double(desk.count(.accepted)),total:Double(cap)).tint(.ice)
-                        }
-                    }.padding(20).background {
-                        ZStack(alignment:.topTrailing) {
-                            LinearGradient(colors:[Color(red:0.11,green:0.22,blue:0.39),.surface],startPoint:.topTrailing,endPoint:.bottomLeading)
-                            Image(systemName:"moon.stars.fill").font(.system(size:110)).opacity(0.08).offset(x:-55,y:6)
-                        }.clipShape(RoundedRectangle(cornerRadius:24))
+                    EventHero(event:e).overlay(alignment:.topTrailing) {
+                        Button { edit = e } label: {
+                            Image(systemName:"slider.horizontal.3").font(.body.bold())
+                                .frame(width:38,height:38).background(.black.opacity(0.52),in:Circle())
+                                .foregroundStyle(.white).frame(width:44,height:44)
+                        }.accessibilityLabel("Modifier l’événement").padding(9)
                     }
-                    LazyVGrid(columns:[GridItem(.flexible()),GridItem(.flexible())],spacing:10) {
-                        metric("En attente",desk.count(.pending),"clock.fill",.orange,.pending)
-                        metric("Acceptés",desk.count(.accepted),"person.fill.checkmark",.mint,.accepted)
-                        metric("Entrées",desk.people.filter { $0.usedAt != nil }.count,"qrcode",.ice,nil)
-                        metric("Refusés",desk.count(.declined),"person.fill.xmark",.red,.declined)
-                    }
+                    gauges(e).id(e.id)
+                    decisions
+                    Trend(people:desk.people).id(e.id)
                     Button { desk.tab = 3 } label: {
                         Label("Scanner un billet",systemImage:"qrcode.viewfinder")
                             .font(.headline).frame(maxWidth:.infinity).padding(.vertical,4)
                     }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(Color.ink).disabled(!e.canScan)
+                    HStack {
+                        Label(e.open ? "Demandes ouvertes" : "Demandes fermées",systemImage:e.open ? "envelope.open" : "lock")
+                        Spacer()
+                        if let cap = e.capacity { Text("\(max(0,cap-desk.count(.accepted))) places libres") }
+                    }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
                     if e.published && !desk.demo {
                         if let url = URL.portal(portal) {
                             ShareLink(item:url.appending(path:"i/"+e.slug.uuidString.lowercased())) {
@@ -89,36 +51,64 @@ struct Home: View {
                     HStack {
                         Text("Activité récente").font(.headline)
                         Spacer()
-                        Button("Tout voir") { desk.tab = 4 }
-                    }
+                        Button("Tout voir") { desk.tab = 4 }.font(.subheadline)
+                    }.padding(.top,6)
                     if desk.feed.isEmpty { Text("Aucune activité pour le moment.").foregroundStyle(.secondary) }
                     ForEach(desk.feed.prefix(3)) { item in ActivityRow(item:item) }
                     if let date = desk.synced {
                         Text("Actualisé à \(date.formatted(date:.omitted,time:.standard))").font(.caption).foregroundStyle(.secondary)
                     }
                 } else { EmptyEvents() }
-            }.padding()
-        }.background(Color.ink).navigationTitle("Vue d’ensemble")
+            }.padding(.horizontal,Layout.margin).padding(.vertical,12)
+        }.eventyPage("Vue d’ensemble")
         .refreshable { await desk.refresh() }
         .toolbar {
             ToolbarItem(placement:.topBarLeading) {
-                Button { new = true } label: { Image(systemName:"plus.circle.fill").accessibilityLabel("Créer un événement") }
+                Menu {
+                    Button("Créer un événement",systemImage:"plus") { new = true }
+                    Divider()
+                    ForEach(desk.data.events) { e in
+                        Button { desk.activeID = e.id } label: {
+                            if desk.activeID == e.id { Label(e.name,systemImage:"checkmark") }
+                            else { Text(e.name) }
+                        }
+                    }
+                } label: { Label("Choisir un événement",systemImage:"calendar") }
             }
         }
         .sheet(isPresented:$new) { EventEditor(event:Event(),new:true) }
         .sheet(item:$edit) { EventEditor(event:$0,new:false) }
     }
-    private func metric(_ label: String,_ value: Int,_ symbol: String,_ color: Color,_ status: Status?) -> some View {
-        Button {
-            if let status { desk.filter = status; desk.tab = 2 }
-            else { desk.tab = 4 }
-        } label: {
-            VStack(alignment:.leading,spacing:6) {
-                HStack { Text(value,format:.number).font(.system(.title,design:.rounded,weight:.bold)).monospacedDigit()
-                    Spacer(); Image(systemName:symbol).foregroundStyle(color) }
-                Text(label).font(.subheadline).foregroundStyle(.secondary)
-            }.padding(16).background(Color.surface,in:RoundedRectangle(cornerRadius:18))
+    private func gauges(_ event:Event) -> some View {
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing:10)) : AnyLayout(HStackLayout(spacing:10))
+        let accepted = desk.count(.accepted)
+        return layout {
+            Button { desk.filter = .accepted; desk.tab = 2 } label: {
+                Dial(label:"Acceptés",value:accepted,total:event.capacity,tint:.ice,symbol:"person.2.fill")
+            }
+            Button { desk.scansOnly = true; desk.tab = 4 } label: {
+                Dial(label:"Entrées",value:desk.people.filter { $0.usedAt != nil }.count,total:accepted,tint:.mint,symbol:"qrcode")
+            }
         }.buttonStyle(.plain)
+    }
+    private var decisions: some View {
+        HStack(spacing:0) {
+            ForEach([Status.pending,Status.declined,Status.revoked],id:\.self) { status in
+                if status != .pending { Divider().frame(height:28) }
+                Button {
+                    desk.filter = status
+                    desk.tab = 2
+                } label: {
+                    VStack(spacing:2) {
+                        Text(desk.count(status),format:.number)
+                            .font(.system(.headline,design:.rounded,weight:.bold)).monospacedDigit()
+                            .foregroundStyle(desk.count(status)>0 ? status.color : Color.primary)
+                        Text(status == .pending ? "En attente" : status == .declined ? "Refusés" : "Révoqués")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }.frame(maxWidth:.infinity,minHeight:48).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }.padding(.vertical,6).panel(18)
     }
 }
 
@@ -128,38 +118,41 @@ struct EventsView: View {
     @State private var archived = false
     @State private var editor: Event?
     @State private var creating = false
+    private var rows: [Event] {
+        desk.data.events.filter { e in
+            e.archived == archived && (query.isEmpty || (e.name+" "+e.venue).localizedStandardContains(query))
+        }
+    }
     var body: some View {
-        List {
-            Picker("État",selection:$archived) {
-                Text("Événements").tag(false)
-                Text("Archives").tag(true)
-            }.pickerStyle(.segmented).listRowBackground(Color.clear)
-            let rows = desk.data.events.filter { e in
-                e.archived == archived && (query.isEmpty || (e.name+" "+e.venue).localizedStandardContains(query))
-            }
-            if rows.isEmpty {
-                if desk.data.events.isEmpty { EmptyEvents() }
-                else { ContentUnavailableView("Aucun résultat",systemImage:"calendar") }
-            }
-            ForEach(rows) { e in
-                HStack {
-                    Button { desk.select(e.id) } label: {
-                        VStack(alignment:.leading,spacing:8) {
-                            Text(e.state.uppercased()).font(.caption2.bold()).tracking(1.1).foregroundStyle(Color.ice)
-                            Text(e.name).font(.title3.bold())
-                            Text(e.startsAt.eventyTime).font(.subheadline)
-                            Text(e.venue).font(.subheadline).foregroundStyle(.secondary)
+        ScrollView {
+            LazyVStack(alignment:.leading,spacing:Layout.gap) {
+                SearchBar(query:$query,placeholder:"Nom ou lieu")
+                Picker("État",selection:$archived) {
+                    Text("Événements").tag(false)
+                    Text("Archives").tag(true)
+                }.pickerStyle(.segmented)
+                if rows.isEmpty {
+                    if desk.data.events.isEmpty { EmptyEvents() }
+                    else { ContentUnavailableView("Aucun résultat",systemImage:"calendar") }
+                }
+                ForEach(rows) { e in
+                    VStack(spacing:0) {
+                        Button { desk.select(e.id) } label: {
+                            EventHero(event:e,compact:true)
+                        }.buttonStyle(.plain)
+                        HStack(spacing:10) {
                             let guests = desk.data.guests.filter { $0.eventId == e.id }
-                            Text("\(guests.filter{$0.status == .accepted}.count) acceptés · \(guests.filter{$0.status == .pending}.count) en attente").font(.caption)
-                        }.frame(maxWidth:.infinity,alignment:.leading).padding(.vertical,8).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                    Button { creating = false; editor = e } label: {
-                        Image(systemName:"pencil.circle").font(.title2).frame(width:44,height:44).accessibilityLabel("Modifier "+e.name)
-                    }.buttonStyle(.borderless)
-                }.listRowBackground(Color.surface)
-            }
-        }.scrollContentBackground(.hidden).background(Color.ink)
-        .searchable(text:$query,prompt:"Nom ou lieu").navigationTitle("Événements")
+                            Label("\(guests.filter{$0.status == .accepted}.count) acceptés",systemImage:"person.2").foregroundStyle(Color.ice)
+                            Label("\(guests.filter{$0.status == .pending}.count) en attente",systemImage:"clock").foregroundStyle(.orange)
+                            Spacer(minLength:0)
+                            Button { creating = false; editor = e } label: {
+                                Image(systemName:"pencil").font(.body).frame(width:44,height:48).accessibilityLabel("Modifier "+e.name)
+                            }
+                        }.font(.caption.weight(.medium)).padding(.leading,16).padding(.trailing,6)
+                    }.panel()
+                }
+            }.padding(.horizontal,Layout.margin).padding(.vertical,12)
+        }.eventyPage("Événements").scrollDismissesKeyboard(.interactively)
         .refreshable { await desk.refresh() }
         .toolbar { Button { creating = true; editor = Event() } label: { Label("Créer",systemImage:"plus") } }
         .sheet(item:$editor) { EventEditor(event:$0,new:creating) }
@@ -251,14 +244,21 @@ struct ActivityRow: View {
 
 struct HistoryView: View {
     @Environment(Desk.self) private var desk
-    @State private var scans = false
     var body: some View {
-        List {
-            EventPicker()
-            Toggle("Scans uniquement",isOn:$scans)
-            let rows = desk.feed.filter { !scans || $0.action.hasPrefix("scan_") }
-            if rows.isEmpty { ContentUnavailableView("Aucune activité",systemImage:"clock") }
-            ForEach(rows) { item in ActivityRow(item:item) }
-        }.navigationTitle("Activité").refreshable { await desk.refresh() }
+        @Bindable var model = desk
+        ScrollView {
+            LazyVStack(alignment:.leading,spacing:Layout.gap) {
+                EventPicker()
+                Picker("Activité",selection:$model.scansOnly) {
+                    Text("Tout").tag(false)
+                    Text("Scans").tag(true)
+                }.pickerStyle(.segmented)
+                let rows = desk.feed.filter { !desk.scansOnly || $0.action.hasPrefix("scan_") }
+                if rows.isEmpty { ContentUnavailableView("Aucune activité",systemImage:"clock") }
+                ForEach(rows) { item in
+                    ActivityRow(item:item).padding(.horizontal,16).padding(.vertical,10).panel(16)
+                }
+            }.padding(.horizontal,Layout.margin).padding(.vertical,12)
+        }.eventyPage("Activité").refreshable { await desk.refresh() }
     }
 }

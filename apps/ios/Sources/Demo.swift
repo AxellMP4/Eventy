@@ -11,9 +11,11 @@ import Foundation
                       deadline: .now.addingTimeInterval(3600), published: true, registrationOpen: true)
         data.events = [e, Event(name: "Jardin d’été", venue: "Terrasse du musée", capacity: 60)]
         for (i, person) in ["Camille Martin","Noé Simon","Jade Roy","Mila Garcia","Lucas Petit","Sofia Bernard","Lou Lopez","Tom Noel"].enumerated() {
+            let days = [0,0,0,1,2,2,4,5][i]
+            let day = Calendar.current.date(byAdding:.day,value:-days,to:.now) ?? .now
             let parts = person.components(separatedBy: " ")
             let g = Guest(eventId: e.id, firstName: parts[0], lastName: parts[1], phone: "+3363998000\(i)",
-                          status: i < 2 ? .pending : .accepted, submittedAt: .now.addingTimeInterval(-Double(i+1)*360),
+                          status: i < 2 ? .pending : .accepted, submittedAt: day.addingTimeInterval(-Double(i+1)*360),
                           ticketId: i < 2 ? nil : UUID(), usedAt: i > 5 ? .now : nil)
             data.guests.append(g)
             if let id = g.ticketId { codes["DEMO-\(id)"] = id }

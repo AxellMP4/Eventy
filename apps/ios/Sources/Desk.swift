@@ -7,6 +7,7 @@ import SwiftUI
     var activeID: UUID?
     var tab = 0
     var filter: Status?
+    var scansOnly = false
     var message: String?
     var stale = false
     var expired = false

@@ -14,7 +14,7 @@ struct ScannerView: View {
     @State private var typed = ""
     var body: some View {
         ScrollView {
-            VStack(spacing:18) {
+            VStack(spacing:Layout.gap) {
                 if let event = desk.event {
                     EventPicker().disabled(checking)
                     if !event.canScan {
@@ -35,7 +35,7 @@ struct ScannerView: View {
                         }.foregroundStyle(ok ? Color.mint : failed ? .orange : .red)
                             .frame(maxWidth:.infinity,minHeight:270).padding()
                             .background(Color.surface,in:RoundedRectangle(cornerRadius:26))
-                        Button("Scan suivant") { entry = nil; typed = "" }.foregroundStyle(Color.ink)
+                        Button { entry = nil; typed = "" } label: { Text("Scan suivant").font(.headline).frame(maxWidth:.infinity).foregroundStyle(Color.ink) }
                             .buttonStyle(.borderedProminent).controlSize(.large)
                     } else {
                         if desk.demo {
@@ -73,8 +73,8 @@ struct ScannerView: View {
                         }
                     }
                 } else { EmptyEvents() }
-            }.padding()
-        }.navigationTitle("Scanner").background(Color.ink)
+            }.padding(.horizontal,Layout.margin).padding(.vertical,12)
+        }.eventyPage("Scanner")
         .task(id:phase) {
             guard phase == .active, !desk.demo, desk.tab == 3, desk.event?.canScan == true else { return }
             let granted = await AVCaptureDevice.requestAccess(for:.video)

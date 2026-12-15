@@ -26,38 +26,32 @@ struct PeopleView: View {
         return byName ? list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } : list
     }
     var body: some View {
-        List {
-            if desk.data.events.isEmpty { EmptyEvents() }
-            else {
-                if !all { EventPicker() }
-                HStack {
-                    Menu {
-                        Button("Tous les statuts") { desk.filter = nil }
-                        ForEach(Status.allCases,id:\.self) { s in Button(s.label) { desk.filter = s } }
-                    } label: { Label(desk.filter?.label ?? "Tous les statuts",systemImage:"line.3.horizontal.decrease.circle") }
-                    Spacer()
-                    Button(byName ? "A → Z" : "Récents") { byName.toggle() }
-                }.buttonStyle(.borderless)
-                Toggle("Tous les événements",isOn:$all)
-                if rows.isEmpty { ContentUnavailableView("Aucune fiche",systemImage:"person.2",description:Text("Modifiez les filtres ou ajoutez un invité.")) }
-                ForEach(rows) { guest in
-                    NavigationLink(value:guest.id) {
-                        VStack(alignment:.leading,spacing:6) {
-                            if all { Text(desk.data.events.first { $0.id == guest.eventId }?.name ?? "").font(.caption).foregroundStyle(Color.ice) }
-                            Text(guest.name).font(.headline)
-                            HStack {
-                                Label(guest.usedAt != nil ? "Entré" : guest.status.label,
-                                      systemImage:guest.ticketId == nil ? "person" : "ticket")
-                                    .foregroundStyle(guest.status.color)
-                                Spacer()
-                                Text(guest.submittedAt,format:.dateTime.day().month().year()).foregroundStyle(.secondary)
-                            }.font(.caption)
-                            Text(guest.phone).font(.footnote).foregroundStyle(.secondary)
-                        }.padding(.vertical,4)
-                    }.listRowBackground(Color.surface)
+        ScrollView {
+            LazyVStack(alignment:.leading,spacing:Layout.gap) {
+                if desk.data.events.isEmpty { EmptyEvents() }
+                else {
+                    EventPicker(all:$all)
+                    SearchBar(query:$query,placeholder:"Nom ou téléphone")
+                    HStack {
+                        Menu {
+                            Button("Tous les statuts") { desk.filter = nil }
+                            ForEach(Status.allCases,id:\.self) { s in Button(s.label) { desk.filter = s } }
+                        } label: { Label(desk.filter?.label ?? "Tous les statuts",systemImage:"line.3.horizontal.decrease") }
+                        Spacer()
+                        Button { byName.toggle() } label: {
+                            Label(byName ? "A → Z" : "Récents",systemImage:"arrow.up.arrow.down")
+                        }
+                    }.font(.subheadline.weight(.medium)).frame(minHeight:44).padding(.horizontal,4)
+                    let matches = rows
+                    if matches.isEmpty { ContentUnavailableView("Aucune fiche",systemImage:"person.2",description:Text("Modifiez les filtres ou ajoutez un invité.")) }
+                    ForEach(matches) { guest in
+                        NavigationLink(value:guest.id) {
+                            GuestRow(guest:guest,eventName:all ? desk.data.events.first { $0.id == guest.eventId }?.name : nil)
+                        }.buttonStyle(.plain)
+                    }
                 }
-            }
-        }.navigationTitle("Invités").searchable(text:$query,prompt:"Nom ou téléphone")
+            }.padding(.horizontal,Layout.margin).padding(.vertical,12)
+        }.eventyPage("Invités").scrollDismissesKeyboard(.interactively)
         .refreshable { await desk.refresh() }
         .navigationDestination(for:UUID.self) { GuestView(id:$0) }
         .toolbar {
@@ -66,6 +60,34 @@ struct PeopleView: View {
             }
         }.sheet(item:$add) { GuestEditor(guest:$0,new:true) }
         .onChange(of:desk.tab) { if desk.tab != 2 { all = false; query = "" } }
+    }
+}
+
+private struct GuestRow: View {
+    let guest: Guest
+    let eventName: String?
+    var body: some View {
+        VStack(alignment:.leading,spacing:9) {
+            if let eventName { Text(eventName).font(.caption).foregroundStyle(Color.ice) }
+            HStack(spacing:12) {
+                Text(String(guest.firstName.prefix(1))+String(guest.lastName.prefix(1)))
+                    .font(.subheadline.bold()).foregroundStyle(Color.ice)
+                    .frame(width:42,height:42).background(Color.ice.opacity(0.1),in:Circle()).accessibilityHidden(true)
+                VStack(alignment:.leading,spacing:4) {
+                    Text(guest.name).font(.headline)
+                    Text(guest.phone).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                Spacer(minLength:0)
+                Image(systemName:"chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+            }
+            HStack {
+                Label(guest.usedAt != nil ? "Entré" : guest.status.label,
+                      systemImage:guest.ticketId == nil ? "person" : "ticket")
+                    .foregroundStyle(guest.status.color)
+                Spacer()
+                Text(guest.submittedAt,format:.dateTime.day().month().year()).foregroundStyle(.secondary)
+            }.font(.caption.weight(.medium))
+        }.padding(16).panel(18).contentShape(Rectangle())
     }
 }
 
