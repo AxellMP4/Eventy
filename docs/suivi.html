@@ -53,8 +53,9 @@ footer{padding-top:22px;color:var(--muted);font-size:14px}
 <article>
 <small>Suivi du projet · Cahier v1.0</small>
 <h1>Le point sur Eventy</h1>
-<p>La mise à jour est installée sur l’iPhone 16 Pro. Le portail fonctionne en local. La prochaine étape est de valider une invitation de bout en bout avec une URL publique HTTPS.</p>
-<div class="tests"><span>✓ 11 tests PostgreSQL</span><span>✓ 4 tests web</span><span>✓ 3 tests iOS</span></div>
+<p>L’introduction et les retours haptiques sont installés sur l’iPhone 16 Pro. Le <a href="https://eventy-axellmp4.netlify.app">portail HTTPS</a> est en ligne. Le site rejette les liens inconnus. Le brouillon de test reste privé.</p>
+<div class="tests"><span>✓ 12 tests PostgreSQL</span><span>✓ 4 tests web</span><span>✓ 6 tests iOS</span></div>
+<p style="margin-top:16px"><a href="iphone/introduction.mp4">Introduction filmée</a> · <a href="iphone/accueil.png">Accueil</a> · <a href="iphone/synthese.png">Synthèse</a> · <a href="iphone/raccourcis.png">Appui prolongé</a></p>
 </article>
 <a class="preview" href="iphone/accueil.png"><img src="iphone/accueil.png" alt="Ouvrir la capture de l’accueil sur simulateur avec les données de démonstration"></a>
 </section>
@@ -63,67 +64,69 @@ footer{padding-top:22px;color:var(--muted);font-size:14px}
 <div id="items"></div>
 <aside>
 <h2>Les cinq scénarios de validation</h2>
-<p>Ces vérifications combinent une base PostgreSQL 17 isolée, Chrome et le simulateur iOS. Le parcours complet sur le site hébergé et deux téléphones reste à valider.</p>
+<p>Ces vérifications combinent une base PostgreSQL 17 isolée, Chrome et le simulateur iOS. Le portail hébergé affiche sa page privée et renvoie une erreur 404 pour une invitation ou un billet inconnu. Le parcours avec un vrai lien et deux téléphones reste à valider.</p>
 <div id="cases"></div>
 </aside>
 <aside>
-<h2>Avant la première invitation publique</h2>
-<p>Pour un usage personnel, évaluer d’abord <a href="https://vercel.com/docs/plans/hobby">Vercel Hobby</a> avec Next.js. Ses quotas distinguent notamment les requêtes CDN et les exécutions de fonctions. <a href="https://www.netlify.com/pricing/">Netlify Free</a> propose un plafond de 300 crédits mensuels partagé entre plusieurs usages, dont les déploiements en production. Aucun hébergeur n’a été activé pour ce lot.</p>
-<p>Appliquer la migration des limites, créer un accès PostgreSQL dédié et restreint, vérifier les secrets côté serveur et désactiver la démonstration. Tester l’adresse HTTPS depuis un autre téléphone avant de l’utiliser pour les vrais invités.</p>
+<h2>Avant la première invitation</h2>
+<p>Le site utilise <a href="https://www.netlify.com/pricing/">Netlify Free</a>. Les crédits sont partagés avec les autres projets de l’équipe. <a href="https://docs.netlify.com/manage/billing/resume-paused-projects/">À épuisement du quota</a>, les sites peuvent être suspendus jusqu’au renouvellement mensuel. Contrôler le solde avant un événement.</p>
+<p>Dans les réglages de l’iPhone, vérifier l’adresse du portail. Valider les cinq scénarios sur deux téléphones avec des données fictives. Confirmer les règles de conservation et tester une restauration avant d’utiliser de vraies coordonnées.</p>
+<p><a href="https://github.com/AxellMP4/Eventy">Dépôt GitHub</a> · <a href="https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection">Alerte Supabase sur les mots de passe compromis</a></p>
 </aside>
 <footer>État au 15 décembre 2026 · Suivi manuel par fonctionnalité. Les compteurs indiquent le nombre de lignes, sans pondération par charge de travail. Les images montrent des données fictives. <a href="iphone/evenements.png">Cartes d’événements</a> · <a href="iphone/raccourcis.png">Menu par appui prolongé</a>.</footer>
 </main>
 <script>
 const phases = [
 ["Socle technique",[
-[0,"Installation iPhone","XcodeGen, signature gratuite, installation et ouverture sur iPhone 16 Pro. Le profil de ce lot expire le 22 décembre 2026."],
+[0,"Installation iPhone","Application signée, installée et lancée sur iPhone 16 Pro avec la nouvelle introduction. Profil du lot valable jusqu’au 22 décembre 2026."],
 [0,"Compte organisateur","Connexion Supabase et reprise de session vérifiées sur l’iPhone. Le brouillon privé a été retrouvé après relance."],
 [0,"Séparation des droits","Accès organisateur, isolation des données et permissions du rôle web vérifiés sur la base de test."],
-[1,"Sécurité du projet hébergé","Quatre migrations en place. Vérifier la fermeture des inscriptions Auth et les permissions effectives avant ouverture du site."],
+[1,"Sécurité du projet hébergé","Droits du portail et des tables contrôlés. Les inscriptions Auth restent ouvertes par choix. Un compte créé ne reçoit aucun droit organisateur. Examiner l’alerte sur les mots de passe compromis."],
 [2,"Verrouillage facultatif","Étudier Face ID pour les écrans sensibles de l’organisateur."]]],
 ["Événements",[
 [0,"Cycle de vie","Création, modification, archivage, suppression confirmée et fermeture des inscriptions. Création réelle d’un brouillon sur iPhone."],
 [0,"Duplication en brouillon","Le menu de chaque carte prépare une copie avec un nouveau lien, sans invités ni billets. Publication et demandes désactivées par défaut."],
 [0,"Recherche et tri","Recherche par nom ou lieu, archives, tri par date croissante, décroissante ou par nom."],
 [0,"Statistiques par événement","Inscriptions et entrées sur 7 jours, 30 jours ou toute la période des fiches disponibles. Les longues périodes sont regroupées par intervalle."],
-[1,"Lien d’invitation","Identifiant unique, copie et partage iOS prévus pour un événement publié. Vérification du lien en attente de l’adresse HTTPS."],
+[1,"Lien d’invitation","URL HTTPS prête. Adresse préremplie dans la compilation Mac. Vérifier la mise à jour sur iPhone et le partage avec un événement publié de test."],
 [2,"Présentation personnalisée","Description, informations pratiques, couverture personnelle, formulaire par étapes et réglages par événement."],
-[2,"Vue d’ensemble globale","Regrouper les totaux de tous les événements et les distinguer de ceux de l’événement actif."]]],
+[0,"Vue d’ensemble globale","Depuis le calendrier de l’accueil, Tous les événements affiche les totaux, le graphique, les demandes et les dernières actions, archives comprises."]]],
 ["Site public",[
 [0,"Parcours web local","Invitation, formulaire et confirmation sans billet testés avec Chrome. Les pages de démonstration ont été contrôlées à 375 et 1 280 pixels."],
 [0,"Demandes en attente","Validation serveur, normalisation du téléphone et doublons discrets vérifiés. Une demande seule ne génère aucun billet."],
-[1,"Protection contre les abus","Champ piège et taille limitée. Compteurs par événement et par source testés localement. Déployer la cinquième migration et valider le proxy avant activation."],
-[1,"Hébergement","Offres gratuites comparées. Choisir le service, configurer le rôle limité et les variables serveur, puis connecter le dépôt et valider le déploiement HTTPS."],
+[1,"Protection contre les abus","Champ piège et compteur par événement déployés. Le plafond par source est testé localement. Vérifier la réécriture de l’adresse par le proxy avant activation."],
+[1,"Hébergement","Portail déployé manuellement sur Netlify Free. Démonstration désactivée. Reste à relier la branche principale pour le déploiement continu."],
 [2,"Formulaire personnalisable","Accompagnants et limites, questions au choix, e-mail facultatif et réponse de présence selon les règles de l’événement."]]],
 ["Invités et décisions",[
 [0,"Gestion des fiches","Ajout manuel, recherche transversale, tri par date, nom ou statut, filtres, édition et suppression confirmée."],
 [0,"Décision exclusive","Acceptation, refus et révocation réservés à l’organisateur. Le test de deux décisions pour la dernière place n’accepte qu’une demande."],
 [1,"Synchronisation","Actualisation au premier plan toutes les 15 secondes et après les actions. Ajouter Realtime, conserver le rechargement et tester une coupure."],
 [2,"Traitement groupé","Sélection multiple et encadrement d’un éventuel export CSV."],
-[2,"Fiche enrichie","Réponses personnalisées, identifiant interne visible et historique des notifications et des anciens billets."]]],
+[1,"Fiche enrichie","Identifiant interne et historique local des actions SMS ajoutés. Restent les questions personnalisées et les anciens billets."]]],
 ["Billets et QR codes",[
 [0,"Billet privé","Jeton opaque, empreinte serveur, QR agrandi sur iPhone et billet individuel web. Aucun jeton dans les URL de requêtes du test navigateur."],
 [0,"Invalidation","Renouvellement d’un billet non utilisé et révocation testés. Le précédent code cesse d’être accepté."],
 [1,"Diffusion du billet","Copie locale du lien personnel limitée à deux minutes sur iOS. Tester le partage et la page hébergée sur un deuxième téléphone."],
-[2,"Options du billet","Étudier le zoom, la luminosité et une réémission explicite après révocation sans réactiver l’ancien billet."]]],
+[1,"Options du billet","QR agrandi et luminosité temporaire disponibles. Contrôler la restauration de la luminosité sur appareil et étudier une réémission après révocation."]]],
 ["Scanner et entrées",[
 [0,"Contrôle atomique","Un seul passage accepté lors de deux scans concurrents sur PostgreSQL. Cas invalide, déjà utilisé, révoqué et mauvais événement couverts."],
 [1,"Lecture sur le terrain","VisionKit et saisie manuelle disponibles. Le scénario du simulateur utilise des codes fictifs. Tester la caméra, le refus hors réseau et la reprise sur place."],
-[2,"Retour de contrôle","Compléter les réglages de retour sonore et haptique, puis mesurer le temps entre lecture et résultat."]]],
+[1,"Retour de contrôle","Durée de vérification affichée. Sons facultatifs et vibrations distinctes selon le résultat. Essai sur simulateur réussi. Mesurer la latence avec la caméra et confirmer le ressenti sur iPhone."]]],
 ["Partage et notifications",[
 [0,"Journal récent","Demandes, décisions, modifications et contrôles consultables par événement avec filtre de scans."],
-[1,"Messages","Composition manuelle prévue avec le lien personnel. Essayer l’ouverture, l’annulation et l’échec sur iPhone après hébergement."],
-[2,"Historique des SMS","Tracer les préparations et leur résultat sans confondre préparation, envoi et réception."],
+[1,"Messages","Le lien personnel peut être préparé dans Messages. Vérifier l’ouverture et l’annulation sur un appareil disposant d’un billet de test."],
+[1,"Historique des SMS","Préparation, annulation, échec et résultat de Messages conservés sur l’iPhone, sans numéro ni billet. Vérifier sur appareil. Un résultat d’envoi ne prouve pas la réception."],
 [2,"Notifications facultatives","Étudier les alertes de nouvelle demande et leurs coûts avant activation."]]],
 ["Finition et livraison",[
 [0,"Logo 🦅","Émoji Apple sur fond noir avec halo pastel pour les icônes iOS, web et la connexion. Version signée installée sur l’iPhone."],
-[0,"Introduction","Au démarrage, l’aigle reste au centre pendant la diffusion des couleurs. Un toucher passe l’animation. La version réduite utilise un fondu court."],
+[0,"Accueil organisateur","Jauge des places attribuées, places libres et entrées distinctes. Les compteurs ouvrent les listes filtrées. Le bouton central propose Modifier quand le contrôle est fermé."],
+[0,"Introduction","L’aigle est centré sur une diffusion pastel programmée sur 3,1 secondes. Vibrations synchronisées et désactivables. Un toucher passe le lancement. Un fondu bref remplace l’effet avec Réduire les animations."],
 [0,"Appuis prolongés","Aperçus des événements et invités testés sur simulateur. Menus sur le bandeau et les statistiques. Les actions de gestion conservent leurs confirmations."],
-[1,"Raccourcis et vibrations","Quatre raccourcis sur l’icône. Vérifier la sensation des retours sur l’iPhone et le parcours de chaque raccourci. Les vibrations de l’app se règlent dans Interactions."],
-[1,"Accessibilité et fluidité","Jauges, courbes et réduction des animations déjà présentes. Contrôler VoiceOver, les textes agrandis et les tailles d’écran extrêmes."],
-[1,"Robustesse","18 tests réussis. Restent les grands volumes, les pertes réseau, les sessions expirées en cours d’action, Safari iOS et Chrome Android."],
-[2,"Confidentialité et continuité","Fixer les durées de conservation, compléter l’information des invités, vérifier les sauvegardes, la restauration, les dépendances et les secrets."],
-[2,"Livraison publique","Publier les changements validés et reprendre les cinq scénarios sur l’hébergement retenu, sans données personnelles de production."]]]
+[1,"Raccourcis et vibrations","Les quatre raccourcis sont visibles sur l’icône du simulateur. Les tests lancent chaque destination en mode démo. Le geste depuis l’écran d’accueil et les vibrations restent à confirmer sur iPhone."],
+[1,"Accessibilité et fluidité","Jauge, courbes et réduction des animations déjà présentes. Contrôler VoiceOver, les textes agrandis et les tailles d’écran extrêmes."],
+[1,"Robustesse","22 tests locaux réussis. Restent les grands volumes, les pertes réseau, les sessions expirées en cours d’action, Safari iOS et Chrome Android."],
+[1,"Confidentialité et continuité","Aucune vulnérabilité signalée par npm audit sur les dépendances de production. Vérifier les durées de conservation, l’information des invités, les sauvegardes et la restauration."],
+[1,"Livraison publique","Code publié sur GitHub. Vérifier les cinq scénarios sur le site hébergé avec des données de test et deux téléphones."]]]
 ];
 const scenarios = [
 ["A · Invitation","Une soumission sur le portail local crée une demande en attente, sans QR. Vérifier sa remontée depuis le site public vers l’iPhone."],

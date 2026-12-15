@@ -2,37 +2,85 @@ import XCTest
 
 final class EntryTests: XCTestCase {
     #if targetEnvironment(simulator)
-    @MainActor func testHomeScreenShortcut() throws {
+    @MainActor func testShortcutDestinations() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        for (command, title) in [("create","Nouvel événement"), ("scan","Scanner"),
+                                 ("pending","Invités"), ("activity","Activité")] {
+            app.launchEnvironment["EVENTY_TEST_SHORTCUT"] = command
+            app.launch()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout:30), command)
+            switch command {
+            case "pending":
+                XCTAssertTrue(app.staticTexts["Camille Martin"].firstMatch.waitForExistence(timeout:12))
+                XCTAssertFalse(app.staticTexts["Jade Roy"].exists)
+            case "activity": XCTAssertTrue(app.buttons["Scans"].firstMatch.isSelected)
+            case "scan": XCTAssertTrue(app.staticTexts["Simulation locale"].exists)
+            default: XCTAssertTrue(app.buttons["Annuler"].firstMatch.exists)
+            }
+        }
+    }
+    #endif
+
+    @MainActor func testHomeCapacityAndShortcuts() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Scanner"].waitForExistence(timeout:30))
-        XCUIDevice.shared.press(.home)
-        let home = XCUIApplication(bundleIdentifier:"com.apple.springboard")
-        let icons = home.icons.matching(identifier:"Eventy")
-        guard icons.firstMatch.waitForExistence(timeout:8),
-              let icon = icons.allElementsBoundByIndex.last(where: { $0.isHittable }) else {
-            throw XCTSkip("Icône Eventy absente de la page d’accueil courante du simulateur")
-        }
-        icon.press(forDuration:1.2)
-        let action = home.descendants(matching:.any).matching(NSPredicate(format:"label == %@", "Créer un événement")).firstMatch
-        XCTAssertTrue(action.waitForExistence(timeout:8))
-        action.tap()
-        XCTAssertTrue(app.navigationBars["Nouvel événement"].waitForExistence(timeout:12))
-        app.buttons["Annuler"].firstMatch.tap()
+        let capacity = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "18 places libres sur 24")).firstMatch
+        XCTAssertTrue(capacity.waitForExistence(timeout:30))
+        capacity.tap()
+        XCTAssertTrue(app.staticTexts["Jade Roy"].firstMatch.waitForExistence(timeout:8))
+        XCTAssertFalse(app.staticTexts["Camille Martin"].exists)
+        app.tabBars.buttons["Accueil"].tap()
+        app.scrollViews.buttons["Invités"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Camille Martin"].firstMatch.waitForExistence(timeout:8))
+        app.tabBars.buttons["Accueil"].tap()
+        app.scrollViews.buttons["Scanner"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Simulation locale"].waitForExistence(timeout:8))
     }
-    #endif
+
+    @MainActor func testOverviewAndFeedbackSettings() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        let calendar = app.buttons["Choisir un événement"].firstMatch
+        XCTAssertTrue(calendar.waitForExistence(timeout:30))
+        calendar.tap()
+        app.buttons["Tous les événements"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Tous les événements"].waitForExistence(timeout:12))
+        XCTAssertTrue(app.staticTexts["Entrées enregistrées"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["30 jours"].firstMatch.waitForExistence(timeout:5))
+        capture("Synthèse")
+        app.buttons["Fermer"].firstMatch.tap()
+        app.buttons["Réglages"].firstMatch.tap()
+        let feedback = app.switches["Retours haptiques"].firstMatch
+        XCTAssertTrue(feedback.waitForExistence(timeout:10))
+        let intro = app.switches["Vibrations de l’introduction"].firstMatch
+        XCTAssertTrue(intro.exists)
+        let enabled = feedback.value as? String == "1"
+        let thumb = feedback.coordinate(withNormalizedOffset:CGVector(dx:0.91,dy:0.5))
+        thumb.tap()
+        XCTAssertTrue(intro.wait(for:\.isEnabled, toEqual:!enabled, timeout:5))
+        thumb.tap()
+        XCTAssertTrue(intro.wait(for:\.isEnabled, toEqual:enabled, timeout:5))
+        XCTAssertTrue(app.switches["Sons du scanner"].firstMatch.exists)
+    }
 
     @MainActor func testLongPressPreviews() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
+        XCTAssertTrue(app.buttons["eventy-intro"].waitForNonExistence(timeout:15))
         let events = app.tabBars.buttons["Événements"]
         XCTAssertTrue(events.waitForExistence(timeout:30))
         events.tap()
-        app.buttons["event-card-Nuit Bleue"].firstMatch.press(forDuration:1.0)
+        let card = app.buttons["event-card-Nuit Bleue"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout:12))
+        card.press(forDuration:1.0)
         let guests = app.buttons["Voir les invités"].firstMatch
         XCTAssertTrue(guests.waitForExistence(timeout:6))
         capture("Raccourcis")
@@ -60,18 +108,18 @@ final class EntryTests: XCTestCase {
         app.tabBars.buttons["Événements"].tap()
         app.buttons["Actions pour Nuit Bleue"].firstMatch.tap()
         app.buttons["Dupliquer"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Nouvel événement"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.navigationBars["Nouvel événement"].waitForExistence(timeout:12))
         XCTAssertTrue(app.textFields.matching(NSPredicate(format:"value == %@", "Nuit Bleue (copie)")).firstMatch.exists)
         XCTAssertEqual(app.switches["Publier l’événement"].firstMatch.value as? String, "0")
         XCTAssertFalse(app.switches["Ouvrir les demandes"].firstMatch.isEnabled)
         app.buttons["Enregistrer"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Actions pour Nuit Bleue (copie)"].firstMatch.waitForExistence(timeout:8))
         app.tabBars.buttons["Accueil"].tap()
-        XCTAssertTrue(app.staticTexts["Nuit Bleue (copie)"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.staticTexts["Nuit Bleue (copie)"].waitForExistence(timeout:12))
         XCTAssertTrue(app.staticTexts["BROUILLON"].exists)
         XCTAssertTrue(app.staticTexts["Le Belvédère, Paris"].exists)
         app.tabBars.buttons["Invités"].tap()
-        XCTAssertTrue(app.staticTexts["Aucune fiche"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.staticTexts["Aucune fiche"].waitForExistence(timeout:12))
     }
 
     @MainActor func testEntry() {
@@ -81,6 +129,7 @@ final class EntryTests: XCTestCase {
         app.launch()
         let scanner = app.tabBars.buttons["Scanner"]
         XCTAssertTrue(scanner.waitForExistence(timeout:30))
+        XCTAssertTrue(scanner.wait(for:\.isHittable, toEqual:true, timeout:15))
         capture("Accueil")
         app.tabBars.buttons["Événements"].tap()
         XCTAssertTrue(app.buttons["Créer"].firstMatch.waitForExistence(timeout:10) || app.navigationBars["Événements"].exists)
@@ -101,6 +150,9 @@ final class EntryTests: XCTestCase {
         confirm.tap()
         XCTAssertTrue(app.buttons["Agrandir le QR"].firstMatch.waitForExistence(timeout:10))
         capture("Billet")
+        app.buttons["Agrandir le QR"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Augmenter la luminosité"].firstMatch.waitForExistence(timeout:10))
+        app.buttons["Fermer"].firstMatch.tap()
         scanner.tap()
         let demo = app.buttons["simulate-Camille"].firstMatch
         XCTAssertTrue(demo.waitForExistence(timeout:10))

@@ -4,23 +4,36 @@ Ces captures viennent d’un test de l’application SwiftUI sur un simulateur i
 
 ## Ouvrir Eventy
 
-Le logo 🦅 sur fond noir est entouré d’un halo pastel. Au lancement, un toucher permet de passer la diffusion de couleurs. L’option iOS **Réduire les animations** remplace l’effet par un bref fondu. Le retour depuis Messages ou une autre app ne relance pas l’introduction si Eventy est toujours en mémoire.
+Le logo 🦅 sur fond noir est entouré d’un halo pastel. La diffusion est programmée sur 3,1 secondes. Un toucher passe l’introduction et interrompt les vibrations. L’option iOS **Réduire les animations** remplace l’effet par un bref fondu. Le retour depuis Messages ou une autre app ne relance pas l’introduction si Eventy est toujours en mémoire.
+
+[Voir le lancement filmé sur le simulateur](iphone/introduction.mp4). Le simulateur enregistre au ralenti sous charge. La vidéo ne reproduit pas les sensations physiques.
 
 | Maintenir le doigt sur… | Actions proposées |
 |---|---|
 | L’icône Eventy | Scanner, consulter les demandes en attente, créer un événement ou retrouver les derniers scans après connexion |
 | Le bandeau d’accueil | Modifier l’événement, consulter les demandes ou les scans |
+| La jauge de remplissage | Voir les invités acceptés ou modifier la capacité |
 | Une carte d’événement | Prévisualiser, ouvrir, afficher les invités, scanner si le contrôle est ouvert, modifier ou dupliquer |
 | Une ligne d’invité | Prévisualiser la fiche, l’ouvrir, retrouver l’événement, filtrer par statut ou consulter les scans de l’événement |
 | Le graphique | Choisir les inscriptions ou entrées et la période |
 
-Les retours haptiques ajoutés par Eventy peuvent être désactivés dans **Réglages → Interactions**. Les menus système suivent les réglages d’iOS.
+Dans **Réglages → Interactions**, désactivez toutes les vibrations ajoutées par Eventy ou seulement celles de l’introduction. Les sons du scanner sont facultatifs et désactivés par défaut. **Essayer le retour d’une entrée** joue le signal sans enregistrer de passage. Core Haptics distingue la validation, le doublon et le refus. Le temps affiché correspond à la vérification, avant le rechargement du tableau de bord. Les menus système suivent les réglages d’iOS.
 
 <img src="iphone/raccourcis.png" width="300" alt="Aperçu de la carte Nuit Bleue et actions accessibles par appui prolongé">
 
+## Voir tous les événements
+
+Sur l’accueil, ouvrez le calendrier en haut à gauche et choisissez **Tous les événements**. La synthèse additionne les fiches de chaque événement, archives comprises. Le nombre d’événements à venir ne compte que les dates publiées non archivées. Fermer la synthèse permet de reprendre l’événement sélectionné.
+
+<img src="iphone/synthese.png" width="300" alt="Indicateurs de tous les événements et graphique des demandes">
+
 ## Piloter un événement
 
-Les deux jauges mesurent le remplissage et les entrées. Touchez une jauge pour retrouver les fiches acceptées ou les scans. Choisissez les inscriptions ou les entrées, puis la période de 7 jours, 30 jours ou la totalité de l’historique disponible. Faites glisser un doigt pour lire une valeur. Au-delà de 60 jours, chaque point regroupe plusieurs journées. Les compteurs reposent sur les fiches présentes et les billets actifs ou utilisés encore associés à ces fiches.
+La jauge indique la part des places attribuées. Par exemple, pour **6 invités acceptés sur 24**, elle affiche **25 %** et il reste **18 places**. Les demandes en attente ne réservent aucune place. Sans limite de capacité, un billet remplace le pourcentage.
+
+Touchez la jauge pour voir les invités acceptés. Les quatre compteurs ouvrent le journal des scans ou les listes filtrées par décision. Sous les compteurs, **Invités** réinitialise le filtre de statut et **Activité** rétablit le journal complet. **Scanner** laisse place à **Modifier** sur un brouillon ou quand le contrôle est fermé.
+
+Choisissez les inscriptions ou les entrées, puis la période de 7 jours, 30 jours ou la totalité de l’historique disponible. Faites glisser un doigt pour lire une valeur. Au-delà de 60 jours, chaque point regroupe plusieurs journées. Les compteurs reposent sur les fiches présentes et les billets actifs ou utilisés encore associés à ces fiches.
 
 Pour préparer une nouvelle date, ouvrez le menu **…** de la carte dans **Événements**, puis **Dupliquer**. Vérifiez les horaires avant d’enregistrer. La copie reprend le lieu, la durée et la capacité, avec un nouveau lien. Elle démarre sans invité, billet ni date limite personnalisée. La publication et les demandes restent désactivées par défaut.
 
@@ -30,7 +43,9 @@ Pour préparer une nouvelle date, ouvrez le menu **…** de la carte dans **Év�
 
 ## De la demande au billet
 
-L’organisateur ouvre la liste des invités puis valide la demande de Camille. Le badge des demandes en attente passe de deux à une. Le QR apparaît sur sa fiche après acceptation.
+L’organisateur ouvre la liste des invités puis valide la demande de Camille. Le badge des demandes en attente passe de deux à une. Le QR apparaît sur sa fiche après acceptation. Touchez-le pour l’agrandir. L’option de luminosité restaure le niveau précédent à la fermeture ou lorsque l’app quitte le premier plan.
+
+La fiche indique son identifiant interne. Le journal des SMS conserve sur cet iPhone les 500 dernières actions de préparation et les résultats fournis par Messages. Il n’enregistre ni téléphone, ni texte, ni jeton de billet. Un envoi signalé ne prouve pas la réception. Les traces liées à une fiche supprimée sont retirées après synchronisation.
 
 | Invités | Billet personnel |
 |---|---|

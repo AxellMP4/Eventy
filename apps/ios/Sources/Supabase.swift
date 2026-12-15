@@ -28,6 +28,8 @@ private enum Vault {
 }
 
 @MainActor final class Supabase: Repository {
+    // When deploying to another project, change both the portal and backend URLs.
+    static let portalURL = "https://eventy-axellmp4.netlify.app"
     // Clé client publiable, sans privilège serveur. Les droits dépendent du JWT et de la base.
     private let base = URL(string: "https://zcydcwctaaixfehluqxr.supabase.co")!
     private let key = "sb_publishable_rUr_ao0pq7PbHX6nZJpHLw_Ve3WGR9F"

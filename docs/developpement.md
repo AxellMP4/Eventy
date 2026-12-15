@@ -53,16 +53,16 @@ Les mots de passe ci-dessus sont réservés au conteneur local jetable. Recréer
 ## Brancher un environnement de développement Supabase
 
 1. Installer la CLI Supabase et Docker. Lancer `supabase start` sur une installation locale neuve pour appliquer les migrations. Vérifier les droits des rôles et les paramètres Auth avant tout accès externe.
-2. Provisionner le seul organisateur via l’administration Auth. L’inscription publique est désactivée dans la configuration locale. Sur un projet distant, désactiver manuellement les inscriptions publiques dans les réglages Auth. Désigner le compte vérifié une seule fois depuis l’éditeur SQL administrateur avec `insert into eventy_private.organizer(user_id) values ('<UUID_AUTH>')`. Laisser les schémas `eventy_api` et `eventy_private` hors des schémas exposés par PostgREST. Créer ensuite un événement de test depuis l’app.
-3. Créer un compte PostgreSQL de connexion dédié, sans droits d’administration ni contournement de RLS, membre de `invitation_portal`. Vérifier ses privilèges effectifs. Utiliser une connexion chiffrée vérifiée sur tout hôte distant.
+2. Provisionner le seul organisateur via l’administration Auth. L’inscription publique est désactivée dans la configuration locale. Sur le projet Eventy hébergé, les inscriptions Auth restent ouvertes par choix. Créer un compte ne donne aucun droit organisateur. Désigner le compte vérifié une seule fois depuis l’éditeur SQL administrateur avec `insert into eventy_private.organizer(user_id) values ('<UUID_AUTH>')`. Laisser les schémas `eventy_api` et `eventy_private` hors des schémas exposés par PostgREST. Créer ensuite un événement de test depuis l’app.
+3. La sixième migration crée `eventy_web`, membre de `invitation_portal`, sans droit de connexion par défaut. Provisionner son accès LOGIN et son mot de passe séparément pour chaque hébergement. Le fichier du dépôt ne contient aucun secret de production. Vérifier ses privilèges effectifs. Utiliser une connexion chiffrée vérifiée sur tout hôte distant.
 4. Copier `apps/web/.env.example` dans `apps/web/.env.local`. Renseigner seulement côté serveur `PORTAL_DATABASE_URL` avec ce compte. Ne jamais rendre cette variable publique. Garder `DEMO_MODE=false`.
 5. Ouvrir `/i/<slug>` avec le slug de l’événement. Vérifier la demande dans la base. Pour fermer les inscriptions, passer `registration_open` à faux.
 
-Avant ouverture publique, ajouter la limitation de débit et la protection anti-abus, vérifier les obligations d’information et de conservation, la confidentialité des journaux, les sauvegardes et la restauration.
+Avant utilisation avec des invités, valider la limitation de débit et la protection anti-abus, vérifier les obligations d’information et de conservation, la confidentialité des journaux, les sauvegardes et la restauration.
 
 ### Limitation des demandes du portail
 
-Appliquer la migration `20261215100000_portal_limits.sql` avant de mettre en ligne cette version du portail. Elle conserve les appels existants à quatre paramètres. Le nouveau serveur envoie un cinquième paramètre, facultatif, pour limiter les demandes provenant de la même source.
+Appliquer la migration `20261215102159_portal_limits.sql` avant de mettre en ligne cette version du portail. Elle conserve les appels existants à quatre paramètres. Le nouveau serveur envoie un cinquième paramètre, facultatif, pour limiter les demandes provenant de la même source.
 
 - Chaque événement accepte au plus 120 soumissions par fenêtre d’une minute, doublons compris. Le formulaire bloque aussi les robots qui remplissent le champ invisible.
 - Pour activer la limite de 15 soumissions par source et par événement sur une minute, choisir un en-tête contenant une seule adresse IP que le proxy impose et remplace systématiquement. Définir son nom dans `PORTAL_IP_HEADER` et une valeur aléatoire privée d’au moins 32 caractères dans `PORTAL_RATE_SECRET`. Sans proxy vérifié, laisser ces deux variables vides. Si un en-tête configuré manque ou contient une valeur invalide, le formulaire refuse la demande.
@@ -91,14 +91,21 @@ settings:
     DEVELOPMENT_TEAM: "IDENTIFIANT_EQUIPE"
 ```
 
-L’URL et la clé publiable de l’instance Eventy sont configurées dans `Sources/Supabase.swift`. Pour utiliser son propre projet, remplacer ces deux valeurs ensemble. Ne jamais utiliser de clé secrète ou de clé de service dans l’application. Les RPC exposées sous `public` délèguent les contrôles à `eventy_api`. Chaque opération vérifie la désignation du compte et le propriétaire des données concernées.
+L’URL et la clé publiable de l’instance Eventy sont configurées dans `Sources/Supabase.swift`. Pour utiliser son propre projet, remplacer ces deux valeurs et `Supabase.portalURL` ensemble. Ne jamais utiliser de clé secrète ou de clé de service dans l’application. Les RPC exposées sous `public` délèguent les contrôles à `eventy_api`. Chaque opération vérifie la désignation du compte et le propriétaire des données concernées.
 
 Le trousseau conserve le jeton de renouvellement de session et le code de chaque billet émis sur cet iPhone. Un autre appareil n’a pas accès au code. Si le trousseau est indisponible ou que la réponse d’acceptation a été perdue, actualiser la liste avant de renouveler le billet. L’ancien lien est alors invalidé. Après le premier scan, tout renouvellement est refusé.
 
 ## Partage et validation
 
-Renseigner l’URL HTTPS du portail de confiance dans **Accueil → Réglages**. Une mauvaise adresse peut transmettre les liens de billets à un autre site. Le lien d’invitation se partage depuis l’accueil. Les boutons de partage et de préparation de SMS apparaissent sur la fiche après acceptation, si le billet est disponible localement et l’événement publié. Messages nécessite un appareil compatible.
+Vérifier l’URL HTTPS préremplie dans **Accueil → Réglages**. Une mauvaise adresse peut transmettre les liens de billets à un autre site. Le lien d’invitation se partage depuis l’accueil. Les boutons de partage et de préparation de SMS apparaissent sur la fiche après acceptation, si le billet est disponible localement et l’événement publié. Messages nécessite un appareil compatible.
 
 Le lien personnel utilise un fragment `/billet#…`. Le serveur reçoit le jeton dans le corps du POST, jamais dans le chemin de la requête. Configurer l’hébergeur pour exclure les corps de requêtes et les coordonnées des journaux. Le portail vérifie le statut à l’ouverture, au retour au premier plan et sur demande. Une copie du QR peut survivre à la révocation. Le scanner consulte donc systématiquement la base.
 
 Le scanner iOS nécessite une caméra autorisée et un appareil compatible avec VisionKit DataScanner. La saisie du lien de billet reste disponible sans caméra. Tester l’accès refusé à la caméra, le mode avion, le double passage et le changement d’événement sur un appareil physique. Les tests UI de GitHub Actions utilisent l’option Debug `-eventy-demo` et n’appellent pas le serveur. Les captures des parcours fictifs sont conservées sept jours dans l’artefact Eventy-iPhone.
+
+
+## Portail Netlify
+
+Le projet utilise le dépôt à sa racine et le répertoire de paquet `apps/web`. La commande de compilation et le répertoire publié sont déclarés dans `netlify.toml`. Pour déployer depuis un poste Netlify déjà relié, utiliser `netlify deploy --prod --filter @eventy/web`. Vérifier les crédits disponibles avant de déployer. Le filtre Git ne concerne que les déploiements continus, une fois le dépôt relié.
+
+Le contexte de production doit contenir `DEMO_MODE=false` et le secret `PORTAL_DATABASE_URL` du compte limité. Aucune variable de connexion ne doit porter le préfixe `NEXT_PUBLIC_`. Pour les hôtes du pool Supabase, le serveur vérifie le nom et la chaîne TLS à partir du [certificat public Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement) dans `apps/web/app/supabase-ca.json`. Vérifier son renouvellement avant le 26 avril 2031. Ne pas désactiver le contrôle du certificat.

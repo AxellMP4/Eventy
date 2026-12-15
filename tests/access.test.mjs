@@ -358,3 +358,24 @@ test("Limites du portail concurrentes, isolées et temporaires", async () => {
     1,
   );
 });
+
+test("Le compte web hérite uniquement des opérations du portail", async () => {
+  const result = await row(`
+    select has_function_privilege('eventy_web','public.invitation(uuid)','execute') as invite,
+      has_function_privilege('eventy_web','public.personal_ticket(text)','execute') as ticket,
+      has_function_privilege('eventy_web','public.request_seat(uuid,text,text,text,text)','execute') as request,
+      has_function_privilege('eventy_web','public.check_entry(uuid,text)','execute') as scan,
+      has_function_privilege('eventy_web','public.decide(uuid,text)','execute') as decide,
+      has_table_privilege('eventy_web','public.guests','SELECT,INSERT,UPDATE,DELETE') as guests,
+      has_table_privilege('eventy_web','eventy_private.request_windows','SELECT,INSERT,UPDATE,DELETE') as limits
+  `);
+  assert.deepEqual(result, {
+    invite: true,
+    ticket: true,
+    request: true,
+    scan: false,
+    decide: false,
+    guests: false,
+    limits: false,
+  });
+});

@@ -12,7 +12,8 @@ struct ScannerView: View {
     @State private var checking = false
     @State private var entry: Entry?
     @State private var typed = ""
-    @AppStorage("haptics") private var haptics = true
+    @AppStorage("scanSounds") private var scanSounds = false
+    @State private var latency: Duration?
     var body: some View {
         ScrollView {
             VStack(spacing:Layout.gap) {
@@ -32,6 +33,12 @@ struct ScannerView: View {
                             Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center)
                             if let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
                             if let date = result.usedAt { Text(date.eventyTime).foregroundStyle(.white) }
+                            if let latency {
+                                let parts = latency.components
+                                let ms = parts.seconds * 1000 + parts.attoseconds / 1_000_000_000_000_000
+                                Text("Vérification en \(max(1, ms)) ms")
+                                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            }
                             if failed { Text("Aucune autorisation confirmée. Vérifiez le réseau et scannez à nouveau.") }
                         }.foregroundStyle(ok ? Color.mint : failed ? .orange : .red)
                             .frame(maxWidth:.infinity,minHeight:270).padding()
@@ -82,14 +89,16 @@ struct ScannerView: View {
             camera = granted && DataScannerViewController.isSupported && DataScannerViewController.isAvailable
             unavailable = !camera
         }
-        .sensoryFeedback(trigger:entry?.result) { _, result in
-            guard haptics, let result else { return nil }
-            return result == "valid" ? .success : .warning
+        .onChange(of:entry?.result) { _, result in
+            guard let result, phase == .active, desk.tab == 3 else { return }
+            Feedback.shared.scan(result, audible:scanSounds)
         }
         .onDisappear { camera = false; entry = nil; typed = "" }
     }
     private func verify(_ input: String,_ event: Event) {
         guard desk.tab == 3, phase == .active, !checking, entry == nil, desk.activeID == event.id else { return }
+        let start = ContinuousClock.now
+        latency = nil
         let code = input.clean.components(separatedBy:"#").last ?? ""
         guard desk.demo || code.range(of:"^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$",options:.regularExpression) != nil
         else { entry = Entry(result:"invalid"); return }
@@ -99,10 +108,15 @@ struct ScannerView: View {
             do {
                 let result = try await desk.source.check(code,event:event.id)
                 guard desk.activeID == event.id, desk.tab == 3 else { return }
+                latency = start.duration(to:.now)
                 entry = result
                 await desk.refresh()
             } catch is SessionExpired { desk.expired = true }
-            catch { entry = Entry(result:error is Failure ? "event_closed" : "network") }
+            catch {
+                guard desk.activeID == event.id, desk.tab == 3 else { return }
+                latency = start.duration(to:.now)
+                entry = Entry(result:error is Failure ? "event_closed" : "network")
+            }
         }
     }
 }

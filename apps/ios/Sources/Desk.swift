@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor @Observable final class Desk {
     let source: any Repository
     let demo: Bool
+    let messages: MessageHistory
     var data = Snapshot()
     var activeID: UUID?
     var tab = 0
@@ -19,6 +20,7 @@ import SwiftUI
     init(_ repo: any Repository, demo: Bool = false) {
         source = repo
         self.demo = demo
+        messages = MessageHistory(localOnly:demo)
     }
     var event: Event? { data.events.first { $0.id == activeID } }
     var people: [Guest] { data.guests.filter { $0.eventId == activeID } }
@@ -26,6 +28,7 @@ import SwiftUI
     func count(_ status: Status) -> Int { people.filter { $0.status == status }.count }
     func apply(_ snapshot: Snapshot) {
         data = snapshot
+        if !messages.receipts.isEmpty { messages.keep(Set(snapshot.guests.map(\.id))) }
         if event == nil {
             activeID = (snapshot.events.first { !$0.archived && $0.endsAt > .now } ?? snapshot.events.first)?.id
         }

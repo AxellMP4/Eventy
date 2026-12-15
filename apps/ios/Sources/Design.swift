@@ -3,7 +3,7 @@ import SwiftUI
 enum Layout {
     static let margin: CGFloat = 18
     static let gap: CGFloat = 14
-    static let radius: CGFloat = 21
+    static let radius: CGFloat = 18
 }
 
 extension View {
@@ -11,7 +11,7 @@ extension View {
         background(Color.surface,in:RoundedRectangle(cornerRadius:radius,style:.continuous))
             .overlay {
                 RoundedRectangle(cornerRadius:radius,style:.continuous)
-                    .strokeBorder(.white.opacity(0.065),lineWidth:1).allowsHitTesting(false)
+                    .strokeBorder(.white.opacity(0.038),lineWidth:1).allowsHitTesting(false)
             }
     }
     func eventyPage(_ title: String) -> some View {
@@ -112,7 +112,7 @@ struct EventHero: View {
                 Label(event.startsAt.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).hour().minute().locale(Locale(identifier:"fr_FR"))),systemImage:"calendar")
                 Label(event.venue,systemImage:"mappin.and.ellipse").lineLimit(2)
             }.font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.9)).shadow(radius:3)
-        }.padding(20).frame(maxWidth:.infinity,minHeight:compact ? 144 : 172,alignment:.leading)
+        }.padding(.horizontal,18).padding(.vertical,15).frame(maxWidth:.infinity,minHeight:compact ? 144 : 154,alignment:.leading)
         .background { Horizon(daylight:!event.published) }
         .clipShape(RoundedRectangle(cornerRadius:Layout.radius))
         .panel()

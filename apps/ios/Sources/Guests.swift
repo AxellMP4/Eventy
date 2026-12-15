@@ -170,7 +170,7 @@ struct GuestView: View {
     @State private var edit: Guest?
     @State private var confirm: String?
     @State private var zoom: String?
-    @AppStorage("portal") private var portal = ""
+    @AppStorage("portal") private var portal = Supabase.portalURL
     @State private var sms = false
     private let actions = ["accepted":"Accepter et créer le billet","declined":"Refuser la demande",
                            "revoked":"Révoquer le billet","renew":"Remplacer le QR et invalider l’ancien",
@@ -202,12 +202,25 @@ struct GuestView: View {
                         Button("Révoquer le billet",role:.destructive) { confirm = "revoked" }
                     }
                 }
+                let receipts = desk.messages.receipts.filter { $0.guest == g.id }
+                if !receipts.isEmpty {
+                    Section {
+                        ForEach(receipts) { item in
+                            LabeledContent(item.status.rawValue, value:item.date.eventyTime)
+                        }
+                        if desk.messages.saveFailed { Text("Historique non enregistré sur cet iPhone.").foregroundStyle(.orange) }
+                    } header: { Text("SMS sur cet iPhone") }
+                    footer: { Text("Messages ne confirme pas la réception. Seules les 500 dernières actions de cet iPhone sont conservées.") }
+                }
                 Section("Historique récent") {
                     ForEach(desk.data.activity.filter { item in
                         item.targetId == g.id || (g.ticketId != nil && item.targetId == g.ticketId)
                     }) { item in ActivityRow(item:item) }
                 }
                 Section {
+                    DisclosureGroup("Identifiant interne") {
+                        Text(g.id.uuidString).font(.caption.monospaced()).textSelection(.enabled)
+                    }
                     if !e.archived { Button("Modifier la fiche") { edit = g } }
                     Button("Supprimer",role:.destructive) { confirm = "delete" }
                 }
@@ -226,9 +239,10 @@ struct GuestView: View {
             }
             .sheet(item:$edit) { GuestEditor(guest:$0,new:false) }
             .sheet(isPresented:Binding(get:{zoom != nil},set:{if !$0 { zoom = nil }})) {
-                if let zoom, desk.source.token(for:g) == zoom, g.usedAt == nil {
-                    VStack { Text(g.name).font(.title2.bold()); Text(e.name); QR(value:zoom)
-                        Button("Fermer") { self.zoom = nil } }.padding()
+                if let zoom, desk.source.token(for:g) == zoom, g.usedAt == nil, g.status == .accepted, e.canScan {
+                    TicketDisplay(name:g.name, event:e.name, token:zoom)
+                } else {
+                    ContentUnavailableView("Billet indisponible", systemImage:"ticket")
                 }
             }
         } else { ContentUnavailableView("Fiche indisponible",systemImage:"person.slash") }
@@ -244,8 +258,14 @@ struct GuestView: View {
                    let url = URL(string:base.appending(path:"billet").absoluteString+"#"+code) {
                     ShareLink(item:url) { Label("Partager le billet",systemImage:"square.and.arrow.up") }
                     CopyLinkButton(url:url, label:"Copier le lien du billet", personal:true)
-                    Button("Préparer un SMS") { sms = true }.disabled(!MFMessageComposeViewController.canSendText())
-                        .sheet(isPresented:$sms) { Composer(phone:guest.phone,url:url).ignoresSafeArea() }
+                    Button("Préparer un SMS") {
+                        desk.messages.record(.prepared, guest:guest.id)
+                        sms = true
+                    }.disabled(!MFMessageComposeViewController.canSendText())
+                        .sheet(isPresented:$sms) { Composer(phone:guest.phone,url:url) { status in
+                            desk.messages.record(status, guest:guest.id)
+                            sms = false
+                        }.ignoresSafeArea() }
                 } else if !desk.demo {
                     Text("Ajoutez l’adresse du portail dans Réglages pour activer le partage.").font(.footnote)
                 }
@@ -276,7 +296,8 @@ struct QR: View {
 struct Composer: UIViewControllerRepresentable {
     let phone: String
     let url: URL
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    let finish: (MessageReceipt.Status) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(finish:finish) }
     func makeUIViewController(context:Context) -> MFMessageComposeViewController {
         let controller = MFMessageComposeViewController()
         controller.recipients = [phone]
@@ -286,8 +307,15 @@ struct Composer: UIViewControllerRepresentable {
     }
     func updateUIViewController(_ controller:MFMessageComposeViewController,context:Context) {}
     @MainActor final class Coordinator: NSObject, @preconcurrency MFMessageComposeViewControllerDelegate {
+        let finish: (MessageReceipt.Status) -> Void
+        init(finish:@escaping (MessageReceipt.Status) -> Void) { self.finish = finish }
         func messageComposeViewController(_ controller:MFMessageComposeViewController,didFinishWith result:MessageComposeResult) {
-            controller.dismiss(animated:true)
+            switch result {
+            case .sent: finish(.sent)
+            case .cancelled: finish(.cancelled)
+            case .failed: finish(.failed)
+            @unknown default: finish(.failed)
+            }
         }
     }
 }

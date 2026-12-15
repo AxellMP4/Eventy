@@ -12,8 +12,8 @@ struct EventyApp: App {
 
 extension Color {
     static let ice = Color(red:0.60,green:0.81,blue:1)
-    static let surface = Color(red:0.094,green:0.109,blue:0.145)
-    static let ink = Color(red:0.032,green:0.04,blue:0.06)
+    static let surface = Color(red:0.098,green:0.108,blue:0.122)
+    static let ink = Color.black
 }
 
 struct Root: View {
@@ -125,7 +125,9 @@ struct Workspace: View {
     @State private var newEvent = false
     @State private var guestPath: [UUID] = []
     @AppStorage("haptics") private var haptics = true
-    @AppStorage("portal") private var portal = ""
+    @AppStorage("introFeedback") private var introFeedback = true
+    @AppStorage("scanSounds") private var scanSounds = false
+    @AppStorage("portal") private var portal = Supabase.portalURL
 
     var body: some View {
         VStack(spacing:0) {
@@ -159,7 +161,11 @@ struct Workspace: View {
                     .tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
             }
             .sensoryFeedback(.selection,trigger:desk.tab) { _,_ in haptics }
-            .sensoryFeedback(.success,trigger:desk.completedChanges) { _,_ in haptics }
+            .onChange(of:desk.completedChanges) { Feedback.shared.play(.change) }
+            .onChange(of:haptics) { if !haptics { Feedback.shared.cancel() } }
+            .onChange(of:desk.stale) { if desk.stale { Feedback.shared.play(.attention) } }
+            .sensoryFeedback(.selection,trigger:desk.filter) { _,_ in haptics && desk.tab == 2 }
+            .sensoryFeedback(.selection,trigger:desk.scansOnly) { _,_ in haptics && desk.tab == 4 }
         }
         .onChange(of:ShortcutInbox.shared.pending,initial:true) { _, command in
             guard let command else { return }
@@ -187,7 +193,7 @@ struct Workspace: View {
                     Section("Portail d’invitation") {
                         TextField("https://…",text:$portal).keyboardType(.URL)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
-                        Text("Indiquez l’adresse HTTPS de votre propre site Eventy pour activer le partage des invitations et billets.").font(.footnote)
+                        Text("Les liens des invitations et des billets utilisent ce site. Ne modifiez cette adresse que si vous gérez votre propre portail Eventy.").font(.footnote)
                     }
                     Section("Synchronisation") {
                         if let date = desk.synced { LabeledContent("Dernière mise à jour",value:date.eventyTime) }
@@ -195,6 +201,11 @@ struct Workspace: View {
                     }
                     Section("Interactions") {
                         Toggle("Retours haptiques",isOn:$haptics)
+                        Toggle("Vibrations de l’introduction",isOn:$introFeedback).disabled(!haptics)
+                        Toggle("Sons du scanner",isOn:$scanSounds)
+                        Button("Essayer le retour d’une entrée") {
+                            Feedback.shared.scan("valid",audible:scanSounds)
+                        }.disabled(!haptics && !scanSounds)
                         Text("Maintenez le doigt sur une carte, une fiche ou le graphique pour afficher ses raccourcis.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }

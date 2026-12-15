@@ -1,44 +1,40 @@
 import SwiftUI
 import Charts
 
-struct Dial: View {
-    let label: String
-    let value: Int
-    let total: Int?
-    let tint: Color
-    let symbol: String
-    @Environment(\.accessibilityReduceMotion) private var staticMotion
-    @Environment(\.dynamicTypeSize) private var type
+struct CapacityRing: View {
+    let accepted: Int
+    let capacity: Int?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visible = false
-    private var ratio: Double {
-        guard let total, total > 0 else { return 0 }
-        return min(1,Double(value)/Double(total))
+
+    private var ratio: Double? {
+        guard let capacity, capacity > 0 else { return nil }
+        return min(1, Double(accepted) / Double(capacity))
     }
+
     var body: some View {
-        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading)) : AnyLayout(HStackLayout(spacing:12))
-        layout {
-            ZStack {
-                Circle().stroke(tint.opacity(0.12),lineWidth:5)
-                Circle().trim(from:0,to:visible || staticMotion ? ratio : 0)
-                    .stroke(AngularGradient(colors:[tint.opacity(0.65),tint,tint],center:.center),
-                            style:StrokeStyle(lineWidth:5,lineCap:.round))
+        ZStack {
+            Circle().fill(RadialGradient(colors: [.black, .black, .white.opacity(0.08)],
+                                         center: .center, startRadius: 0, endRadius: 43))
+            Circle().stroke(.white.opacity(0.085), lineWidth: 6)
+            if let ratio {
+                Circle().trim(from: 0, to: visible || reduceMotion ? ratio : 0)
+                    .stroke(AngularGradient(colors: [.ice, .mint, .ice], center: .center),
+                            style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                Image(systemName:symbol).font(.body.bold()).foregroundStyle(tint)
-            }.frame(width:44,height:44)
-            .animation(staticMotion ? nil : .smooth(duration:0.7),value:visible)
-            .animation(staticMotion ? nil : .smooth(duration:0.45),value:ratio)
-            VStack(alignment:.leading,spacing:3) {
-                Text(label).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                HStack(alignment:.firstTextBaseline,spacing:3) {
-                    Text(value,format:.number).font(.system(.title2,design:.rounded,weight:.bold))
-                        .contentTransition(.numericText()).animation(staticMotion ? nil : .smooth,value:value)
-                    if let total { Text("/ \(total)").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
-                }.monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                Text(ratio, format: .percent.precision(.fractionLength(0)).rounded(rule: .down))
+                    .font(.system(.headline, design: .rounded, weight: .bold))
+                    .lineLimit(1).minimumScaleFactor(0.5).padding(7)
+                    .contentTransition(.numericText())
+            } else {
+                Image(systemName: "ticket.fill").font(.title2).foregroundStyle(Color.ice)
             }
-        }.frame(maxWidth:.infinity,alignment:.leading).padding(15).panel()
+        }
+        .frame(width: 78, height: 78).padding(3)
         .onAppear { visible = true }
-        .accessibilityElement(children:.ignore).accessibilityLabel(label)
-        .accessibilityValue(total.map { "\(value) sur \($0)" } ?? String(value))
+        .animation(reduceMotion ? nil : .smooth(duration: 0.65), value: visible)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: ratio)
+        .accessibilityHidden(true)
     }
 }
 

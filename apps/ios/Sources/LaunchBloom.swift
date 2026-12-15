@@ -3,6 +3,8 @@ import SwiftUI
 /// The authenticated workspace loads underneath the introduction.
 struct LaunchBloom: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+    @AppStorage("introFeedback") private var introFeedback = true
     @State private var expanded = false
     @State private var fading = false
     let finish: () -> Void
@@ -34,8 +36,10 @@ struct LaunchBloom: View {
                     if !reduceMotion {
                         sparks(side: side)
                     }
-                    Text("🦅")
-                        .font(.system(size: side * 0.34))
+                    Image("Eagle")
+                        .resizable().scaledToFit()
+                        .frame(width: side * 0.46, height: side * 0.46)
+                        .accessibilityHidden(true)
                         .scaleEffect(expanded ? 1.09 : 0.91)
                         .shadow(color: .black.opacity(0.4), radius: 9, y: 5)
                 }
@@ -49,15 +53,21 @@ struct LaunchBloom: View {
         .accessibilityLabel("Eventy, passer l’introduction")
         .accessibilityIdentifier("eventy-intro")
         .opacity(fading ? 0 : 1)
-        .task {
+        .onDisappear { Feedback.shared.cancel() }
+        .onChange(of: phase) { _, value in
+            if value == .background { finish() }
+        }
+        .task(id: phase == .active) {
+            guard phase == .active else { return }
             do {
-                if !reduceMotion {
-                    try await Task.sleep(for: .milliseconds(130))
-                    withAnimation(.timingCurve(0.12, 0.74, 0.24, 1, duration: 1.22)) { expanded = true }
+                if !reduceMotion && !expanded {
+                    if introFeedback { Feedback.shared.play(.introduction) }
+                    try await Task.sleep(for: .milliseconds(440))
+                    withAnimation(.timingCurve(0.12, 0.74, 0.24, 1, duration: 2.25)) { expanded = true }
                 }
-                try await Task.sleep(for: .milliseconds(reduceMotion ? 300 : 1030))
-                withAnimation(.easeOut(duration: 0.32)) { fading = true }
-                try await Task.sleep(for: .milliseconds(320))
+                try await Task.sleep(for: .milliseconds(reduceMotion ? 300 : 2160))
+                withAnimation(.easeOut(duration: reduceMotion ? 0.25 : 0.50)) { fading = true }
+                try await Task.sleep(for: .milliseconds(reduceMotion ? 250 : 500))
                 finish()
             } catch { return }
         }

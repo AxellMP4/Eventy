@@ -16,6 +16,15 @@ final class EventyDelegate: NSObject, UIApplicationDelegate {
         if let item = options.shortcutItem {
             ShortcutInbox.shared.pending = HomeShortcut(rawValue: item.type)
         }
+        #if DEBUG && targetEnvironment(simulator)
+        // Exercise the installed shortcut declarations without automating SpringBoard.
+        if options.shortcutItem == nil, CommandLine.arguments.contains("-eventy-demo"),
+                let requested = ProcessInfo.processInfo.environment["EVENTY_TEST_SHORTCUT"],
+                let items = Bundle.main.object(forInfoDictionaryKey:"UIApplicationShortcutItems") as? [[String:Any]],
+                items.contains(where: { $0["UIApplicationShortcutItemType"] as? String == requested }) {
+            ShortcutInbox.shared.pending = HomeShortcut(rawValue:requested)
+        }
+        #endif
         let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
         configuration.delegateClass = ShortcutSceneDelegate.self
         return configuration

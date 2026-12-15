@@ -16,11 +16,12 @@ struct Home: View {
     @Environment(Desk.self) private var desk
     @Environment(\.dynamicTypeSize) private var type
     @State private var new = false
+    @State private var overviewOpen = false
     @State private var edit: Event?
-    @AppStorage("portal") private var portal = ""
+    @AppStorage("portal") private var portal = Supabase.portalURL
     var body: some View {
         ScrollView {
-            VStack(alignment:.leading,spacing:Layout.gap) {
+            VStack(alignment:.leading,spacing:10) {
                 if let e = desk.event {
                     EventHero(event:e).overlay(alignment:.topTrailing) {
                         Button { edit = e } label: {
@@ -40,18 +41,13 @@ struct Home: View {
                             desk.tab = 4
                         }
                     }
-                    gauges(e).id(e.id)
-                    decisions
+                    overview(e)
                     Trend(people:desk.people).id(e.id)
-                    Button { desk.tab = 3 } label: {
-                        Label("Scanner un billet",systemImage:"qrcode.viewfinder")
-                            .font(.headline).frame(maxWidth:.infinity).padding(.vertical,4)
-                    }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(Color.ink).disabled(!e.canScan)
                     HStack {
-                        Label(e.open ? "Demandes ouvertes" : "Demandes fermées",systemImage:e.open ? "envelope.open" : "lock")
+                        Text("\(desk.people.count) demandes")
                         Spacer()
-                        if let cap = e.capacity { Text("\(max(0,cap-desk.count(.accepted))) places libres") }
-                    }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                        Text("\(desk.people.filter { $0.ticketId != nil }.count) billets")
+                    }.font(.caption).foregroundStyle(.secondary)
                     if e.published && !e.archived && e.endsAt > .now && !desk.demo {
                         if let url = URL.portal(portal) {
                             let invitation = url.appending(path:"i/"+e.slug.uuidString.lowercased())
@@ -68,7 +64,7 @@ struct Home: View {
                     HStack {
                         Text("Activité récente").font(.headline)
                         Spacer()
-                        Button("Tout voir") { desk.tab = 4 }.font(.subheadline)
+                        Button("Tout voir") { desk.scansOnly = false; desk.tab = 4 }.font(.subheadline)
                     }.padding(.top,6)
                     if desk.feed.isEmpty { Text("Aucune activité pour le moment.").foregroundStyle(.secondary) }
                     ForEach(desk.feed.prefix(3)) { item in ActivityRow(item:item) }
@@ -82,6 +78,7 @@ struct Home: View {
         .toolbar {
             ToolbarItem(placement:.topBarLeading) {
                 Menu {
+                    Button("Tous les événements",systemImage:"chart.bar") { overviewOpen = true }
                     Button("Créer un événement",systemImage:"plus") { new = true }
                     Divider()
                     ForEach(desk.data.events) { e in
@@ -93,48 +90,130 @@ struct Home: View {
                 } label: { Label("Choisir un événement",systemImage:"calendar") }
             }
         }
+        .sheet(isPresented:$overviewOpen) { Overview() }
         .sheet(isPresented:$new) { EventEditor(event:Event(),new:true) }
         .sheet(item:$edit) { EventEditor(event:$0,new:false) }
     }
-    private func gauges(_ event:Event) -> some View {
-        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing:10)) : AnyLayout(HStackLayout(spacing:10))
+    @ViewBuilder
+    private func overview(_ event: Event) -> some View {
         let accepted = desk.count(.accepted)
-        return layout {
-            Button { desk.filter = .accepted; desk.tab = 2 } label: {
-                Dial(label:"Acceptés",value:accepted,total:event.capacity,tint:.ice,symbol:"person.2.fill")
+        let entries = desk.people.filter { $0.usedAt != nil }.count
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 16))
+
+        Button {
+            desk.filter = .accepted
+            desk.tab = 2
+        } label: {
+            layout {
+                CapacityRing(accepted: accepted, capacity: event.capacity).id(event.id)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(accepted == 1 ? "1 invité accepté" : "\(accepted) invités acceptés")
+                        .font(.headline)
+                    if let capacity = event.capacity {
+                        let free = max(0, capacity - accepted)
+                        Text(free == 1 ? "1 place libre sur \(capacity)" : "\(free) places libres sur \(capacity)")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Text("Sans limite de places").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Label(event.open ? "Demandes ouvertes" : "Demandes fermées",
+                          systemImage: event.open ? "envelope.open" : "lock")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(event.open ? Color.mint : Color.secondary)
+                }
+                if !type.isAccessibilitySize {
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+                }
             }
-            Button { desk.scansOnly = true; desk.tab = 4 } label: {
-                Dial(label:"Entrées",value:desk.people.filter { $0.usedAt != nil }.count,total:accepted,tint:.mint,symbol:"qrcode")
-            }
-        }.buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16).padding(.vertical, 12).panel()
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Voir les invités acceptés")
+        .contextMenu {
+            Button("Invités acceptés", systemImage: "person.2") { desk.filter = .accepted; desk.tab = 2 }
+            Button("Modifier la capacité", systemImage: "slider.horizontal.3") { edit = event }
+        }
+
+        // Les entrées comptent les billets contrôlés, indépendamment de la capacité.
+        counters(entries: entries)
+        quickActions(event)
     }
-    private var decisions: some View {
-        HStack(spacing:0) {
-            ForEach([Status.pending,Status.declined,Status.revoked],id:\.self) { status in
-                if status != .pending { Divider().frame(height:28) }
-                Button {
+
+    private func counters(entries: Int) -> some View {
+        let columns = type.isAccessibilitySize ? 1 : type > .large ? 2 : 4
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: columns), spacing: 4) {
+            counter("Entrées", entries, "arrow.down.left", .mint) {
+                desk.scansOnly = true
+                desk.tab = 4
+            }
+            ForEach([Status.pending, .declined, .revoked], id: \.self) { status in
+                let label = status == .pending ? "En attente" : status == .declined ? "Refusés" : "Révoqués"
+                let symbol = status == .pending ? "clock" : status == .declined ? "xmark" : "nosign"
+                counter(label, desk.count(status), symbol, status.color) {
                     desk.filter = status
                     desk.tab = 2
-                } label: {
-                    VStack(spacing:2) {
-                        Text(desk.count(status),format:.number)
-                            .font(.system(.headline,design:.rounded,weight:.bold)).monospacedDigit()
-                            .foregroundStyle(desk.count(status)>0 ? status.color : Color.primary)
-                        Text(status == .pending ? "En attente" : status == .declined ? "Refusés" : "Révoqués")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }.frame(maxWidth:.infinity,minHeight:48).contentShape(Rectangle())
-                }.buttonStyle(.plain)
+                }
             }
-        }.padding(.vertical,6).panel(18)
+        }
+        .padding(.vertical, 5).panel(16)
     }
+
+    private func counter(_ title: String, _ count: Int, _ symbol: String, _ tint: Color,
+                         action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                HStack(spacing: 4) {
+                    Image(systemName: symbol).font(.caption).accessibilityHidden(true)
+                    Text(count, format: .number).font(.headline.monospacedDigit())
+                }.foregroundStyle(count > 0 ? tint : Color.secondary)
+                Text(title).font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
+    private func quickActions(_ event: Event) -> some View {
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            shortcut("Invités", "person.2") { desk.filter = nil; desk.tab = 2 }
+            if event.canScan {
+                shortcut("Scanner", "qrcode.viewfinder", prominent: true) { desk.tab = 3 }
+            } else {
+                shortcut("Modifier", "slider.horizontal.3", prominent: true) { edit = event }
+            }
+            shortcut("Activité", "waveform.path.ecg") { desk.scansOnly = false; desk.tab = 4 }
+        }
+    }
+
+    private func shortcut(_ title: String, _ symbol: String, prominent: Bool = false,
+                          action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.body.weight(.medium))
+                Text(title).font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(prominent ? Color.ink : Color.ice)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(prominent ? Color.ice : Color.surface, in: RoundedRectangle(cornerRadius: 16))
+        }.buttonStyle(.plain)
+    }
+
 }
 
 struct EventsView: View {
     @Environment(Desk.self) private var desk
     @State private var query = ""
     @State private var archived = false
-    @State private var editor: Event?
-    @State private var creating = false
+    private struct Editing: Identifiable {
+        let event: Event
+        let new: Bool
+        var id: UUID { event.id }
+    }
+    @State private var editor: Editing?
     @State private var order = EventOrder.chronological
     private enum EventOrder: String, CaseIterable {
         case chronological = "Date croissante"
@@ -200,10 +279,10 @@ struct EventsView: View {
                 }
             }
             ToolbarItem(placement:.topBarTrailing) {
-                Button("Créer",systemImage:"plus") { creating = true; editor = Event() }
+                Button("Créer",systemImage:"plus") { editor = Editing(event:Event(),new:true) }
             }
         }
-        .sheet(item:$editor) { EventEditor(event:$0,new:creating) }
+        .sheet(item:$editor) { EventEditor(event:$0.event,new:$0.new) }
     }
 
     @ViewBuilder private func actions(for event:Event) -> some View {
@@ -213,10 +292,9 @@ struct EventsView: View {
             Button("Scanner un billet",systemImage:"qrcode.viewfinder") { desk.select(event.id,tab:3) }
         }
         Divider()
-        Button("Modifier",systemImage:"pencil") { creating = false; editor = event }
+        Button("Modifier",systemImage:"pencil") { editor = Editing(event:event,new:false) }
         Button("Dupliquer",systemImage:"plus.square.on.square") {
-            creating = true
-            editor = event.draftCopy()
+            editor = Editing(event:event.draftCopy(),new:true)
         }
     }
 }
