@@ -98,3 +98,21 @@ struct LensTools:View {
         return true
     } catch {return false}
 }
+
+struct DemoLens:View {
+    let event:Event
+    var body:some View {
+        ZStack {
+            Landscape(event:event,live:false)
+            LinearGradient(colors:[.black.opacity(0.35),.black.opacity(0.8)],startPoint:.top,endPoint:.bottom)
+            PulseLens()
+            Image(systemName:"qrcode.viewfinder").font(.system(size:74,weight:.ultraLight)).foregroundStyle(.white.opacity(0.85))
+            VStack {
+                HStack {Label("DÉMO",systemImage:"circle.fill").foregroundStyle(.mint);Spacer();Text("Caméra éteinte")}
+                    .font(.caption.bold()).padding(.horizontal,16).frame(height:38).liquid()
+                Spacer()
+                Text("Choisissez un invité ci-dessous").font(.caption.bold()).padding(10).liquid()
+            }.padding(12)
+        }.frame(height:275).clipShape(RoundedRectangle(cornerRadius:30)).accessibilityElement(children:.combine)
+    }
+}

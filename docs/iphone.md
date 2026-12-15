@@ -180,3 +180,17 @@ Sur le site, **Memories** propose un diaporama et une carte PNG. **Mes billets s
 
 Le menu **+** de l’accueil réorganise les cartes, prépare une copie ou ajoute un invité. Dans **Studio de l’événement**, choisissez une direction artistique et une matière. Déplacez le bloc de texte court et le logo sur le paysage. Les titres, horaires et le QR ont des zones réservées. Le logo, la photo du lieu et l’adresse HTTPS de la musique peuvent être visibles aux visiteurs de l’invitation. La lecture audio est volontaire. Le studio conserve 12 thèmes locaux sans photo du lieu, musique ni option de catégorie. L’historique d’annulation de la direction artistique reste dans l’éditeur.
 
+
+## Pulse
+
+Les captures précédentes montrent les versions antérieures. Le suivi des douze priorités se trouve [dans le plan interactif](suivi.html#pulse).
+
+- **Scanner** — ouvrez les réglages du viseur pour choisir main gauche, mode festival, rafale, noms masqués ou nombre de places. Une validation complète reprend automatiquement avec la rafale, sauf avec VoiceOver. Retirez le QR du cadre avant de le représenter. Un contrôle partiel, une sortie ou une erreur demande une action. En cas de coupure, contrôlez le journal avant de faire entrer le groupe.
+- **Journal** — filtrez par nom, porte, code d’agent, heure ou jour à Paris. Les codes sont propres à chaque événement. Les alertes permettent d’indiquer un responsable en texte libre et de marquer l’incident résolu. Aucun message extérieur n’est envoyé.
+- **TV** — ouvrez la [page TV](https://eventy-axellmp4.netlify.app/tv) sur l’écran, puis **Activité → Pulse → Eventy TV** sur l’iPhone. Scannez le QR et confirmez. La télécommande modifie le mode du dernier écran associé. Déconnectez-le après la soirée.
+- **Widget** — générez un code privé dans Pulse, copiez-le et collez-le dans la configuration du widget. Un nouveau code remplace le précédent. Le widget n’affiche que les effectifs et alertes de l’événement. Les associations TV et widget sont indépendantes et expirent au bout de 12 heures. La fréquence d’actualisation du widget dépend d’iOS.
+- **Montre** — utilisez la version qui embarque PulseWatch. Activez le partage dans Pulse. L’iPhone transmet les compteurs pendant l’utilisation de l’app. Le compagnon masque les données de plus de quinze minutes.
+- **Radio** — messages rapides, texte ou voix. Le bouton d’enregistrement demande l’autorisation du micro. Écoutez votre brouillon et touchez Envoyer pour le transmettre. L’équipe voit au plus 40 messages des 12 dernières heures. Le stockage est plafonné à 40 messages par événement, et le nettoyage manuel des fiches efface aussi la radio.
+- **Site** — gardez le lien de suivi confidentiel. Le statut et le nombre d’accompagnants restent modifiables selon les options de l’événement, avant la décision. Le billet donne accès au placement personnel et aux noms d’usage publiés volontairement après modération. La distance est calculée dans le navigateur sur demande. Les liens de trajet, vidéo et météo ouvrent un service externe.
+- **Souvenirs** — le passeport enregistre les billets utilisés dans ce navigateur sur demande. Les photos approuvées permettent de générer un montage vertical de dix images au maximum, sans envoi à un service vidéo. Le format MP4 ou WebM dépend du navigateur.
+

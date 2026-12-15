@@ -9,6 +9,7 @@ struct TeamSpace:View {
                 .toolbar {
                     ToolbarItem(placement:.topBarLeading) { Button("Déconnexion",action:logout) }
                     ToolbarItem(placement:.topBarTrailing) {
+                        if let e=desk.event {NavigationLink {Radio(event:e)} label:{Image(systemName:"waveform").accessibilityLabel("Radio")}}
                         if let e=desk.event,e.delegation=="editor" {
                             NavigationLink { Coordination(event:e).id(e.id) } label:{Image(systemName:"person.2.badge.gearshape").accessibilityLabel("Organisation")}
                         }

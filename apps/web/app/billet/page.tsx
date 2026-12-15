@@ -285,7 +285,7 @@ export default function TicketPage() {
       ) : ticket.status === "used" ? (
         <>
           <Souvenir ticket={ticket} />
-          <Community title={ticket.event ?? "Eventy"} />
+          <Community used title={ticket.event ?? "Eventy"} />
         </>
       ) : (
         <>

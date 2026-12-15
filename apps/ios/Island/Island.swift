@@ -2,7 +2,14 @@ import WidgetKit
 import SwiftUI
 import ActivityKit
 
-@main
+import AppIntents
+
+@main struct EventyWidgets: WidgetBundle {
+    var body:some Widget {
+        EventyIsland()
+        PulseWidget()
+    }
+}
 struct EventyIsland: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for:DoorAttributes.self) { context in
@@ -42,5 +49,53 @@ struct EventyIsland: Widget {
 
     private func bar(_ s: DoorAttributes.ContentState) -> some View {
         ProgressView(value:Double(s.entered),total:Double(max(1,s.expected,s.entered))).tint(.mint)
+    }
+}
+
+struct PulseIntent:WidgetConfigurationIntent {
+    static var title:LocalizedStringResource {"Eventy Pulse"}
+    static var description:IntentDescription {"Collez le code privé généré dans Activité → Pulse → Widget."}
+    @Parameter(title:"Code privé") var code:String?
+}
+struct CountEntry:TimelineEntry {
+    var date=Date.now
+    var inside:Int?
+    var alerts:Int?
+}
+struct CountProvider:AppIntentTimelineProvider {
+    func placeholder(in context:Context)->CountEntry { CountEntry(inside:42,alerts:1) }
+    func snapshot(for configuration:PulseIntent,in context:Context) async ->CountEntry {
+        if context.isPreview {return placeholder(in:context)}
+        return await read(configuration)
+    }
+    func timeline(for configuration:PulseIntent,in context:Context) async ->Timeline<CountEntry>{
+        let entry=await read(configuration)
+        return Timeline(entries:[entry,CountEntry(date:entry.date.addingTimeInterval(1800))],policy:.after(entry.date.addingTimeInterval(900)))
+    }
+    func read(_ configuration:PulseIntent) async -> CountEntry {
+        guard let secret=configuration.code,secret.count==64,secret.allSatisfy(\.isHexDigit),
+              let url=URL(string:"https://eventy-axellmp4.netlify.app/api/tv") else{return CountEntry()}
+        var request=URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8)
+        request.httpMethod="POST"
+        request.setValue("application/json",forHTTPHeaderField:"Content-Type")
+        request.httpBody=try? JSONEncoder().encode(["secret":secret,"kind":"widget"])
+        struct Counters:Decodable{let inside,alerts:Int}
+        guard let (data,_)=try? await URLSession.shared.data(for:request),let r=try? JSONDecoder().decode(Counters.self,from:data) else{return CountEntry()}
+        return CountEntry(inside:r.inside,alerts:r.alerts)
+    }
+}
+struct PulseWidget:Widget {
+    var body:some WidgetConfiguration {
+        AppIntentConfiguration(kind:"PulseCounts",intent:PulseIntent.self,provider:CountProvider()){entry in
+            VStack(alignment:.leading,spacing:6){
+                Text("🦅  PULSE").font(.caption.bold()).foregroundStyle(.mint)
+                if let n=entry.inside,let alerts=entry.alerts {
+                    Text("\(n) sur place").font(.headline.monospacedDigit())
+                    Label("\(alerts) alerte(s)",systemImage:"bell.fill").font(.caption)
+                    Text(entry.date,style:.time).font(.caption2)
+                } else {Text("Associer dans Activité → Pulse").font(.caption)}
+            }.privacySensitive().foregroundStyle(.white)
+            .containerBackground(for:.widget){LinearGradient(colors:[.indigo,.black],startPoint:.topTrailing,endPoint:.bottomLeading)}
+        }.configurationDisplayName("Pulse").description("Présences et alertes de l’événement.").supportedFamilies([.systemSmall,.systemMedium])
     }
 }

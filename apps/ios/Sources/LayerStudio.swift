@@ -110,6 +110,15 @@ struct LayerStudio:View {
                 ForEach(Array((versions[key] ?? []).enumerated()),id:\.offset){i,v in
                     Button("Restaurer · "+v.theme+" · V"+String((versions[key]?.count ?? 0)-i)){index=0;event.appearance=v}
                 }
+                PasteButton(payloadType:String.self){payloads in
+                    guard let first=payloads.first,first.utf8.count<=12000,
+                          let layers=try? JSONDecoder().decode([PulseLayer].self,from:Data(first.utf8)),
+                          layers.count<=6,Set(layers.map(\.id)).count==layers.count,
+                          layers.allSatisfy({(0...1).contains($0.x) && (0...1).contains($0.y) && (0.4...3).contains($0.scale) && (-180...180).contains($0.angle) && $0.text.count<=28})
+                    else{error="Calques incompatibles.";return}
+                    index=0;binding.layers.wrappedValue=layers;error=""
+                }
+                Text("Coller remplace les calques du brouillon par les calques partagés.").font(.caption)
                 if let payload=try? JSONEncoder().encode(model.layers),let value=String(data:payload,encoding:.utf8){
                     ShareLink(item:value){Label("Partager les calques texte",systemImage:"square.and.arrow.up")}
                 }

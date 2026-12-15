@@ -170,7 +170,25 @@ export function Dock({
   const [play, setPlay] = useState(false);
   return (
     <>
-      <nav aria-label="Raccourcis" className="dock">
+      <nav
+        aria-label="Raccourcis"
+        className="dock"
+        onClick={(e) => {
+          const anchor =
+            e.target instanceof Element ? e.target.closest("a") : null;
+          if (!anchor || !anchor.hash) return;
+          // Le fragment conserve le jeton du billet ou le reçu de suivi.
+          e.preventDefault();
+          document
+            .getElementById(anchor.hash.slice(1))
+            ?.scrollIntoView({
+              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "instant"
+                : "smooth",
+              block: "start",
+            });
+        }}
+      >
         {program && (
           <a
             href="#programme"

@@ -1,4 +1,6 @@
 "use client";
+import { Program } from "../GuestExperience";
+import Practical from "../Practical";
 import { Story } from "../Pulse";
 import { useEffect, useRef, useState } from "react";
 import "./community.css";
@@ -160,9 +162,11 @@ function Memories({ title, posts }: { title: string; posts: Item[] }) {
 export function Community({
   title,
   ended = false,
+  used = false,
 }: {
   title: string;
   ended?: boolean;
+  used?: boolean;
 }) {
   const [posts, set] = useState<Item[]>([]),
     [tab, select] = useState(ended ? "memories" : "news"),
@@ -174,6 +178,14 @@ export function Community({
   const revision = useRef("");
   const [eventTitle, setTitle] = useState(title);
   const [finished, setFinished] = useState(ended);
+  const [guide, setGuide] = useState<{
+    venue: string;
+    program: string;
+    pin: string;
+    start: string;
+    end: string;
+    zones?: string;
+  }>();
   const [thanks, thank] = useState("");
   const [expiry, expires] = useState("");
   const version = useRef(0),
@@ -200,6 +212,7 @@ export function Community({
       if (stamp !== version.current || token !== location.hash.slice(1)) return;
       if (feed.entries) set(feed.entries);
       setTitle(feed.title);
+      setGuide(feed.guide);
       thank(feed.thanks || "");
       if (feed.ended && !revision.current) select("memories");
       setFinished(feed.ended);
@@ -215,6 +228,7 @@ export function Community({
       if (stamp === version.current) {
         if (op === "read") {
           set([]);
+          setGuide(undefined);
           revision.current = "";
         }
         fail(
@@ -253,6 +267,22 @@ export function Community({
   if (["award", "song"].includes(tab)) entries.sort((a, b) => b.yes - a.yes);
   return (
     <section className="community">
+      {guide && !finished && used && (
+        <div className="onsite">
+          <h2>Sur place</h2>
+          {guide.zones && (
+            <div style={{ whiteSpace: "pre-line" }}>{guide.zones}</div>
+          )}
+          <Program text={guide.program} start={guide.start} pin={guide.pin} />
+          <Practical
+            title={eventTitle}
+            venue={guide.venue}
+            pin={guide.pin}
+            start={guide.start}
+            end={guide.end}
+          />
+        </div>
+      )}
       <h2>{finished ? thanks || "Merci d’avoir été là" : "Entre invités"}</h2>
       {!finished && posts.find((p) => p.kind === "seat") && (
         <p className="bulletin">

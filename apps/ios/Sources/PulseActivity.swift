@@ -61,6 +61,11 @@ struct HistoryView:View {
                 } else {EmptyEvents()}
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
         }.eventyPage(desk.demo ? "Activité · Démo":"Activité")
+        .toolbar {
+            if let event=desk.event {
+                NavigationLink {PulseControl(event:event).id(event.id)} label:{Text("Pulse").font(.subheadline.bold())}
+            }
+        }
         .animation(reduced ? nil:.smooth(duration:0.24),value:page)
         .sensoryFeedback(.selection,trigger:page){_,_ in haptics}
         .onChange(of:desk.tab,initial:true){if desk.tab==4 && desk.scansOnly {page=1}}
@@ -239,6 +244,16 @@ struct PulseLog:View {
                 try? await Task.sleep(for:.milliseconds(250))
                 if !Task.isCancelled {await load(next:false)}
             }
+            .sheet(item:$issue){item in
+                NavigationStack {
+                    Form {
+                        Text(item.label)
+                        TextField("Responsable ou poste",text:$owner)
+                        Button("Attribuer"){Task{await save(item,false)}}
+                        Button(item.resolved==true ? "Rouvrir":"Marquer résolu"){Task{await save(item,item.resolved != true)}}
+                    }.navigationTitle("Incident").toolbar{Button("Fermer"){issue=nil}}
+                }.presentationDetents([.medium])
+            }
         HStack {
             if !issues {Toggle("Scans",isOn:$model.scansOnly)}
             Toggle("Par date",isOn:$filter)
@@ -262,16 +277,7 @@ struct PulseLog:View {
         if busy {ProgressView()}
         if more {Button("Charger la suite"){Task{await load(next:true)}}.disabled(busy)}
         Button("Actualiser",systemImage:"arrow.clockwise"){revision+=1}
-            .sheet(item:$issue){item in
-                NavigationStack {
-                    Form {
-                        Text(item.label)
-                        TextField("Responsable ou poste",text:$owner)
-                        Button("Attribuer"){Task{await save(item,false)}}
-                        Button(item.resolved==true ? "Rouvrir":"Marquer résolu"){Task{await save(item,item.resolved != true)}}
-                    }.navigationTitle("Incident").toolbar{Button("Fermer"){issue=nil}}
-                }.presentationDetents([.medium])
-            }
+
     }
     static let paris=TimeZone(identifier:"Europe/Paris") ?? .current
     static func date(_ d:Date)->String {

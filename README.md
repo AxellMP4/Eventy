@@ -14,6 +14,18 @@
 
 [Portail privé HTTPS](https://eventy-axellmp4.netlify.app) · [Introduction filmée](docs/iphone/introduction.mp4) · [Vue globale](docs/iphone/synthese.png)
 
+## Eventy 2.0 · Pulse
+
+**Scanner** propose une visée plein écran, la lampe, le zoom, le contrôle en rafale et les cinq derniers résultats de la session. Choisissez le nombre à admettre dans les options avant de scanner un groupe fractionné. Par défaut, le prochain scan admet toutes les places restantes. La sortie concerne le groupe présent. Un badge peut être exigé pour la porte configurée. Cette règle se base sur le nom de porte déclaré par le contrôleur.
+
+**Activité** regroupe le direct, le journal paginé, les statistiques et les alertes. Le radar montre les passages par porte. Le curseur Replay additionne les entrées et retranche les sorties enregistrées jusqu’à la minute sélectionnée. Les mouvements antérieurs au journal des portes peuvent manquer. Le nombre sur place est calculé d’après les billets actifs. L’estimation de fin extrapole les cinq dernières minutes et inclut les retours.
+
+**Activité → Pulse** ouvre le tableau multi-événements, la radio, la télécommande [Eventy TV](https://eventy-axellmp4.netlify.app/tv), la configuration du widget et le partage avec la montre. Le [guide iPhone](docs/iphone.md#pulse) décrit leurs limites.
+
+**Composition et calques** ajoute six textes ou symboles, une police importée, un dégradé et des particules. Les cinq dernières versions enregistrées de l’identité restent sur l’appareil. Les invités peuvent modifier une réponse en attente depuis leur reçu privé, retrouver leur placement et le programme après le contrôle, participer aux Awards et exporter une vidéo des photos approuvées selon le navigateur.
+
+Le projet iPhone par défaut inclut le widget. Pour embarquer aussi la montre, générer le projet XcodeGen avec `Watch.yml` à la place de `project.yml` dans la configuration locale. La commande `xcodebuild -project Eventy.xcodeproj -target Eventy -configuration Debug build` utilise les SDK des appareils. Les profils de signature restent locaux. Il faut configurer le même domaine dans le widget et dans l’application si le portail change.
+
 ## Studio et organisation
 
 Dans **Accueil**, touchez la couverture pour l’agrandir ou le bouton **+** pour ajouter un invité, dupliquer un événement ou réorganiser les cartes. **Modifier → Studio de l’événement** réunit les dix univers du site, les matières, la signature et les outils de mise en page. Les thèmes enregistrés restent sur l’appareil.

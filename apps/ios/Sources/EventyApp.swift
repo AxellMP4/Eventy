@@ -63,6 +63,7 @@ struct Root: View {
                         guard phase == .active else { return }
                         while !Task.isCancelled {
                             await desk.refresh()
+                            await desk.sendToWatch()
                             do { try await Task.sleep(for:.seconds(15)) } catch { break }
                         }
                     }
@@ -142,6 +143,7 @@ struct Root: View {
         }
     }
     private func close(_ value: Desk) {
+        if UserDefaults.standard.bool(forKey:"pulseWatch"){UserDefaults.standard.set(false,forKey:"pulseWatch");Wrist.shared.clear()}
         if !value.demo { Task { await DoorLive.stop() } }
         (value.source as? Supabase)?.logout()
         desk = nil

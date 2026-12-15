@@ -39,6 +39,10 @@ struct ScannerView: View {
     @State private var retryCode: String?
     @AppStorage("scanSounds") private var scanSounds = false
     @State private var latency: Duration?
+    private enum GateField {case door,badge}
+    @FocusState private var gateField:GateField?
+    @GestureState private var magnification:CGFloat=1
+    @State private var zoom:CGFloat=1
     @State private var torch=false
     @State private var history=false
     @State private var immersive=false
@@ -57,7 +61,7 @@ struct ScannerView: View {
     @Environment(\.accessibilityReduceMotion) var reduced
     @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
     private var running:Bool {
-        camera && online && !paused && !history && !importing && !typing && typed.isEmpty && phase == .active && desk.tab == 3 && !unavailable && !reading && imported == nil && desk.event?.canScan == true
+        camera && online && gateField==nil && !paused && !history && !importing && !typing && typed.isEmpty && phase == .active && desk.tab == 3 && !unavailable && !reading && imported == nil && desk.event?.canScan == true
     }
     private func signal(_ op:String) async {
         guard let id=desk.activeID,let client=desk.source as? Supabase else{return}
@@ -80,7 +84,7 @@ struct ScannerView: View {
         GeometryReader { geo in
         ZStack {
             if running,let event=desk.event {
-                Camera(read:{ verify($0,event,fromCamera:true) },failed:{ unavailable = true })
+                Camera(read:{ verify($0,event,fromCamera:true) },failed:{ unavailable = true },zoom:Double(zoom*magnification))
                     .ignoresSafeArea().accessibilityLabel("Viseur du scanner")
                     .overlay {LinearGradient(colors:[.black.opacity(0.84),.clear,.black.opacity(0.85)],startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)}
             }
@@ -95,156 +99,14 @@ struct ScannerView: View {
                 }.padding().simultaneousGesture(DragGesture(minimumDistance:70).onEnded{if $0.translation.height < -65 {history=true}})
             } else {
 
-        ScrollView {
-            VStack(spacing:Layout.gap) {
-                if let event = desk.event {
-                    if running && (checking || entry != nil) { Text(event.name).font(.headline) } else if desk.evening {
-                        HStack {
-                            Text(event.name).font(.headline)
-                            Spacer()
-                            Button("Quitter le mode soirée") { desk.evening = false }.frame(minHeight:44)
-                        }
-                    } else { EventPicker().disabled(checking || reading) }
-                    if event.canScan && !desk.demo && entry == nil && !checking {
-                        HStack {
-                            TextField("Porte",text:$door).textFieldStyle(.roundedBorder)
-                            Toggle("Sortie",isOn:$leaving).fixedSize().tint(.orange)
-                        }.disabled(checking || entry != nil || imported != nil)
-                        if leaving { Text("Sortie du groupe · un nouveau passage sera autorisé").font(.caption.bold()).foregroundStyle(.orange) }
-                    }
-                    if !desk.demo && entry == nil && !checking {
-                        if let badge=station.badge {Label("Zone réservée · "+badge,systemImage:"lock.fill").foregroundStyle(.orange)}
-                        if let high=station.traffic.max(by:{$0.value<$1.value}),high.value>=4,high.value*2 > station.traffic.values.reduce(0,+) {
-                            Text("\(high.key) · \(high.value) passages en 5 min").font(.caption.bold()).foregroundStyle(.orange)
-                        }
-                        if !notice.isEmpty {Text(notice).font(.caption.bold())}
-                        if count>0 && !leaving {Text("Prochaine entrée · \(count) place(s)").foregroundStyle(.mint)}
-                    }
-                    if event.canScan && !desk.demo && event.delegation == nil && !running && entry == nil {
-                        AdmissionSummary(guests:desk.people,capacity:event.capacity,stale:desk.stale || !online)
-                    }
-                    if !online && !desk.demo {
-                        Label("Hors ligne · Reconnectez-vous pour contrôler les billets.",systemImage:"wifi.slash")
-                            .foregroundStyle(.orange).font(.callout.bold())
-                    }
-                    if !event.canScan {
-                        ContentUnavailableView("Contrôle fermé",systemImage:"lock",
-                            description:Text("Sélectionnez un événement publié, en cours ou à venir."))
-                    } else if reading {
-                        ProgressView("Lecture de la photo…").frame(minHeight:200)
-                    } else if let code = imported {
-                        VStack(spacing:16) {
-                            Label("Un QR de billet détecté",systemImage:"photo.badge.checkmark").font(.headline)
-                            Text((leaving ? "Enregistrer une sortie pour " : "Enregistrer une entrée pour ") + event.name + " si le billet est valide ?")
-                            Button(leaving ? "Enregistrer la sortie" : "Contrôler et enregistrer l’entrée") {
-                                imported = nil
-                                verify(code,event)
-                            }.buttonStyle(.borderedProminent).controlSize(.large).disabled(!online)
-                            Button("Annuler",role:.cancel) { imported = nil }.frame(minHeight:44)
-                        }.padding().multilineTextAlignment(.center).panel()
-                    } else if checking {
-                        ProgressView("Vérification en cours…").frame(height:240)
-                    } else if let result = entry {
-                        let ok=result.result=="valid" || result.result=="exit"
-                        let failed = result.result == "network"
-                        let duplicate = result.result == "already_used"
-                        let transfer = result.result == "transfer"
-                        VStack(spacing:14) {
-                            Image(systemName:ok ? "checkmark.circle.fill" : failed ? "wifi.slash" : duplicate ? "clock.badge.exclamationmark.fill" : transfer ? "link" : "xmark.circle.fill")
-                                .font(.system(size:72)).accessibilityHidden(true)
-                            Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center)
-                                .accessibilityAddTraits(.isHeader).accessibilityFocused($resultFocus)
-                                .accessibilityValue(result.seats.map { $0 == 1 ? "Une place" : "\($0) places" } ?? "")
-                            if result.result == "valid" {
-                                Text(result.vip == true ? "VIP · Entrée enregistrée" : "Entrée enregistrée").font(.headline)
-                                if let n=result.remaining,n>0 {Text("\(n) place(s) restante(s)").font(.headline)}
-                            }
-                            if duplicate,let previous=result.previous {Text("Dernière entrée · "+previous)}
-                            if result.result=="overflow" {Text("\(result.remaining ?? 0) place(s) disponible(s)")}
-                            if result.result=="uncertain" {Text("Ne faites entrer personne sans vérifier le journal.")}
-                            if transfer { Text("Demandez à l’invité d’ouvrir le lien sur son téléphone, puis scannez le QR du billet. Aucune entrée enregistrée.") }
-                            if duplicate { Text("Ce billet a déjà servi. Ne laissez pas entrer une deuxième fois.") }
-                            if !privacy && !desk.evening, let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
-                            if let seats = result.seats, seats > 1 {
-                                Text("\(seats) personnes").font(.headline)
-                            }
-                            if let date = result.usedAt {
-                                Text("Passage à " + date.formatted(.dateTime.hour().minute().second().locale(Locale(identifier:"fr_FR"))))
-                                    .font(.subheadline.monospacedDigit()).foregroundStyle(.white)
-                            }
-                            if let latency {
-                                let parts = latency.components
-                                let ms = parts.seconds * 1000 + parts.attoseconds / 1_000_000_000_000_000
-                                Text("Vérification en \(max(1, ms)) ms")
-                                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            }
-                            if failed { Text("Aucune autorisation confirmée. Rétablissez le réseau puis relancez le contrôle.") }
-                        }.foregroundStyle(result.light).dynamicTypeSize(festival ? .xxxLarge ... .accessibility5 : .xSmall ... .accessibility5)
-                            .frame(maxWidth:.infinity,minHeight:270).padding()
-                            .background(oled || desk.evening ? Color.black : Color.surface,in:RoundedRectangle(cornerRadius:26))
-                            .overlay { RoundedRectangle(cornerRadius:26).strokeBorder(result.light.opacity(0.75),lineWidth:2) }.transition(.opacity)
-                        if failed, let retryCode {
-                            Button("Réessayer ce billet",systemImage:"arrow.clockwise") {
-                                entry = nil; verify(retryCode,event,retry:true)
-                            }.buttonStyle(.bordered).controlSize(.large).disabled(!online)
-                        }
-                        Button { next() } label: { Text("Scan suivant").font(.headline).frame(maxWidth:.infinity).foregroundStyle(Color.ink) }
-                            .buttonStyle(.borderedProminent).controlSize(.large)
-                    } else {
-                        if desk.demo {
-                            Text("Simulation locale").font(.headline)
-                            ForEach(desk.people.filter { $0.ticketId != nil }) { g in
-                                Button { if let token = desk.source.token(for:g) { verify(token,event) } } label: {
-                                    HStack {
-                                        Image(systemName:"qrcode")
-                                        Text(g.name)
-                                        Spacer()
-                                        Text(g.usedAt == nil ? "Simuler" : "Déjà utilisé").font(.caption)
-                                    }.padding().background(Color.surface,in:RoundedRectangle(cornerRadius:14))
-                                }.accessibilityIdentifier("simulate-"+g.firstName)
-                            }
-                            Button("Simuler un QR inconnu") { verify("invalid",event) }
-                        } else {
-                            if running {
-                                PulseLens().frame(height:max(255,geo.size.height-325))
-                                Text("Un QR à la fois · Pincez pour zoomer").font(.callout.bold())
-                            } else if unavailable {
-                                ContentUnavailableView("Caméra indisponible",systemImage:"camera.fill",
-                                    description:Text("Vérifiez les autorisations ou collez le lien du billet."))
-                                Button("Réglages de l’iPhone") {
-                                    if let url = URL(string:UIApplication.openSettingsURLString) { openURL(url) }
-                                }
-                            }
-                            if camera && !unavailable && online {
-                                controls
-                            }
-                            if event.delegation == nil {
-                                DisclosureGroup("Accès par badge") {
-                                    TextField("Badge exigé · vide pour tous",text:$zone).textFieldStyle(.roundedBorder)
-                                    Button("Appliquer à cette porte"){Task{await signal("zone")}}.disabled(door.clean.isEmpty)
-                                }.padding().panel()
-                            }
-                            if !desk.evening || unavailable {
-                            Button("Lire un QR depuis Photos",systemImage:"photo.on.rectangle") {
-                                typing = false; typed = ""; scanImageError = nil
-                                importing = true
-                            }.frame(minHeight:44)
-                            if let scanImageError {
-                                Text(scanImageError).font(.callout).foregroundStyle(.orange).accessibilityFocused($nextFocus)
-                            }
-                            SecureField("Lien ou code du billet",text:$typed).textFieldStyle(.roundedBorder)
-                                .focused($typing).submitLabel(.done).onSubmit { typing = false }
-                                .textInputAutocapitalization(.never).autocorrectionDisabled()
-                            Button("Vérifier le billet") { verify(typed,event) }
-                                .disabled(typed.clean.isEmpty || !online).buttonStyle(.borderedProminent)
-                            }
-                        }
-                    }
-                } else { EmptyEvents() }
-            }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }
+                scannerContent(height:geo.size.height)
             }
         }.background(oled ? Color.black:Color.ink)
+        .simultaneousGesture(MagnifyGesture()
+            .updating($magnification){value,state,_ in state=value.magnification}
+            .onEnded{value in zoom=min(6,max(1,zoom*value.magnification))})
+        .animation(reduced ? nil:.smooth(duration:0.23),value:immersive)
+        .animation(reduced ? nil:.smooth(duration:0.2),value:entry?.result)
         }
         .toolbar(immersive && running ? .hidden:.automatic,for:.tabBar)
         .toolbar(immersive && running ? .hidden:.automatic,for:.navigationBar)
@@ -279,6 +141,11 @@ struct ScannerView: View {
             if !Task.isCancelled && running {next()}
         }
         .eventyPage((desk.evening ? "Mode soirée" : "Scanner") + (desk.demo ? " · Démo" : ""))
+        .toolbar{
+            if let event=desk.event,event.delegation==nil {
+                NavigationLink {Radio(event:event)} label:{Image(systemName:"waveform").accessibilityLabel("Radio")}
+            }
+        }
         .photosPicker(isPresented:$importing,selection:$picked,matching:.images)
         .onChange(of:picked) { _,item in
             guard let item else { return }
@@ -325,8 +192,163 @@ struct ScannerView: View {
         .onChange(of:phase) { if phase == .background { resetSession() } }
         .onDisappear { camera = false; resetSession() }
     }
+    @ViewBuilder private func outcome(_ result:Entry,_ event:Event)->some View {
+        let ok=result.result=="valid" || result.result=="exit"
+        let failed = result.result == "network"
+        let duplicate = result.result == "already_used"
+        let transfer = result.result == "transfer"
+        VStack(spacing:14) {
+            Image(systemName:ok ? "checkmark.circle.fill" : failed ? "wifi.slash" : duplicate ? "clock.badge.exclamationmark.fill" : transfer ? "link" : "xmark.circle.fill")
+                .font(.system(size:72)).accessibilityHidden(true)
+                .symbolEffect(.bounce,value:ok && !reduced)
+            Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader).accessibilityFocused($resultFocus)
+                .accessibilityValue(result.seats.map { $0 == 1 ? "Une place" : "\($0) places" } ?? "")
+            if result.result == "valid" {
+                Text(result.vip == true ? "VIP · Entrée enregistrée" : "Entrée enregistrée").font(.headline)
+                if let n=result.remaining,n>0 {Text("\(n) place(s) restante(s)").font(.headline)}
+            }
+            if duplicate,let previous=result.previous {Text("Dernière entrée · "+previous)}
+            if result.result=="overflow" {Text("\(result.remaining ?? 0) place(s) disponible(s)")}
+            if result.result=="uncertain" {Text("Ne faites entrer personne sans vérifier le journal.")}
+            if transfer { Text("Demandez à l’invité d’ouvrir le lien sur son téléphone, puis scannez le QR du billet. Aucune entrée enregistrée.") }
+            if duplicate { Text("Ce billet a déjà servi. Ne laissez pas entrer une deuxième fois.") }
+            if !privacy && !desk.evening, let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
+            if let seats = result.seats, seats > 1 {
+                Text("\(seats) personnes").font(.headline)
+            }
+            if let date = result.usedAt {
+                Text("Passage à " + date.formatted(.dateTime.hour().minute().second().locale(Locale(identifier:"fr_FR"))))
+                    .font(.subheadline.monospacedDigit()).foregroundStyle(.white)
+            }
+            if let latency {
+                let parts = latency.components
+                let ms = parts.seconds * 1000 + parts.attoseconds / 1_000_000_000_000_000
+                Text("Vérification en \(max(1, ms)) ms")
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            if failed { Text("Aucune autorisation confirmée. Rétablissez le réseau puis relancez le contrôle.") }
+        }.foregroundStyle(result.light).dynamicTypeSize(festival ? .xxxLarge ... .accessibility5 : .xSmall ... .accessibility5)
+            .frame(maxWidth:.infinity,minHeight:270).padding()
+            .background(oled || desk.evening ? Color.black : Color.surface,in:RoundedRectangle(cornerRadius:26))
+            .overlay { RoundedRectangle(cornerRadius:26).strokeBorder(result.light.opacity(0.75),lineWidth:2) }.transition(.opacity)
+        if failed, let retryCode {
+            Button("Réessayer ce billet",systemImage:"arrow.clockwise") {
+                entry = nil; verify(retryCode,event,retry:true)
+            }.buttonStyle(.bordered).controlSize(.large).disabled(!online)
+        }
+        Button { next() } label: { Text("Scan suivant").font(.headline).frame(maxWidth:.infinity).foregroundStyle(Color.ink) }
+            .buttonStyle(.borderedProminent).controlSize(.large)
+    }
+    private func scannerContent(height:CGFloat)->some View {
+        ScrollView {
+            VStack(spacing:Layout.gap) {
+                if let event = desk.event {
+                    if running && (checking || entry != nil) { Text(event.name).font(.headline) } else if desk.evening {
+                        HStack {
+                            Text(event.name).font(.headline)
+                            Spacer()
+                            Button("Quitter le mode soirée") { desk.evening = false }.frame(minHeight:44)
+                        }
+                    } else { EventPicker().disabled(checking || reading) }
+                    if event.canScan && !desk.demo && entry == nil && !checking {
+                        HStack {
+                            TextField("Porte",text:$door).textFieldStyle(.roundedBorder).focused($gateField,equals:.door).submitLabel(.done)
+                            Toggle("Sortie",isOn:$leaving).fixedSize().tint(.orange)
+                        }.disabled(checking || entry != nil || imported != nil)
+                        if leaving { Text("Sortie du groupe · un nouveau passage sera autorisé").font(.caption.bold()).foregroundStyle(.orange) }
+                    }
+                    if !desk.demo && entry == nil && !checking {
+                        if let badge=station.badge {Label("Zone réservée · "+badge,systemImage:"lock.fill").foregroundStyle(.orange)}
+                        if let high=station.traffic.max(by:{$0.value<$1.value}),high.value>=4,high.value*2 > station.traffic.values.reduce(0,+) {
+                            Text("\(high.key) · \(high.value) passages en 5 min").font(.caption.bold()).foregroundStyle(.orange)
+                        }
+                        if !notice.isEmpty {Text(notice).font(.caption.bold())}
+                        if count>0 && !leaving {Text("Prochaine entrée · \(count) place(s)").foregroundStyle(.mint)}
+                    }
+                    if event.canScan && !desk.demo && event.delegation == nil && !running && entry == nil {
+                        AdmissionSummary(guests:desk.people,capacity:event.capacity,stale:desk.stale || !online)
+                    }
+                    if !online && !desk.demo {
+                        Label("Hors ligne · Reconnectez-vous pour contrôler les billets.",systemImage:"wifi.slash")
+                            .foregroundStyle(.orange).font(.callout.bold())
+                    }
+                    if !event.canScan {
+                        ContentUnavailableView("Contrôle fermé",systemImage:"lock",
+                            description:Text("Sélectionnez un événement publié, en cours ou à venir."))
+                    } else if reading {
+                        ProgressView("Lecture de la photo…").frame(minHeight:200)
+                    } else if let code = imported {
+                        VStack(spacing:16) {
+                            Label("Un QR de billet détecté",systemImage:"photo.badge.checkmark").font(.headline)
+                            Text((leaving ? "Enregistrer une sortie pour " : "Enregistrer une entrée pour ") + event.name + " si le billet est valide ?")
+                            Button(leaving ? "Enregistrer la sortie" : "Contrôler et enregistrer l’entrée") {
+                                imported = nil
+                                verify(code,event)
+                            }.buttonStyle(.borderedProminent).controlSize(.large).disabled(!online)
+                            Button("Annuler",role:.cancel) { imported = nil }.frame(minHeight:44)
+                        }.padding().multilineTextAlignment(.center).panel()
+                    } else if checking {
+                        ProgressView("Vérification en cours…").frame(height:240)
+                    } else if let result = entry {
+                        outcome(result,event)
+                    } else {
+                        if desk.demo {
+                            DemoLens(event:event)
+                            Text("Simulation locale").font(.headline)
+                            ForEach(desk.people.filter { $0.ticketId != nil }) { g in
+                                Button { if let token = desk.source.token(for:g) { verify(token,event) } } label: {
+                                    HStack {
+                                        Image(systemName:"qrcode")
+                                        Text(g.name)
+                                        Spacer()
+                                        Text(g.usedAt == nil ? "Simuler" : "Déjà utilisé").font(.caption)
+                                    }.padding().background(Color.surface,in:RoundedRectangle(cornerRadius:14))
+                                }.accessibilityIdentifier("simulate-"+g.firstName)
+                            }
+                            Button("Simuler un QR inconnu") { verify("invalid",event) }
+                        } else {
+                            if running {
+                                PulseLens().frame(height:max(255,height-325))
+                                Text("Un QR à la fois · Pincez pour zoomer").font(.callout.bold())
+                            } else if unavailable {
+                                ContentUnavailableView("Caméra indisponible",systemImage:"camera.fill",
+                                    description:Text("Vérifiez les autorisations ou collez le lien du billet."))
+                                Button("Réglages de l’iPhone") {
+                                    if let url = URL(string:UIApplication.openSettingsURLString) { openURL(url) }
+                                }
+                            }
+                            if camera && !unavailable && online {
+                                controls
+                            }
+                            if event.delegation == nil {
+                                DisclosureGroup("Accès par badge") {
+                                    TextField("Badge exigé · vide pour tous",text:$zone).textFieldStyle(.roundedBorder).focused($gateField,equals:.badge).submitLabel(.done)
+                                    Button("Appliquer à cette porte"){gateField=nil;Task{await signal("zone")}}.disabled(door.clean.isEmpty)
+                                }.padding().panel()
+                            }
+                            if !desk.evening || unavailable {
+                            Button("Lire un QR depuis Photos",systemImage:"photo.on.rectangle") {
+                                typing = false; typed = ""; scanImageError = nil
+                                importing = true
+                            }.frame(minHeight:44)
+                            if let scanImageError {
+                                Text(scanImageError).font(.callout).foregroundStyle(.orange).accessibilityFocused($nextFocus)
+                            }
+                            SecureField("Lien ou code du billet",text:$typed).textFieldStyle(.roundedBorder)
+                                .focused($typing).submitLabel(.done).onSubmit { typing = false }
+                                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            Button("Vérifier le billet") { verify(typed,event) }
+                                .disabled(typed.clean.isEmpty || !online).buttonStyle(.borderedProminent)
+                            }
+                        }
+                    }
+                } else { EmptyEvents() }
+            }.padding(.horizontal,Layout.margin).padding(.vertical,12)
+        }
+    }
     private func resetSession() {
-        torch=false;immersive=false;notes=[];history=false;notice="";count=0;station=Station();zone="";pendingSync=false
+        zoom=1;gateField=nil;torch=false;immersive=false;notes=[];history=false;notice="";count=0;station=Station();zone="";pendingSync=false
         cycle = UUID()
         leaving = false
         checking = false
@@ -342,7 +364,7 @@ struct ScannerView: View {
         guard desk.tab == 3, phase == .active, !checking, entry == nil, desk.activeID == event.id else { return }
         guard desk.demo || online else { return }
         guard !importing, !reading, picked == nil, imported == nil else { return }
-        guard !fromCamera || (!paused && !typing && typed.isEmpty) else { return }
+        guard !fromCamera || (running && !paused && !typing && typed.isEmpty) else { return }
         typing = false
         scanImageError = nil
         let request = cycle
@@ -385,17 +407,23 @@ struct ScannerView: View {
 struct Camera: UIViewControllerRepresentable {
     let read: (String) -> Void
     let failed: () -> Void
+    var zoom:Double?=nil
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIViewController(context:Context) -> DataScannerViewController {
         let scanner = DataScannerViewController(recognizedDataTypes:[.barcode(symbologies:[.qr])],
-                                               recognizesMultipleItems:true,isHighFrameRateTrackingEnabled:true,isPinchToZoomEnabled:true,isGuidanceEnabled:false,isHighlightingEnabled:true)
+                                               recognizesMultipleItems:true,isHighFrameRateTrackingEnabled:true,isPinchToZoomEnabled:zoom==nil,isGuidanceEnabled:false,isHighlightingEnabled:true)
         scanner.delegate = context.coordinator
         Task { @MainActor in
             do { try scanner.startScanning() } catch { failed() }
         }
         return scanner
     }
-    func updateUIViewController(_ scanner:DataScannerViewController, context:Context) { context.coordinator.owner = self }
+    func updateUIViewController(_ scanner:DataScannerViewController, context:Context) {
+        context.coordinator.owner = self
+        if let zoom,scanner.isScanning {
+            scanner.zoomFactor=max(scanner.minZoomFactor,min(scanner.maxZoomFactor,zoom))
+        }
+    }
     static func dismantleUIViewController(_ scanner:DataScannerViewController,coordinator:Coordinator) {
         scanner.stopScanning()
         scanner.delegate = nil

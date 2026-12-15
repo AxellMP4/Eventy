@@ -1,0 +1,95 @@
+.ev-tv {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 18% 0%, #302566, transparent 58%),
+    radial-gradient(ellipse at 95% 100%, #10434f, transparent 62%), #070715;
+  color: white;
+  display: grid;
+  place-items: center;
+  padding: 6vw;
+  margin: 0;
+  text-align: left;
+}
+.ev-tv header {
+  position: absolute;
+  top: 5vh;
+  left: 6vw;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+}
+.ev-tv section {
+  display: flex;
+  align-items: center;
+  gap: 6vw;
+  width: 100%;
+  justify-content: space-around;
+}
+.ev-tv h1 {
+  font-size: clamp(2rem, 5vw, 7rem);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  max-height: 62vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: 2vh 0;
+}
+.ev-tv p,
+.ev-tv small {
+  font-size: clamp(1rem, 2.1vw, 3rem);
+  color: #bae6ff;
+  max-width: 38ch;
+}
+.ev-tv img {
+  width: min(28vw, 58vh);
+  border-radius: 1.6vw;
+}
+.ev-tv .tv-picture {
+  object-fit: contain;
+  max-height: 74vh;
+  width: 48vw;
+}
+.ev-tv button {
+  width: auto;
+  border-radius: 32px;
+  background: #ffffff14;
+  border: 1px solid #fff3;
+  color: white;
+  padding: 12px 20px;
+}
+.ev-tv .full {
+  position: fixed;
+  bottom: 2vh;
+  right: 3vw;
+  opacity: 0.6;
+}
+.ev-tv.paused {
+  background: #000;
+  font-size: 10vw;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ev-tv section {
+    animation: appear 0.45s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+@media (orientation: portrait) {
+  .ev-tv section {
+    flex-direction: column;
+  }
+  .ev-tv img {
+    width: 55vw;
+  }
+  .ev-tv .tv-picture {
+    width: 80vw;
+    max-height: 40vh;
+  }
+}
