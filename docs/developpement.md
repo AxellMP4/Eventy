@@ -5,16 +5,16 @@
 ```mermaid
 flowchart LR
   A[Visiteur] --> B[Portail Next.js]
-  B -->|invitation et request_seat| C[(PostgreSQL)]
-  D[App organisateur à connecter] -->|Supabase Auth| E[Session privée]
-  E -->|review_guest et scan_ticket| C
+  B -->|invitation, request_seat et personal_ticket| C[(PostgreSQL)]
+  D[App iPhone] -->|Supabase Auth| E[Session privée]
+  E -->|decide et check_entry| C
 ```
 
 Le navigateur reçoit les champs publics et le résultat de la demande. Le serveur Next.js utilise un compte PostgreSQL limité aux fonctions du portail. Les opérations sensibles contrôlent le propriétaire via `auth.uid()`. Les tables ont des politiques RLS et les écritures clientes directes sont interdites.
 
-La procédure de décision verrouille l’événement, contrôle la capacité et crée le billet dans la même transaction. Seule l’empreinte SHA-256 est conservée. Le jeton brut revient une fois à l’appelant autorisé. Avant d’intégrer l’app, prévoir la conservation dans le trousseau, le renouvellement après perte de réponse et l’invalidation de l’ancien lien. Ne jamais journaliser de jeton.
+La procédure de décision verrouille l’événement, contrôle la capacité et crée le billet dans la même transaction. Seule l’empreinte SHA-256 est conservée. Le jeton brut revient une fois à l’appelant autorisé. L’app conserve le jeton dans le trousseau et permet de le renouveler en invalidant l’ancien lien. Ne jamais journaliser de jeton.
 
-Le contrôle verrouille la ligne du billet pendant la vérification et l’écriture du passage. Les résultats alimentent `activity`. Cette version ne contrôle pas encore les horaires d’admission.
+Le contrôle verrouille la ligne du billet pendant la vérification et l’écriture du passage. Les résultats alimentent `activity`. Le contrôle est ouvert dès publication et jusqu’à la fin de l’événement. Il est donc possible de tester une entrée avant l’heure de début. Toute lecture valide consomme réellement le billet.
 
 ## Vérifications locales
 
@@ -52,13 +52,13 @@ Les mots de passe ci-dessus sont réservés au conteneur local jetable. Recréer
 
 ## Brancher un environnement de développement Supabase
 
-1. Installer la CLI Supabase et Docker. Lancer `supabase start` sur une installation locale neuve pour appliquer la migration. Vérifier les droits des rôles et les paramètres Auth avant tout accès externe.
-2. Provisionner le seul organisateur via l’administration Auth. L’inscription publique est désactivée dans la configuration locale. Créer un événement de test dans `public.events` avec son identifiant comme `owner_id`, un nom, un lieu, des dates futures et les indicateurs `published` et `registration_open` à vrai.
+1. Installer la CLI Supabase et Docker. Lancer `supabase start` sur une installation locale neuve pour appliquer les migrations. Vérifier les droits des rôles et les paramètres Auth avant tout accès externe.
+2. Provisionner le seul organisateur via l’administration Auth. L’inscription publique est désactivée dans la configuration locale. Sur un projet distant, désactiver manuellement les inscriptions publiques dans les réglages Auth. Désigner le compte vérifié une seule fois depuis l’éditeur SQL administrateur avec `insert into eventy_private.organizer(user_id) values ('<UUID_AUTH>')`. Laisser les schémas `eventy_api` et `eventy_private` hors des schémas exposés par PostgREST. Créer ensuite un événement de test depuis l’app.
 3. Créer un compte PostgreSQL de connexion dédié, sans droits d’administration ni contournement de RLS, membre de `invitation_portal`. Vérifier ses privilèges effectifs. Utiliser une connexion chiffrée vérifiée sur tout hôte distant.
 4. Copier `apps/web/.env.example` dans `apps/web/.env.local`. Renseigner seulement côté serveur `PORTAL_DATABASE_URL` avec ce compte. Ne jamais rendre cette variable publique. Garder `DEMO_MODE=false`.
 5. Ouvrir `/i/<slug>` avec le slug de l’événement. Vérifier la demande dans la base. Pour fermer les inscriptions, passer `registration_open` à faux.
 
-Ces étapes Supabase restent à valider sur une installation complète. Avant ouverture publique, ajouter la limitation de débit et la protection anti-abus, vérifier les obligations d’information et de conservation, la confidentialité des journaux, les sauvegardes et la restauration.
+Avant ouverture publique, ajouter la limitation de débit et la protection anti-abus, vérifier les obligations d’information et de conservation, la confidentialité des journaux, les sauvegardes et la restauration.
 
 ## iPhone
 
@@ -70,4 +70,16 @@ xcodegen generate
 open Eventy.xcodeproj
 ```
 
-Dans `Sources/EventyApp.swift`, ouvrir le canevas de prévisualisation. La fiche de décision simule une erreur réseau pour éviter toute fausse confirmation. Au lancement normal, l’app reste verrouillée tant que la connexion privée n’est pas implémentée. Remplacer l’identifiant d’exemple avant de distribuer une version signée.
+Dans Xcode, sélectionner le schéma **Eventy**. Le bouton de démonstration est disponible en Debug. Les données en mémoire sont réinitialisées à chaque lancement. Une version Release n’inclut pas ce mode. Avant de signer pour un iPhone physique, choisir son équipe de développement et remplacer l’identifiant d’exemple.
+
+L’URL et la clé publiable de l’instance Eventy sont configurées dans `Sources/Supabase.swift`. Pour utiliser son propre projet, remplacer ces deux valeurs ensemble. Ne jamais utiliser de clé secrète ou de clé de service dans l’application. Les RPC exposées sous `public` délèguent les contrôles à `eventy_api`. Chaque opération vérifie la désignation du compte et le propriétaire des données concernées.
+
+Le trousseau conserve le jeton de renouvellement de session et le code de chaque billet émis sur cet iPhone. Un autre appareil n’a pas accès au code. Si le trousseau est indisponible ou que la réponse d’acceptation a été perdue, actualiser la liste avant de renouveler le billet. L’ancien lien est alors invalidé. Après le premier scan, tout renouvellement est refusé.
+
+## Partage et validation
+
+Renseigner l’URL HTTPS du portail de confiance dans **Accueil → Réglages**. Une mauvaise adresse peut transmettre les liens de billets à un autre site. Le lien d’invitation se partage depuis l’accueil. Les boutons de partage et de préparation de SMS apparaissent sur la fiche après acceptation, si le billet est disponible localement et l’événement publié. Messages nécessite un appareil compatible.
+
+Le lien personnel utilise un fragment `/billet#…`. Le serveur reçoit le jeton dans le corps du POST, jamais dans le chemin de la requête. Configurer l’hébergeur pour exclure les corps de requêtes et les coordonnées des journaux. Le portail vérifie le statut à l’ouverture, au retour au premier plan et sur demande. Une copie du QR peut survivre à la révocation. Le scanner consulte donc systématiquement la base.
+
+Le scanner iOS nécessite une caméra autorisée et un appareil compatible avec VisionKit DataScanner. La saisie du lien de billet reste disponible sans caméra. Tester l’accès refusé à la caméra, le mode avion, le double passage et le changement d’événement sur un appareil physique. Les tests UI de GitHub Actions utilisent l’option Debug `-eventy-demo` et n’appellent pas le serveur. Les captures des parcours fictifs sont conservées sept jours dans l’artefact Eventy-iPhone.

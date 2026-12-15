@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import pg from "pg";
 
 // PostgreSQL jetable, hors Supabase. Ne jamais utiliser un compte de production.
@@ -10,10 +10,7 @@ if (!process.env.TEST_DATABASE_URL)
 const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
 const owner = randomUUID();
 const outsider = randomUUID();
-const migration = new URL(
-  "../supabase/migrations/20261215081044_socle.sql",
-  import.meta.url,
-);
+const migrations = new URL("../supabase/migrations/", import.meta.url);
 const row = async (q, args) => (await pool.query(q, args)).rows[0];
 before(async () => {
   assert.equal(
@@ -31,16 +28,11 @@ before(async () => {
     grant usage on schema auth to authenticated;
     insert into auth.users values ('${owner}'), ('${outsider}');
   `);
-  await pool.query(await readFile(migration, "utf8"));
-  await pool.query(
-    await readFile(
-      new URL("20261215081057_organisateur.sql", migration),
-      "utf8",
-    ),
-  );
-  await pool.query(
-    await readFile(new URL("20261215081200_protection.sql", migration), "utf8"),
-  );
+  for (const file of (await readdir(migrations))
+    .filter((f) => f.endsWith(".sql"))
+    .sort()) {
+    await pool.query(await readFile(new URL(file, migrations), "utf8"));
+  }
   await pool.query(
     "insert into eventy_private.organizer(user_id) values ($1)",
     [owner],

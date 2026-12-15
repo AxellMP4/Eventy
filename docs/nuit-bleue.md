@@ -1,6 +1,6 @@
 # Nuit Bleue · La dernière place
 
-> Scénario de conception fictif. La démo web couvre la demande et sa confirmation. Les décisions et le contrôle sont testés en base. Le parcours iPhone complet reste à développer.
+> Scénario de conception fictif. La démo web couvre la demande et sa confirmation. Les décisions et le contrôle sont testés en base. Le mode démonstration de l’app permet d’accepter Camille et de simuler deux passages successifs.
 
 <img src="invitation-375.png" width="290" alt="Invitation Nuit Bleue sur téléphone avec date, lieu et bouton de réponse">
 
