@@ -17,6 +17,7 @@ struct PeopleView: View {
     @Binding var path: [UUID]
     @State private var query = ""
     @State private var add: Guest?
+    @State private var review = false
     @State private var all = false
     @State private var order = GuestOrder.recent
     private enum GuestOrder: String, CaseIterable {
@@ -49,8 +50,8 @@ struct PeopleView: View {
                     HStack {
                         Menu {
                             Button("Tous les statuts") { desk.filter = nil }
-                            ForEach(Status.allCases,id:\.self) { s in Button(s.label) { desk.filter = s } }
-                        } label: { Label(desk.filter?.label ?? "Tous les statuts",systemImage:"line.3.horizontal.decrease") }
+                            ForEach(Status.allCases,id:\.self) { s in Button(s == .declined ? "Refus et absences" : s.label) { desk.filter = s } }
+                        } label: { Label(desk.filter == .declined ? "Refus et absences" : desk.filter?.label ?? "Tous les statuts",systemImage:"line.3.horizontal.decrease") }
                         Spacer()
                         Menu {
                             Picker("Trier par",selection:$order) {
@@ -87,9 +88,15 @@ struct PeopleView: View {
         .navigationDestination(for:UUID.self) { GuestView(id:$0) }
         .toolbar {
             if let e = desk.event, !e.archived && !all {
+                if desk.count(.pending) > 0 {
+                    Button("Traiter les demandes", systemImage:"checklist") { review = true }
+                }
                 Button { add = Guest(eventId:e.id) } label: { Label("Ajouter",systemImage:"person.badge.plus") }
             }
         }.sheet(item:$add) { GuestEditor(guest:$0,new:true) }
+        .sheet(isPresented:$review) {
+            if let id = desk.activeID { GroupReview(eventID:id).id(id) }
+        }
         .onChange(of:desk.tab) { if desk.tab != 2 { all = false; query = "" } }
     }
 }
@@ -106,13 +113,14 @@ private struct GuestRow: View {
                     .frame(width:42,height:42).background(Color.ice.opacity(0.1),in:Circle()).accessibilityHidden(true)
                 VStack(alignment:.leading,spacing:4) {
                     Text(guest.name).font(.headline)
+                    if guest.companions > 0 { Text("Groupe de \(guest.seats)").font(.caption).foregroundStyle(Color.ice) }
                     Text(guest.phone).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
                 Spacer(minLength:0)
                 Image(systemName:"chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
             }
             HStack {
-                Label(guest.usedAt != nil ? "Entré" : guest.status.label,
+                Label(guest.usedAt != nil ? "Entré" : guest.statusLabel,
                       systemImage:guest.ticketId == nil ? "person" : "ticket")
                     .foregroundStyle(guest.status.color)
                 Spacer()
@@ -172,7 +180,7 @@ struct GuestView: View {
     @State private var zoom: String?
     @AppStorage("portal") private var portal = Supabase.portalURL
     @State private var sms = false
-    private let actions = ["accepted":"Accepter et créer le billet","declined":"Refuser la demande",
+    private let actions = ["reissue":"Réaccepter et créer un nouveau billet","accepted":"Accepter et créer le billet","declined":"Refuser la demande",
                            "revoked":"Révoquer le billet","renew":"Remplacer le QR et invalider l’ancien",
                            "delete":"Supprimer la fiche et le billet"]
     var body: some View {
@@ -181,8 +189,16 @@ struct GuestView: View {
             List {
                 Section(e.name) {
                     Text(g.name).font(.title2.bold())
-                    Text(g.status.label).foregroundStyle(g.status.color)
+                    Text(g.statusLabel).foregroundStyle(g.status.color)
                     Text(g.phone)
+                    if let email = g.email { Text(email).textSelection(.enabled) }
+                    if g.companions > 0 { LabeledContent("Places du groupe", value:String(g.seats)) }
+                    if let prompt = g.prompt, let answer = g.answer {
+                        VStack(alignment:.leading,spacing:4) {
+                            Text(prompt).font(.caption).foregroundStyle(.secondary)
+                            Text(answer)
+                        }
+                    }
                     LabeledContent("Demande",value:g.submittedAt.eventyTime)
                     if let date = g.reviewedAt { LabeledContent("Décision",value:date.eventyTime) }
                     if let date = g.usedAt { LabeledContent("Entrée",value:date.eventyTime) }
@@ -202,6 +218,20 @@ struct GuestView: View {
                         Button("Révoquer le billet",role:.destructive) { confirm = "revoked" }
                     }
                 }
+                if g.status == .revoked && g.usedAt == nil && e.canScan {
+                    Button("Réémettre un billet") { confirm = "reissue" }
+                }
+                if let tickets = g.previousTickets, !tickets.isEmpty {
+                    Section("Anciens billets") {
+                        ForEach(tickets) { ticket in
+                            VStack(alignment:.leading,spacing:4) {
+                                Text("Émis le " + ticket.issuedAt.eventyTime)
+                                Text("Invalidé le " + ticket.revokedAt.eventyTime).foregroundStyle(.secondary)
+                                if let date = ticket.usedAt { Text("Entrée le " + date.eventyTime) }
+                            }.font(.subheadline)
+                        }
+                    }
+                }
                 let receipts = desk.messages.receipts.filter { $0.guest == g.id }
                 if !receipts.isEmpty {
                     Section {
@@ -214,7 +244,7 @@ struct GuestView: View {
                 }
                 Section("Historique récent") {
                     ForEach(desk.data.activity.filter { item in
-                        item.targetId == g.id || (g.ticketId != nil && item.targetId == g.ticketId)
+                        item.targetId == g.id || (g.ticketId != nil && item.targetId == g.ticketId) || g.previousTickets?.contains(where: { $0.id == item.targetId }) == true
                     }) { item in ActivityRow(item:item) }
                 }
                 Section {

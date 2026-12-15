@@ -17,10 +17,11 @@ struct Overview: View {
                     VStack(spacing: 12) {
                         row("Événements à venir", upcoming.count, "calendar", .ice)
                         Divider()
-                        row("Invités acceptés", people.filter { $0.status == .accepted }.count, "person.2", .mint)
+                        row("Invités acceptés", people.filter { $0.status == .accepted }.reduce(0) { $0 + $1.seats }, "person.2", .mint)
                         row("Demandes en attente", people.filter { $0.status == .pending }.count, "clock", .orange)
-                        row("Refus", people.filter { $0.status == .declined }.count, "person.crop.circle.badge.xmark", .red)
-                        row("Entrées enregistrées", people.filter { $0.usedAt != nil }.count, "qrcode", .ice)
+                        row("Absences signalées", people.filter { $0.absent }.count, "person.slash", .secondary)
+                        row("Refus", people.filter { $0.status == .declined && !$0.absent }.count, "person.crop.circle.badge.xmark", .red)
+                        row("Entrées enregistrées", people.filter { $0.usedAt != nil }.reduce(0) { $0 + $1.seats }, "qrcode", .ice)
                     }.padding(18).panel()
                     Button { creating = true } label: {
                         Label("Créer un événement", systemImage: "plus").frame(maxWidth: .infinity)

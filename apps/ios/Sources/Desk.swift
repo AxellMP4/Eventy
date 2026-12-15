@@ -14,6 +14,8 @@ import SwiftUI
     var expired = false
     var busy = false
     var synced: Date?
+    var live = false
+    var incoming: UUID?
     private(set) var completedChanges = 0
     private var revision = 0
 
@@ -27,6 +29,13 @@ import SwiftUI
     var feed: [Activity] { data.activity.filter { $0.eventId == activeID } }
     func count(_ status: Status) -> Int { people.filter { $0.status == status }.count }
     func apply(_ snapshot: Snapshot) {
+        if synced != nil && UserDefaults.standard.bool(forKey:"incomingAlerts") {
+            let existing = Set(data.guests.map(\.id))
+            if let guest = snapshot.guests.first(where: { $0.status == .pending && !existing.contains($0.id) }),
+               snapshot.activity.contains(where:{ $0.targetId == guest.id && $0.action == "pending" }) {
+                incoming = guest.eventId
+            }
+        }
         data = snapshot
         if !messages.receipts.isEmpty { messages.keep(Set(snapshot.guests.map(\.id))) }
         if event == nil {

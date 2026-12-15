@@ -18,7 +18,6 @@ struct Home: View {
     @State private var new = false
     @State private var overviewOpen = false
     @State private var edit: Event?
-    @AppStorage("portal") private var portal = Supabase.portalURL
     var body: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:10) {
@@ -41,6 +40,7 @@ struct Home: View {
                             desk.tab = 4
                         }
                     }
+                    InvitationSite(event: e) { edit = e }.id(e.id)
                     overview(e)
                     Trend(people:desk.people).id(e.id)
                     HStack {
@@ -48,19 +48,6 @@ struct Home: View {
                         Spacer()
                         Text("\(desk.people.filter { $0.ticketId != nil }.count) billets")
                     }.font(.caption).foregroundStyle(.secondary)
-                    if e.published && !e.archived && e.endsAt > .now && !desk.demo {
-                        if let url = URL.portal(portal) {
-                            let invitation = url.appending(path:"i/"+e.slug.uuidString.lowercased())
-                            HStack {
-                                ShareLink(item:invitation) {
-                                    Label("Partager l’invitation",systemImage:"square.and.arrow.up")
-                                        .frame(maxWidth:.infinity,minHeight:44)
-                                }
-                                CopyLinkButton(url:invitation, label:"Copier le lien d’invitation")
-                                    .labelStyle(.iconOnly)
-                            }
-                        } else { Text("Configurez le portail dans Réglages pour partager le lien.").font(.footnote).foregroundStyle(.secondary) }
-                    }
                     HStack {
                         Text("Activité récente").font(.headline)
                         Spacer()
@@ -96,8 +83,8 @@ struct Home: View {
     }
     @ViewBuilder
     private func overview(_ event: Event) -> some View {
-        let accepted = desk.count(.accepted)
-        let entries = desk.people.filter { $0.usedAt != nil }.count
+        let accepted = desk.people.filter { $0.status == .accepted }.reduce(0) { $0 + $1.seats }
+        let entries = desk.people.filter { $0.usedAt != nil }.reduce(0) { $0 + $1.seats }
         let layout = type.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 16))
@@ -151,7 +138,7 @@ struct Home: View {
                 desk.tab = 4
             }
             ForEach([Status.pending, .declined, .revoked], id: \.self) { status in
-                let label = status == .pending ? "En attente" : status == .declined ? "Refusés" : "Révoqués"
+                let label = status == .pending ? "En attente" : status == .declined ? "Refus / abs." : "Révoqués"
                 let symbol = status == .pending ? "clock" : status == .declined ? "xmark" : "nosign"
                 counter(label, desk.count(status), symbol, status.color) {
                     desk.filter = status
@@ -205,6 +192,7 @@ struct Home: View {
 }
 
 struct EventsView: View {
+    @AppStorage("portal") private var portal = Supabase.portalURL
     @Environment(Desk.self) private var desk
     @State private var query = ""
     @State private var archived = false
@@ -251,7 +239,7 @@ struct EventsView: View {
                             .accessibilityIdentifier("event-card-"+e.name)
                         HStack(spacing:10) {
                             let guests = desk.data.guests.filter { $0.eventId == e.id }
-                            Label("\(guests.filter{$0.status == .accepted}.count) acceptés",systemImage:"person.2").foregroundStyle(Color.ice)
+                            Label("\(guests.filter{$0.status == .accepted}.reduce(0) { $0 + $1.seats }) acceptés",systemImage:"person.2").foregroundStyle(Color.ice)
                             Label("\(guests.filter{$0.status == .pending}.count) en attente",systemImage:"clock").foregroundStyle(.orange)
                             Spacer(minLength:0)
                             Menu {
@@ -286,6 +274,11 @@ struct EventsView: View {
     }
 
     @ViewBuilder private func actions(for event:Event) -> some View {
+        if !desk.demo, let url = event.invitationURL(portal: portal) {
+            CopyLinkButton(url: url, label: "Copier le lien du site")
+            ShareLink(item: url) { Label("Partager le site", systemImage: "square.and.arrow.up") }
+            Link("Ouvrir le site", destination: url)
+        }
         Button("Ouvrir",systemImage:"calendar") { desk.select(event.id) }
         Button("Voir les invités",systemImage:"person.2") { desk.select(event.id,tab:2) }
         if event.canScan {
@@ -316,7 +309,9 @@ struct EventEditor: View {
                     DatePicker("Fin",selection:$event.endsAt)
                     TextField("Capacité facultative",value:$event.capacity,format:.number).keyboardType(.numberPad)
                 }
-                Section("Invitation") {
+                Section("Site des invités") {
+                    NavigationLink("Personnaliser le site et le formulaire") { SiteEditor(event: $event) }
+                    Text("Chaque événement a son propre lien. Retrouvez-le sur l’accueil après publication. Seuls les invités que vous acceptez reçoivent un billet.").font(.footnote).foregroundStyle(.secondary)
                     Toggle("Publier l’événement",isOn:$event.published)
                     Toggle("Ouvrir les demandes",isOn:$event.registrationOpen).disabled(!event.published)
                     Toggle("Date limite personnalisée",isOn:Binding(get:{event.deadline != nil},set:{event.deadline = $0 ? event.startsAt : nil}))
@@ -352,12 +347,17 @@ struct EventEditor: View {
         guard (1...100).contains(event.name.count), (1...200).contains(event.venue.count),
               event.endsAt > event.startsAt, (event.deadline ?? event.startsAt) <= event.endsAt,
               (event.capacity ?? 1) > 0 else { error = "Vérifiez le nom, le lieu, les horaires et la capacité."; return }
+        guard event.intro.unicodeScalars.count <= 1200, event.practical.unicodeScalars.count <= 800,
+              event.question.unicodeScalars.count <= 140 else {
+            error = "Le texte du site dépasse la limite indiquée dans la personnalisation."
+            return
+        }
         if event.archived { event.published = false }
         if !event.published { event.registrationOpen = false }
         Task {
             if await desk.change({
                 let id = try await desk.source.save(event,new:new)
-                desk.activeID = id
+                desk.select(id, tab: new && !event.published ? desk.tab : 0)
             }) { dismiss() }
             else { error = desk.message; desk.message = nil }
         }

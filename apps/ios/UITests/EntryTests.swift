@@ -165,6 +165,43 @@ final class EntryTests: XCTestCase {
         capture("Doublon")
     }
 
+    @MainActor func testGuestSiteAndFormSettings() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        let edit = app.buttons["Personnaliser le site"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout:30))
+        edit.tap()
+        let link = app.buttons["Personnaliser le site et le formulaire"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout:10))
+        link.tap()
+        XCTAssertTrue(app.navigationBars["Site des invités"].waitForExistence(timeout:10))
+        XCTAssertTrue(app.switches["Proposer une réponse d’absence"].firstMatch.exists)
+        capture("Site des invités")
+    }
+
+    @MainActor func testGroupReview() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        let tab = app.tabBars.buttons["Invités"]
+        XCTAssertTrue(tab.waitForExistence(timeout:30))
+        tab.tap()
+        let batch = app.buttons["Traiter les demandes"].firstMatch
+        XCTAssertTrue(batch.waitForExistence(timeout:12))
+        batch.tap()
+        for name in ["Camille Martin", "Noé Simon"] {
+            let item = app.buttons.matching(NSPredicate(format:"label CONTAINS %@",name)).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout:8))
+            item.tap()
+        }
+        app.buttons["Accepter"].firstMatch.tap()
+        app.buttons["Accepter et créer les billets"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Aucune demande en attente"].firstMatch.waitForExistence(timeout:10))
+    }
+
     @MainActor private func capture(_ name:String) {
         let photo = XCTAttachment(screenshot:XCUIScreen.main.screenshot())
         photo.name = name

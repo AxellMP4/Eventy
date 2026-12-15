@@ -12,13 +12,21 @@ struct Event: Identifiable, Codable, Hashable {
     var published = false
     var registrationOpen = false
     var archived = false
+    var intro = ""
+    var practical = ""
+    var cover = ""
+    var question = ""
+    var askEmail = false
+    var rsvp = false
+    var maxExtra = 0
 
     func draftCopy(now: Date = .now) -> Event {
         let start = startsAt > now ? startsAt : now.addingTimeInterval(86400)
         let duration = endsAt.timeIntervalSince(startsAt)
         return Event(name: String(name.prefix(92)) + " (copie)", venue: venue,
                      startsAt: start, endsAt: start.addingTimeInterval(duration),
-                     capacity: capacity)
+                     capacity: capacity, intro: intro, practical: practical, cover: cover,
+                     question: question, askEmail: askEmail, rsvp: rsvp, maxExtra: maxExtra)
     }
 
     var canScan: Bool { published && !archived && endsAt > .now }
@@ -43,6 +51,13 @@ enum Status: String, Codable, CaseIterable {
     }
 }
 
+struct OldTicket: Codable, Identifiable {
+    let id: UUID
+    let issuedAt: Date
+    let revokedAt: Date
+    let usedAt: Date?
+}
+
 struct Guest: Identifiable, Codable {
     var id = UUID()
     let eventId: UUID
@@ -54,6 +69,14 @@ struct Guest: Identifiable, Codable {
     var reviewedAt: Date?
     var ticketId: UUID?
     var usedAt: Date?
+    var email: String?
+    var prompt: String?
+    var answer: String?
+    var companions = 0
+    var absent = false
+    var previousTickets: [OldTicket]?
+    var seats: Int { absent ? 0 : companions + 1 }
+    var statusLabel: String { absent ? "Absence signalée" : status.label }
     var name: String { firstName + " " + lastName }
 }
 
@@ -64,6 +87,7 @@ struct Activity: Identifiable, Codable {
     let action: String
     var createdAt = Date.now
     var label: String {
+        if action == "absent" { return "Absence signalée" }
         if let status = Status(rawValue: action) { return status.label }
         if action.hasPrefix("scan_") { return Entry.label(String(action.dropFirst(5))) }
         return ["event_created":"Événement créé", "event_archived":"Événement archivé",
@@ -82,6 +106,7 @@ struct Snapshot: Codable {
 struct Entry: Codable {
     let result: String
     var name: String?
+    var seats: Int?
     var usedAt: Date?
     static func label(_ value: String) -> String {
         ["valid":"Accès autorisé", "already_used":"Déjà utilisé", "invalid":"Billet invalide",

@@ -15,6 +15,7 @@ targets:
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Info.plist
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Déverrouillez votre espace organisateur Eventy."
         INFOPLIST_KEY_NSCameraUsageDescription: "Eventy utilise la caméra pour contrôler les billets QR à l’entrée."
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

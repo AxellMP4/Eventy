@@ -149,3 +149,72 @@ private enum Vault {
 }
 
 struct SessionExpired: Error {}
+
+// Les messages ne sont que des signaux. Les données affichées viennent toujours
+// de la lecture organisateur, après vérification de la session et des droits.
+extension Supabase {
+    func listen(_ desk: Desk) async {
+        while !Task.isCancelled && !revoked && !desk.expired {
+            if !access.isEmpty && deadline > .now {
+                do { try await watchActivity(desk) } catch { }
+            }
+            desk.live = false
+            do { try await Task.sleep(for:.seconds(5)) } catch { return }
+        }
+    }
+
+    private func watchActivity(_ desk: Desk) async throws {
+        guard var url = URLComponents(url:base,resolvingAgainstBaseURL:false) else { return }
+        url.scheme = "wss"
+        url.path = "/realtime/v1/websocket"
+        url.queryItems = [URLQueryItem(name:"apikey", value:key),URLQueryItem(name:"vsn",value:"1.0.0")]
+        guard let endpoint = url.url else { return }
+        let socket = http.webSocketTask(with:endpoint)
+        let topic = "realtime:eventy-activity"
+        let join: [String:Any] = ["topic":topic,"event":"phx_join","ref":"1",
+            "payload":["access_token":access,"config":["postgres_changes":[
+                ["event":"INSERT","schema":"public","table":"activity"]
+            ]]]]
+        let payload = try JSONSerialization.data(withJSONObject:join)
+        let expiry = deadline
+        socket.resume()
+        defer { socket.cancel(with:.goingAway,reason:nil) }
+        try await socket.send(.string(String(decoding:payload,as:UTF8.self)))
+        let heartbeat = Task {
+            var sequence = 1
+            while !Task.isCancelled {
+                do { try await Task.sleep(for:.seconds(20)) } catch { return }
+                if Date.now >= expiry { socket.cancel(with:.goingAway,reason:nil); return }
+                sequence += 1
+                do {
+                    try await socket.send(.string(#"{"topic":"phoenix","event":"heartbeat","payload":{},"ref":"\#(sequence)"}"#))
+                } catch { socket.cancel(with:.goingAway,reason:nil); return }
+            }
+        }
+        defer { heartbeat.cancel() }
+        try await withTaskCancellationHandler {
+            while !Task.isCancelled && !revoked {
+                let frame = try await socket.receive()
+                let data: Data
+                switch frame {
+                case .string(let value): data = Data(value.utf8)
+                case .data(let value): data = value
+                @unknown default: continue
+                }
+                guard let info = try JSONSerialization.jsonObject(with:data) as? [String:Any],
+                      info["topic"] as? String == topic else { continue }
+                let message = info["event"] as? String
+                let body = info["payload"] as? [String:Any]
+                if message == "phx_error" || message == "phx_close" || body?["status"] as? String == "error" { return }
+                if message == "system" && body?["status"] as? String == "ok" {
+                    desk.live = true
+                    await desk.refresh()
+                }
+                if message == "postgres_changes" {
+                    desk.live = true
+                    await desk.refresh()
+                }
+            }
+        } onCancel: { socket.cancel(with:.goingAway,reason:nil) }
+    }
+}

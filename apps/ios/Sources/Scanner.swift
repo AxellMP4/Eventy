@@ -32,6 +32,9 @@ struct ScannerView: View {
                                 .font(.system(size:72))
                             Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center)
                             if let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
+                            if let seats = result.seats, seats > 1 {
+                                Text("Groupe de \(seats) personnes").font(.headline)
+                            }
                             if let date = result.usedAt { Text(date.eventyTime).foregroundStyle(.white) }
                             if let latency {
                                 let parts = latency.components
@@ -115,6 +118,7 @@ struct ScannerView: View {
             catch {
                 guard desk.activeID == event.id, desk.tab == 3 else { return }
                 latency = start.duration(to:.now)
+                if error is URLError { desk.stale = true }
                 entry = Entry(result:error is Failure ? "event_closed" : "network")
             }
         }

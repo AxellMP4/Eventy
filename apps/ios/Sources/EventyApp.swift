@@ -17,6 +17,10 @@ extension Color {
 }
 
 struct Root: View {
+    @AppStorage("deviceLock") private var deviceLock = false
+    @State private var unlocked = false
+    @State private var verifying = false
+    @State private var lockGeneration = 0
     @State private var introducing = ShortcutInbox.shared.pending == nil
     @State private var desk: Desk?
     @State private var email = ""
@@ -27,11 +31,28 @@ struct Root: View {
 
     var body: some View {
         ZStack {
-            if let desk {
+            if deviceLock && !unlocked {
+                VStack(spacing:24) {
+                    Image("Emblem").resizable().frame(width:84,height:84).accessibilityHidden(true)
+                    Button("Déverrouiller Eventy", systemImage:"lock.open") {
+                        verifying = true
+                        let generation = lockGeneration
+                        Task {
+                            let ok = await DeviceLock.verify()
+                            if generation == lockGeneration && ok { unlocked = true }
+                            verifying = false
+                        }
+                    }.buttonStyle(.borderedProminent).disabled(verifying)
+                }
+            } else if let desk {
                 Workspace(desk:desk) { close(desk) }
                     .environment(desk)
                     .onChange(of:desk.expired) {
                         if desk.expired { close(desk); note = "Session expirée. Reconnectez-vous." }
+                    }
+                    .task(id:phase) {
+                        guard phase == .active, let client = desk.source as? Supabase else { return }
+                        await client.listen(desk)
                     }
                     .task(id:phase) {
                         guard phase == .active else { return }
@@ -73,6 +94,10 @@ struct Root: View {
                     if Supabase.canResume { await connect(resume:true) }
                 }
             }
+        }
+        .onChange(of:deviceLock) { unlocked = phase != .background }
+        .onChange(of:phase) {
+            if phase == .background { unlocked = false; lockGeneration += 1 }
         }
         .allowsHitTesting(!introducing)
         .accessibilityHidden(introducing)
@@ -127,6 +152,7 @@ struct Workspace: View {
     @AppStorage("haptics") private var haptics = true
     @AppStorage("introFeedback") private var introFeedback = true
     @AppStorage("scanSounds") private var scanSounds = false
+    @AppStorage("incomingAlerts") private var incomingAlerts = false
     @AppStorage("portal") private var portal = Supabase.portalURL
 
     var body: some View {
@@ -139,6 +165,20 @@ struct Workspace: View {
                         Button("Hors ligne · Réessayer") { Task { await desk.refresh() } }.tint(.orange)
                     }
                 }.font(.caption.bold()).frame(maxWidth:.infinity).padding(7).background(Color.surface)
+            }
+            if incomingAlerts, let id = desk.incoming, let e = desk.data.events.first(where: { $0.id == id }) {
+                HStack {
+                    Button("Nouvelle demande · " + e.name,systemImage:"bell.fill") {
+                        desk.select(id,tab:2)
+                        guestPath = []
+                        desk.filter = .pending
+                        desk.incoming = nil
+                    }
+                    Spacer()
+                    Button("Masquer",systemImage:"xmark") { desk.incoming = nil }
+                        .labelStyle(.iconOnly).frame(width:44,height:44)
+                }.font(.subheadline).padding(.horizontal).background(Color.surface)
+                    .sensoryFeedback(.success, trigger:desk.incoming) { _,value in haptics && value != nil }
             }
             TabView(selection:$desk.tab) {
                 NavigationStack {
@@ -167,6 +207,9 @@ struct Workspace: View {
             .sensoryFeedback(.selection,trigger:desk.filter) { _,_ in haptics && desk.tab == 2 }
             .sensoryFeedback(.selection,trigger:desk.scansOnly) { _,_ in haptics && desk.tab == 4 }
         }
+        .onAppear { if portal.clean.isEmpty { portal = Supabase.portalURL } }
+        .onChange(of:desk.activeID) { guestPath = [] }
+        .onChange(of:desk.tab) { if desk.tab != 2 { guestPath = [] } }
         .onChange(of:ShortcutInbox.shared.pending,initial:true) { _, command in
             guard let command else { return }
             ShortcutInbox.shared.pending = nil
@@ -195,7 +238,13 @@ struct Workspace: View {
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                         Text("Les liens des invitations et des billets utilisent ce site. Ne modifiez cette adresse que si vous gérez votre propre portail Eventy.").font(.footnote)
                     }
+                    if !desk.demo { LockSettings() }
                     Section("Synchronisation") {
+                        if !desk.demo {
+                            Text(desk.live && !desk.stale ? "Synchronisation en direct" : "Actualisation toutes les 15 secondes")
+                            Toggle("Alerter des nouvelles demandes",isOn:$incomingAlerts)
+                            Text("Bannière dans Eventy quand l’application est ouverte.").font(.footnote)
+                        }
                         if let date = desk.synced { LabeledContent("Dernière mise à jour",value:date.eventyTime) }
                         Button("Actualiser") { Task { await desk.refresh() } }
                     }

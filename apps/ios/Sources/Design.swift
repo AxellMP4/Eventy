@@ -113,7 +113,15 @@ struct EventHero: View {
                 Label(event.venue,systemImage:"mappin.and.ellipse").lineLimit(2)
             }.font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.9)).shadow(radius:3)
         }.padding(.horizontal,18).padding(.vertical,15).frame(maxWidth:.infinity,minHeight:compact ? 144 : 154,alignment:.leading)
-        .background { Horizon(daylight:!event.published) }
+        .background {
+            if !event.cover.isEmpty, let data = Data(base64Encoded: event.cover), let image = UIImage(data: data) {
+                GeometryReader { proxy in
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+                        .overlay(LinearGradient(colors: [.black.opacity(0.22),.black.opacity(0.85)], startPoint:.top, endPoint:.bottom))
+                }
+            } else { Horizon(daylight:!event.published) }
+        }
         .clipShape(RoundedRectangle(cornerRadius:Layout.radius))
         .panel()
     }
