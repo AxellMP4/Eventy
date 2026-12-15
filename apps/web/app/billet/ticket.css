@@ -398,3 +398,64 @@ label.print-name {
     }
   }
 }
+
+.finish {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    #000,
+    var(--paint),
+    white,
+    var(--paint),
+    #000
+  );
+  background-size: 180% 100%;
+  background-position: calc(50% + var(--x) * 40%) 0;
+  mix-blend-mode: screen;
+}
+.finish:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--grain);
+  background: repeating-linear-gradient(#fff5 0 1px, transparent 1px 3px);
+}
+.finish:is([data-finish="1"], [data-finish="7"]) {
+  background-image: linear-gradient(
+    120deg,
+    purple,
+    var(--paint),
+    cyan,
+    pink,
+    indigo
+  );
+}
+.finish:is([data-finish="3"], [data-finish="9"]):after {
+  background: repeating-radial-gradient(circle, #fff6 1px, transparent 3px);
+}
+.finish:is([data-finish="4"], [data-finish="8"]):after {
+  background: repeating-linear-gradient(
+    90deg,
+    #fff5 0 1px,
+    transparent 1px 3px
+  );
+}
+.signed {
+  position: absolute;
+  top: 24cqw;
+  font:
+    italic 2.1cqw Georgia,
+    serif;
+}
+.ticket .concert-face img.portrait-photo {
+  position: absolute;
+  top: 15cqw;
+  right: 5.5cqw;
+  width: 7cqw;
+  height: 7cqw;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  object-fit: cover;
+}

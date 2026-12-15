@@ -2,6 +2,9 @@ import catalog from "./TicketThemes.json";
 
 export type ActiveTicket = {
   status: "active";
+  look?: import("../Atmosphere").Look;
+  category?: string;
+  categoryTint?: number;
   event: string;
   start: string;
   end?: string;
@@ -60,16 +63,57 @@ export function design(t: ActiveTicket) {
   const startTime = when
     .toLocaleTimeString("fr-FR", { ...options, timeStyle: "short" })
     .replace(":", " h ");
+  const finish = [
+    "Original",
+    "Aurora",
+    "Titanium",
+    "Pearl",
+    "Carbon",
+    "Gold Edition",
+    "Frosted Glass",
+    "Prism",
+    "Vintage",
+    "Obsidian",
+    "Chrome",
+  ].indexOf(t.look?.material ?? "Original");
+  const color = t.category
+    ? [
+        "acdcff",
+        "88eed8",
+        "c3e6ab",
+        "ffd39d",
+        "ff9bc4",
+        "ffdab8",
+        "ffaf98",
+        "f1e7da",
+      ][t.categoryTint ?? 0]
+    : t.look?.accent;
   return {
+    finish,
+    paint:
+      [
+        "ffffff",
+        "63ffd6",
+        "bac7d6",
+        "ffe2fd",
+        "586379",
+        "ffd284",
+        "d5faff",
+        "fa91ff",
+        "eebd8a",
+        "8973cc",
+        "cadbff",
+      ][finish] ?? "ffffff",
     ...theme,
     stage,
     passDate: startDate + " · " + startTime,
     year: when.toLocaleDateString("fr-FR", { ...options, year: "2-digit" }),
     gate: gate?.slice(6).trim(),
-    access: parts.filter((p) => p !== gate).join(" · ") || "Standard",
+    access:
+      t.category || parts.filter((p) => p !== gate).join(" · ") || "Standard",
     stub: stage ? "#140d3a" : paper ? "#181627" : "#" + theme.base,
     highlight: stage ? "#321c70" : paper ? "#3a3545" : "#" + theme.base,
-    text: "#" + (paper ? theme.base : accent),
+    text: "#" + (color || (paper ? theme.base : accent)),
     image,
     base: "#" + theme.base,
     accent: "#" + accent,

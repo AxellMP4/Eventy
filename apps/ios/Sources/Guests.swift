@@ -176,6 +176,7 @@ struct GuestView: View {
     let id: UUID
     @State private var edit: Guest?
     @State private var confirm: String?
+    @Namespace private var ticketOrigin
     @State private var zoom: String?
     @AppStorage("portal") private var portal = Supabase.portalURL
     @State private var sms = false
@@ -285,7 +286,7 @@ struct GuestView: View {
             .sheet(item:$edit) { GuestEditor(guest:$0,new:false) }
             .sheet(isPresented:Binding(get:{zoom != nil},set:{if !$0 { zoom = nil }})) {
                 if !desk.stale, let zoom, desk.source.token(for:g) == zoom, g.usedAt == nil, g.status == .accepted, e.canScan {
-                    TicketDisplay(name:g.name, event:e.name, token:zoom, seats:g.seats, endsAt:e.endsAt, details:e)
+                    TicketDisplay(name:g.name, event:e.name, token:zoom, seats:g.seats, endsAt:e.endsAt, details:e.pass(for:g)).expand(ticketOrigin)
                 } else {
                     ContentUnavailableView("Billet indisponible", systemImage:"ticket")
                 }
@@ -300,9 +301,9 @@ struct GuestView: View {
                 Button("Actualiser") { Task { await desk.refresh() } }
             } else if let code = desk.source.token(for:guest) {
                 Button { zoom = code } label: {
-                    AdmissionPass(event:event,name:guest.name,seats:guest.seats,token:code,still:true)
+                    AdmissionPass(event:event.pass(for:guest),name:guest.name,seats:guest.seats,token:code,still:true)
                         .allowsHitTesting(false)
-                }.buttonStyle(.plain).contentShape(Rectangle())
+                }.buttonStyle(.plain).contentShape(Rectangle()).origin(ticketOrigin)
                  .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                  .accessibilityLabel("Afficher le billet de "+guest.name+" et agrandir le QR")
             } else {

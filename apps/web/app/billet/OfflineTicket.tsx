@@ -62,6 +62,10 @@ async function drawTicket(ticket: ActiveTicket, includeName: boolean) {
   floor.addColorStop(1, d.stub + "ec");
   ctx.fillStyle = floor;
   ctx.fillRect(0, 0, split, 288);
+  if (d.finish > 0) {
+    ctx.fillStyle = "#" + d.paint + "38";
+    ctx.fillRect(0, 0, split, 288);
+  }
   if (ticket.foil !== false) {
     const glow = ctx.createLinearGradient(45, 0, 250, 86);
     glow.addColorStop(0, "transparent");
@@ -131,6 +135,7 @@ async function drawTicket(ticket: ActiveTicket, includeName: boolean) {
   line(ticket.event.toUpperCase(), 24, 101, 61, 340, -3, "#fff", 850);
   line(d.passDate, 26, 134, 18, 430, -0.35);
   line(ticket.venue, 26, 160, 14, 430, 0, "#fff", 500);
+  if (ticket.look?.signature) line(ticket.look.signature, 26, 197, 14, 350);
   line(includeName ? "INVITÉ" : "BILLET", 26, 229, 11, 190, 1.3, d.text);
   line(
     includeName ? ticket.name : "Personnel",

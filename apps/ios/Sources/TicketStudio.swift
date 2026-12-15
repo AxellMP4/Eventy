@@ -132,6 +132,9 @@ struct TicketStudio: View {
                             Text("\(event.ticketRadius)").monospacedDigit()
                         }
                         Divider()
+                        Picker("Matière",selection:$event.appearance.material) {
+                            ForEach(Identity.finishes,id:\.self) { Text($0) }
+                        }
                         Toggle("Reflets holographiques",isOn:$event.ticketFoil)
                         Text("Relief à l’inclinaison").font(.headline)
                         Picker("Relief à l’inclinaison",selection:$event.ticketTilt) {

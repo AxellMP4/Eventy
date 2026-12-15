@@ -101,7 +101,7 @@ struct EventHero: View {
                 Circle().fill(event.canScan ? Color.mint : Color.secondary).frame(width:7,height:7)
                 Text(event.state.uppercased()).font(.caption2.weight(.bold)).tracking(1.3)
             }.padding(.horizontal,10).padding(.vertical,6).background(.black.opacity(0.36),in:Capsule())
-            Text(event.name.isEmpty ? "Mon événement" : event.name).font(.system(compact ? .title2 : .largeTitle,design:.rounded,weight:.bold))
+            Text(event.name.isEmpty ? "Mon événement" : event.name).font(.system(compact ? .title2 : .largeTitle,design:event.appearance.design,weight:.bold))
                 .lineLimit(2).minimumScaleFactor(0.78).padding(.trailing,65)
             VStack(alignment:.leading,spacing:5) {
                 Label(event.startsAt.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).hour().minute().locale(Locale(identifier:"fr_FR"))),systemImage:"calendar")
@@ -110,6 +110,7 @@ struct EventHero: View {
         }.padding(.horizontal,18).padding(.vertical,15).frame(maxWidth:.infinity,minHeight:compact ? 144 : 154,alignment:.leading)
         .background {
             Landscape(event:event,live:!compact || preview)
+                .overlay(BrandMark(identity:event.appearance))
                 .id(event.art)
                 .transition(.opacity)
         }

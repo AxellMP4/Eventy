@@ -74,6 +74,7 @@ struct Home: View {
     @Environment(Desk.self) private var desk
     @Environment(\.dynamicTypeSize) private var type
     @State private var new = false
+    @AppStorage("homeOrder") private var homeOrder = "Places,Site,Évolution"
     @State private var overviewOpen = false
     @State private var edit: Event?
     var body: some View {
@@ -81,13 +82,7 @@ struct Home: View {
             VStack(alignment:.leading,spacing:10) {
                 if let e = desk.event {
                     if desk.demo { Label("Données fictives",systemImage:"theatermasks").font(.caption).foregroundStyle(.secondary) }
-                    EventHero(event:e).overlay(alignment:.topTrailing) {
-                        Button { edit = e } label: {
-                            Image(systemName:"slider.horizontal.3").font(.body.bold())
-                                .frame(width:38,height:38).background(.black.opacity(0.52),in:Circle())
-                                .foregroundStyle(.white).frame(width:44,height:44)
-                        }.accessibilityLabel("Modifier l’événement").padding(9)
-                    }
+                    LivingHome(event:e) { edit=e }
                     .contextMenu {
                         Button("Modifier l’événement",systemImage:"pencil") { edit = e }
                         Button("Demandes en attente",systemImage:"person.2") {
@@ -102,14 +97,18 @@ struct Home: View {
                     if e.canScan {
                         Button { desk.evening = true; desk.tab = 3 } label: {
                             Label("Mode soirée",systemImage:"moon.stars.fill").font(.headline)
-                                .frame(maxWidth:.infinity,minHeight:48).background(.thinMaterial,in:Capsule())
+                                .frame(maxWidth:.infinity,minHeight:48).liquid(e.passInk.opacity(0.10))
                         }.buttonStyle(.plain)
                         if !desk.demo { LiveDoorButton(event:e).id(e.id) }
                     }
                     CleanupReminders()
-                    InvitationSite(event: e) { edit = e }.id(e.id)
-                    overview(e)
-                    Trend(people:desk.people).id(e.id)
+                    ForEach(homeOrder.components(separatedBy:","),id:\.self) { key in
+                        switch key {
+                        case "Site": InvitationSite(event:e) { edit=e }.id(e.id)
+                        case "Évolution": Trend(people:desk.people).id(e.id)
+                        default: overview(e)
+                        }
+                    }
                     HStack {
                         Text("\(desk.people.count) demandes")
                         Spacer()

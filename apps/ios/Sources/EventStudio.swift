@@ -42,6 +42,7 @@ struct EventStudio: View {
                         }.frame(maxWidth:.infinity,alignment:.leading).padding().panel(CGFloat(event.ticketRadius))
                     }
                 }.animation(reduced ? nil : .smooth(duration:0.25),value:surface)
+                IdentityStudio(event:$event)
                 Text("Ambiances coordonnées").font(.headline)
                 ScrollView(.horizontal,showsIndicators:false) {
                     HStack {

@@ -1,3 +1,4 @@
+import { Atmosphere, Dock, type Look } from "./Atmosphere";
 import Practical from "./Practical";
 import Form from "./Form";
 import type { CSSProperties } from "react";
@@ -6,6 +7,7 @@ import { Countdown, Program } from "./GuestExperience";
 import "./guest.css";
 
 export type EventDetails = {
+  look?: Look;
   name: string;
   venue: string;
   starts_at: Date;
@@ -66,31 +68,41 @@ export default function Invitation({
   const theme = catalog.styles[event.ticket_style ?? 0] ?? catalog.styles[0];
   const ink = catalog.inks[(event.ticket_tint ?? 0) - 1];
   const light = theme.layout === "paper" || theme.layout === "rail";
-  const accent = "#" + (ink?.light ?? (light ? theme.base : theme.accent));
+  const look = event.look;
+  const accent =
+    look?.accent && /^[0-9a-f]{6}$/i.test(look.accent)
+      ? "#" + look.accent
+      : "#" + (ink?.light ?? (light ? theme.base : theme.accent));
   return (
     <article
       className="invitation"
       data-design={theme.layout}
+      data-world={look?.theme}
+      data-font={look?.typeface}
       style={
         {
           "--brand": accent,
+          "--pill":
+            look?.button === "Carré"
+              ? "5px"
+              : look?.button === "Doux"
+                ? "16px"
+                : "50px",
           "--curve": (event.ticket_radius ?? 25) + "px",
         } as CSSProperties
       }
     >
-      <div className="cover" data-motion={event.motion ?? 0} aria-hidden="true">
+      <div className="cover" data-motion={event.motion ?? 0}>
         {event.invitation_fx !== false && (
           <div className="envelope">
             <div>🦅</div>
           </div>
         )}
-        <img
-          src={image}
-          alt=""
-          style={{
-            filter: "hue-rotate(" + (event.hue ?? 0) + "deg)",
-            objectPosition: event.cover ? "center" : "76% 50%",
-          }}
+        <Atmosphere
+          image={image}
+          look={look}
+          photo={!!event.cover}
+          hue={event.hue ?? 0}
         />
       </div>
       <div className="content">
@@ -132,7 +144,24 @@ export default function Invitation({
             </div>
           )}
         </dl>
-        <Program text={event.program} pin={event.map_pin} />
+        {look?.location && (
+          <img
+            className="location"
+            alt="Aperçu du lieu"
+            src={"data:image/jpeg;base64," + look.location}
+          />
+        )}
+        <Program
+          text={event.program}
+          pin={event.map_pin}
+          start={event.starts_at.toISOString()}
+        />
+        <Dock
+          music={look?.music}
+          program={event.program}
+          open={event.is_open}
+          pin={event.venue}
+        />
         {slug && (
           <Practical
             pin={event.map_pin}
@@ -149,14 +178,16 @@ export default function Invitation({
                 Réponse avant le {display(event.closes_at)}
               </p>
             )}
-            <Form
-              slug={slug}
-              name={event.name}
-              question={event.question}
-              askEmail={event.ask_email}
-              maxExtra={event.max_extra}
-              rsvp={event.rsvp}
-            />
+            <div id="reponse">
+              <Form
+                slug={slug}
+                name={event.name}
+                question={event.question}
+                askEmail={event.ask_email}
+                maxExtra={event.max_extra}
+                rsvp={event.rsvp}
+              />
+            </div>
           </>
         ) : (
           <p>Les demandes sont fermées.</p>

@@ -1,4 +1,5 @@
 "use client";
+import { Dock } from "../Atmosphere";
 import { Countdown, Program } from "../GuestExperience";
 import "../guest.css";
 import OfflineTicket from "./OfflineTicket";
@@ -178,6 +179,7 @@ export default function TicketPage() {
   }, [attempt]);
   return (
     <section
+      id="pass"
       className={
         large
           ? "ticket expanded"
@@ -194,6 +196,10 @@ export default function TicketPage() {
         <p>Vérification en cours…</p>
       ) : ticket.status === "active" ? (
         <>
+          <p>Bienvenue, {ticket.name}</p>
+          {!large && (
+            <Dock personal program={ticket.program} pin={ticket.venue} />
+          )}
           <Countdown start={ticket.start} end={ticket.end} personal />
           <TicketArt
             ticket={ticket}
@@ -241,7 +247,11 @@ export default function TicketPage() {
               setAttempt((a) => a + 1);
             }}
           />
-          <Program text={ticket.program} pin={ticket.map_pin} />
+          <Program
+            start={ticket.start}
+            text={ticket.program}
+            pin={ticket.map_pin}
+          />
           <Practical
             pin={ticket.map_pin}
             title={ticket.event}

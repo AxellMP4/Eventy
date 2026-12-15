@@ -213,6 +213,7 @@ struct Workspace: View {
                     .tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
             }
 
+            .floatingTabs()
             .sensoryFeedback(.selection,trigger:desk.tab) { _,_ in haptics }
             .onChange(of:desk.completedChanges) { Feedback.shared.play(.change) }
             .onChange(of:haptics) { if !haptics { Feedback.shared.cancel() } }

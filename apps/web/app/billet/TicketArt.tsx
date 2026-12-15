@@ -25,6 +25,13 @@ export default function TicketArt({
   const [message, setMessage] = useState("");
   const [reduced, setReduced] = useState(true);
   const d = design(ticket);
+  const [portrait, setPortrait] = useState("");
+  useEffect(
+    () => () => {
+      if (portrait) URL.revokeObjectURL(portrait);
+    },
+    [portrait],
+  );
   const [back, setBack] = useState(false);
   const level = ticket.tilt ?? 2;
   const available = !reduced && level > 0;
@@ -176,6 +183,26 @@ export default function TicketArt({
                 filter: "hue-rotate(" + (ticket.hue ?? 0) + "deg)",
               }}
             />
+            {d.finish > 0 && (
+              <div
+                className="finish"
+                data-finish={d.finish}
+                style={
+                  {
+                    "--paint": "#" + d.paint,
+                    "--grain": ticket.look?.texture ?? 0.35,
+                    opacity: 0.14 + (ticket.look?.light ?? 0.5) * 0.34,
+                  } as CSSProperties
+                }
+              />
+            )}
+            {portrait && (
+              <img
+                className="portrait-photo"
+                alt="Portrait local"
+                src={portrait}
+              />
+            )}
             {ticket.foil !== false && (
               <>
                 <div className="rays" />
@@ -200,6 +227,9 @@ export default function TicketArt({
               </h1>
               <div className="when">{d.passDate}</div>
               <div className="where">{ticket.venue}</div>
+              {ticket.look?.signature && (
+                <div className="signed">{ticket.look.signature}</div>
+              )}
               <div className="concert-meta">
                 <div>
                   <span>INVITÉ</span>
@@ -267,6 +297,22 @@ export default function TicketArt({
           <div>{ticket.venue}</div>
           {ticket.label && <div>{ticket.label}</div>}
           {ticket.practical && <p>{ticket.practical}</p>}
+          <label>
+            Portrait temporaire sur ce téléphone
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const f = e.currentTarget.files?.[0];
+                if (f && f.size < 12000000) setPortrait(URL.createObjectURL(f));
+              }}
+            />
+          </label>
+          {portrait && (
+            <button type="button" onClick={() => setPortrait("")}>
+              Retirer le portrait
+            </button>
+          )}
         </div>
       )}
     </>

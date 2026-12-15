@@ -60,12 +60,39 @@ export function Countdown({
   );
 }
 
-export function Program({ text, pin }: { text?: string; pin?: string }) {
+export function Program({
+  text,
+  pin,
+  start,
+}: {
+  text?: string;
+  pin?: string;
+  start?: string;
+}) {
   const [open, setOpen] = useState(false);
   const steps = (text ?? "")
     .split(/\r?\n/)
     .map((x) => x.trim())
     .filter(Boolean);
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = setInterval(tick, 30000);
+    return () => clearInterval(id);
+  }, []);
+  const paris = (ms: number) =>
+    new Date(ms).toLocaleTimeString("fr-FR", {
+      timeZone: "Europe/Paris",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  let active = -1;
+  if (now && start && localDay(now) === localDay(Date.parse(start)))
+    steps.forEach((s, i) => {
+      const m = /^(\d{1,2})\s*[:h]\s*(\d{2})/.exec(s);
+      if (m && m[1].padStart(2, "0") + ":" + m[2] <= paris(now)) active = i;
+    });
   const point = pin?.split(",").map(Number);
   const [lat, lon] = point ?? [];
   const valid =
@@ -73,7 +100,7 @@ export function Program({ text, pin }: { text?: string; pin?: string }) {
   const box = [lon - 0.009, lat - 0.006, lon + 0.009, lat + 0.006].join(",");
   if (!steps.length && !valid) return null;
   return (
-    <div className="guest-program">
+    <div id="programme" className="guest-program">
       {steps.length > 0 && (
         <details>
           <summary>
@@ -83,7 +110,8 @@ export function Program({ text, pin }: { text?: string; pin?: string }) {
             {steps.map((s, i) => {
               const [time, ...title] = s.split("·");
               return (
-                <li key={i}>
+                <li key={i} aria-current={active === i ? "step" : undefined}>
+                  {active === i && <small>En cours</small>}
                   {title.length > 0 && <b>{time.trim()}</b>}
                   <span>{title.length ? title.join("·").trim() : s}</span>
                 </li>

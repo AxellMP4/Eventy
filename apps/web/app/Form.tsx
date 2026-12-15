@@ -99,6 +99,7 @@ export default function Form({
       <>
         <button
           ref={opener}
+          className="respond"
           onClick={() => {
             setProfile({
               first: demo ? "Camille" : "",

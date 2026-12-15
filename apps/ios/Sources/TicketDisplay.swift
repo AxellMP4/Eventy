@@ -8,6 +8,7 @@ struct TicketDisplay: View {
     var endsAt: Date?
     var details: Event?
     var report: ((Bool) -> Void)? = nil
+    @Environment(\.verticalSizeClass) private var vertical
     @State private var zoomed = false
     @State private var boostID = UUID()
     @Environment(\.scenePhase) private var phase
@@ -19,7 +20,7 @@ struct TicketDisplay: View {
     var body: some View {
         ScrollView {
         VStack(spacing: 12) {
-            if !zoomed && details != nil {
+            if vertical != .compact && !zoomed && details != nil {
                 Text("Billet personnel").font(.headline).padding(.bottom,8)
             }
             if !zoomed, let details {
@@ -58,9 +59,10 @@ struct TicketDisplay: View {
             }
             Button("Fermer") { dismiss() }
         }
-        .padding(.horizontal,14).padding(.vertical,24).frame(maxWidth:760).multilineTextAlignment(.center)
+        .padding(.horizontal,14).padding(.vertical,vertical == .compact ? 6 : 24).frame(maxWidth:vertical == .compact ? 680 : 760).frame(maxWidth:.infinity).multilineTextAlignment(.center)
         }
         .presentationDetents([.fraction(0.74),.large])
+        .presentationContentInteraction(.scrolls)
         .presentationDragIndicator(.visible)
         .presentationBackground { Color.ink.overlay { if let details { AmbientCover(event:details) } } }
         .task(id:previousBrightness != nil) {

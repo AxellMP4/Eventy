@@ -73,7 +73,8 @@ struct AmbientCover: View {
             if !opaque {
                 Landscape(event:event,live:false)
                     .scaleEffect(1.3).blur(radius:52,opaque:true)
-                    .opacity(0.39)
+                    .opacity(0.48)
+                DayLight(event:event)
                 LinearGradient(colors:[.black.opacity(0.8),.black.opacity(0.36),.black.opacity(0.67),.black],
                                startPoint:.top,endPoint:.bottom)
             }

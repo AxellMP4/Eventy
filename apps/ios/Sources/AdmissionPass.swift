@@ -10,7 +10,7 @@ extension Event {
         if usesStage { return "140d3a" }
         return ticketTheme.paper ? "181627" : ticketTheme.base
     }
-    var passInk: Color { ticketTheme.paper ? Color(ticketRGB:ticketTheme.base) : ticketAccent }
+    var passInk: Color { if let hex=look?.accent,!hex.isEmpty {return Color(ticketRGB:hex)};return ticketTheme.paper ? Color(ticketRGB:ticketTheme.base) : ticketAccent }
     var passDate: String {
         let zone = TimeZone(identifier:"Europe/Paris") ?? .current
         let date = startsAt.formatted(Date.FormatStyle(date:.long,time:.omitted,locale:Locale(identifier:"fr_FR"),timeZone:zone))
@@ -112,6 +112,9 @@ struct AdmissionPass: View {
             Text(event.venue.isEmpty ? "Lieu à préciser" : event.venue)
                 .font(.system(size:15*u,weight:.medium)).lineLimit(1).minimumScaleFactor(0.72).padding(.top,7*u)
             Spacer(minLength:0)
+            if !event.appearance.signature.isEmpty {
+                Text(event.appearance.signature).font(.system(size:14*u,design:.serif).italic()).lineLimit(1).padding(.bottom,5*u)
+            }
             HStack(alignment:.bottom,spacing:12*u) {
                 field("INVITÉ",name,u).frame(maxWidth:(fields.door == nil ? 260 : 200)*u,alignment:.leading)
                 Spacer(minLength:0)

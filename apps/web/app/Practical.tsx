@@ -58,6 +58,11 @@ export default function Practical({
       "SUMMARY:" + escapeCalendar(title),
       "LOCATION:" + escapeCalendar(venue),
       "DESCRIPTION:Ce rappel ne tient pas lieu de billet.",
+      "BEGIN:VALARM",
+      "TRIGGER:-PT1H",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:Événement dans une heure",
+      "END:VALARM",
       "END:VEVENT",
       "END:VCALENDAR",
       "",
@@ -76,7 +81,7 @@ export default function Practical({
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   return (
-    <div className="practical">
+    <div className="practical" id="trajet">
       <button type="button" onClick={calendar}>
         Ajouter au calendrier
       </button>

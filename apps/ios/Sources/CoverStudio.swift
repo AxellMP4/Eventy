@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 
 // Le catalogue local ne transite jamais dans l'instantané Supabase.
-@MainActor private enum Artwork {
+@MainActor enum Artwork {
     static let original = UIImage(named:"Landscapes.jpg")?.cgImage
     static let edition = UIImage(named:"Landscapes1.jpg")?.cgImage
     static let cache = NSCache<NSString,UIImage>()

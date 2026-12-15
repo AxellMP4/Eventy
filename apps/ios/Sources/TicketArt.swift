@@ -113,6 +113,7 @@ struct TicketArt: View {
             }
             LinearGradient(colors:[.black.opacity(event.usesStage ? 0.41 : 0.16),.clear],startPoint:.leading,endPoint:.trailing)
             LinearGradient(colors:[.clear,Color(ticketRGB:event.stubBase).opacity(0.90)],startPoint:UnitPoint(x:0.5,y:0.57),endPoint:.bottom)
+            Skin(look:event.appearance,shift:d)
             if event.ticketFoil { PrismaticInk(d:d) }
             if mini {
                 VStack(alignment:.leading,spacing:4) {
@@ -134,6 +135,7 @@ struct TicketArt: View {
                 }.allowsHitTesting(false)
             }
         }
+        .animation(reduced ? nil : .easeInOut(duration:0.28),value:event.ticketArt)
         .contentShape(Rectangle())
         .animation(reduced ? nil : .smooth(duration:0.18),value:drag)
         .simultaneousGesture(DragGesture(minimumDistance:6).updating($drag) { value,state,_ in
