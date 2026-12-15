@@ -72,7 +72,7 @@ private enum Vault {
             if path.contains("auth/") { throw Failure("Connexion refusée. Vérifiez votre adresse et votre mot de passe.") }
             let error = (try? JSONSerialization.jsonObject(with:data)) as? [String:Any]
             if error?["code"] as? String == "23505" { throw Failure("Ce numéro est déjà inscrit à cet événement.") }
-            let messages = ["full":"Capacité atteinte.", "invalid_transition":"Le statut a changé. Actualisez la fiche.",
+            let messages = ["not_due":"Les 30 jours ne sont pas écoulés.", "list_changed":"La liste a changé. Actualisez avant de confirmer.", "full":"Capacité atteinte.", "invalid_transition":"Le statut a changé. Actualisez la fiche.",
                             "forbidden":"Accès réservé à l’organisateur désigné.", "event_closed":"Événement fermé au contrôle."]
             throw Failure(messages[error?["message"] as? String ?? ""] ?? "Opération refusée. Actualisez les données.")
         }
@@ -154,9 +154,20 @@ private enum Vault {
         args["p_shimmer"] = guest.shimmer
         _ = try await rpc("save_profile",args)
     }
+    func clearExpired(_ event:UUID, count:Int) async throws {
+        _ = try await rpc("clear_expired_guests",["p_event":event.uuidString,"p_count":count])
+        eraseTickets(event:event,guest:nil)
+    }
+    private func eraseTickets(event:UUID,guest:UUID?) {
+        for g in cache?.snapshot?.guests ?? [] where g.eventId == event && (guest == nil || g.id == guest) {
+            if let id = g.ticketId { Vault.erase(id.uuidString) }
+            for ticket in g.previousTickets ?? [] { Vault.erase(ticket.id.uuidString) }
+        }
+    }
     func remove(event: UUID, guest: UUID?) async throws {
         if let guest { _ = try await rpc("remove_guest",["p_event":event.uuidString,"p_guest":guest.uuidString]) }
         else { _ = try await rpc("remove_event",["p_event":event.uuidString]) }
+        eraseTickets(event:event,guest:guest)
     }
     func decide(_ guest: Guest, decision: String) async throws {
         let data = try await rpc("decide",["p_guest":guest.id.uuidString,"p_decision":decision])

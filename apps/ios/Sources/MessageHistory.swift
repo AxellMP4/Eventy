@@ -10,6 +10,7 @@ struct MessageReceipt: Codable, Identifiable {
     }
     var id = UUID()
     let guest: UUID
+    var ticket: UUID? = nil
     let date: Date
     let status: Status
 }
@@ -20,15 +21,15 @@ final class MessageHistory {
     private(set) var receipts: [MessageReceipt] = []
     private(set) var saveFailed = false
 
-    init(localOnly: Bool) {
-        file = localOnly ? nil : URL.applicationSupportDirectory.appending(path: "message-history.json")
+    init(localOnly: Bool, rehearsal: Bool = false) {
+        file = localOnly ? nil : URL.applicationSupportDirectory.appending(path: rehearsal ? "rehearsal-messages.json" : "message-history.json")
         if let file, let data = try? Data(contentsOf: file) {
             receipts = (try? JSONDecoder().decode([MessageReceipt].self, from: data)) ?? []
         }
     }
 
-    func record(_ status: MessageReceipt.Status, guest: UUID) {
-        receipts.insert(MessageReceipt(guest:guest, date:.now, status:status), at:0)
+    func record(_ status: MessageReceipt.Status, guest: UUID, ticket:UUID? = nil) {
+        receipts.insert(MessageReceipt(guest:guest, ticket:ticket, date:.now, status:status), at:0)
         if receipts.count > 500 { receipts.removeLast(receipts.count - 500) }
         save()
     }

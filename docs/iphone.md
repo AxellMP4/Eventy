@@ -28,17 +28,27 @@ Dans **Réglages → Interactions**, désactivez toutes les vibrations ajoutées
   <img src="iphone/profil.jpg" width="39%" alt="Profil de démonstration et badge VIP menthe">
 </p>
 
-Dans **Événements → Créer** ou **Modifier**, ouvrez **Choisir la couverture**. Parcourez les six collections ou touchez **Mes photos**. La photo est redimensionnée sur l’iPhone. Choisissez une teinte et un effet, revenez à la fiche et enregistrez. Une fois publié, le visuel est visible par toute personne qui possède le lien. **Rétablir le paysage d’origine** retire la photo ou l’illustration et remet les réglages à zéro.
+Dans **Événements → Créer** ou **Modifier**, ouvrez **Choisir la couverture**. Parcourez les douze collections ou touchez **Mes photos**. Le cœur retient une illustration dans **Favoris** sur cet iPhone. La photo est redimensionnée sur l’iPhone. Choisissez une teinte et un effet, revenez à la fiche et enregistrez. Une fois publié, le visuel est visible par toute personne qui possède le lien. **Rétablir le paysage d’origine** retire la photo ou l’illustration et remet les réglages à zéro.
 
 ![Reliefs, rivages, villes, cosmos, terres et poésie](iphone/galerie.jpg)
+
+![Fêtes, grand large, escales, jardins, lumières et songes](iphone/galerie1.jpg)
 
 ## Ajouter un invité
 
 Dans **Invités → Ajouter**, le prénom, le nom et un numéro valide complètent la carte. Pour le badge, touchez une suggestion ou saisissez jusqu’à 24 caractères. Les huit pastilles changent sa couleur. **Reflet animé** est facultatif. La recherche retrouve aussi le libellé du badge. **Enregistrer** crée une demande en attente. L’acceptation et la création du billet restent séparées.
 
+## Retrouver les billets et les partager
+
+Dans **Invités**, combinez le statut et les filtres **À envoyer**, **Envoi signalé**, **Entrés** ou **Absents**. Les deux premiers s’appuient sur les traces conservées sur cet iPhone. Un partage hors de Messages ou depuis un autre appareil peut ne pas y figurer. **Exporter en CSV** propose les fiches visibles avec ou sans leurs coordonnées. Les noms et les badges privés figurent toujours dans ce fichier. Il reste sous votre responsabilité après export.
+
+Dans **Réglages → SMS des billets**, personnalisez le texte placé avant le lien. Depuis une fiche acceptée, **Envoyer le billet par SMS** ouvre Messages. L’envoi demande toujours votre intervention. Un envoi signalé ne prouve pas la livraison.
+
+Sur le site et le billet, **Ajouter au calendrier** crée un rappel sans QR ni coordonnées de l’invité. **Itinéraire** transmet le lieu à Google Maps au toucher. Touchez le QR du billet pour l’agrandir ou le réduire.
+
 ## Nettoyer les fiches après l’événement
 
-Dans **Modifier → Conservation des fiches**, la date prévue correspond à 30 jours après la fin, en heure de Paris. Une semaine avant cette date, le rappel apparaît sur **Accueil**, même pour un événement archivé. Touchez son nom pour ouvrir la liste concernée. Le rappel reste visible tant que des fiches sont présentes. La suppression reste manuelle. Archiver ne supprime aucune fiche.
+Dans **Modifier → Conservation des fiches**, la date prévue correspond à 30 jours après la fin, en heure de Paris. Une semaine avant cette date, le rappel apparaît sur **Accueil**, même pour un événement archivé. Touchez son nom pour ouvrir la liste concernée. Le rappel reste visible tant que des fiches sont présentes. Dès l’échéance, **Supprimer les fiches échues** dans cette section propose de confirmer le nombre de fiches et de retirer également leurs billets. La suppression reste manuelle et conserve l’événement. Tant que la migration de préservation du journal n’est pas appliquée, les actions de création et de modification de l’événement sont aussi effacées du journal. Archiver ne supprime aucune fiche.
 
 ## Partager le site d’un événement
 

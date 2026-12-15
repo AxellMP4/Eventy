@@ -111,7 +111,7 @@ struct Activity: Identifiable, Codable {
         if action == "absent" { return "Absence signalée" }
         if let status = Status(rawValue: action) { return status.label }
         if action.hasPrefix("scan_") { return Entry.label(String(action.dropFirst(5))) }
-        return ["event_created":"Événement créé", "event_archived":"Événement archivé",
+        return ["guests_cleared":"Fiches supprimées après échéance","event_created":"Événement créé", "event_archived":"Événement archivé",
                 "event_updated":"Événement modifié", "guest_added":"Invité ajouté",
                 "guest_updated":"Fiche modifiée", "guest_deleted":"Fiche supprimée",
                 "renewed":"Billet renouvelé"][action] ?? "Mise à jour"
@@ -152,6 +152,7 @@ struct Failure: LocalizedError {
     func load() async throws -> Snapshot
     func save(_ event: Event, new: Bool) async throws -> UUID
     func save(_ guest: Guest, new: Bool) async throws
+    func clearExpired(_ event:UUID, count:Int) async throws
     func remove(event: UUID, guest: UUID?) async throws
     func decide(_ guest: Guest, decision: String) async throws
     func check(_ token: String, event: UUID) async throws -> Entry

@@ -1,3 +1,4 @@
+import Practical from "./Practical";
 import Form from "./Form";
 
 export type EventDetails = {
@@ -49,7 +50,7 @@ export default function Invitation({
   const scene = event.art ?? -1;
   const image = event.cover
     ? "data:image/jpeg;base64," + event.cover
-    : scene >= 0 && scene < 36
+    : scene >= 0 && scene < 72
       ? "/landscapes/" + scene + ".svg"
       : "/nuit.svg";
   return (
@@ -99,6 +100,14 @@ export default function Invitation({
             </div>
           )}
         </dl>
+        {slug && (
+          <Practical
+            title={event.name}
+            venue={event.venue}
+            start={event.starts_at.toISOString()}
+            end={event.ends_at?.toISOString()}
+          />
+        )}
         {event.is_open ? (
           <>
             {event.closes_at && (

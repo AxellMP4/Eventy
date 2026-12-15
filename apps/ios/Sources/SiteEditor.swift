@@ -9,7 +9,7 @@ struct SiteEditor: View {
                 NavigationLink { CoverStudio(event:$event) } label: {
                     VStack(alignment:.leading,spacing:10) {
                         EventHero(event:event,compact:true,preview:true)
-                        Label("36 illustrations ou ma photo",systemImage:"photo.stack").foregroundStyle(Color.ice)
+                        Label("72 illustrations ou ma photo",systemImage:"photo.stack").foregroundStyle(Color.ice)
                     }
                 }
             }

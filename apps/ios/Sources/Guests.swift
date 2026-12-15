@@ -19,6 +19,8 @@ struct PeopleView: View {
     @State private var add: Guest?
     @State private var review = false
     @State private var all = false
+    @State private var selection = "Tous"
+    private let flags = ["Tous","À envoyer","Envoi signalé","Entrés","Absents"]
     @State private var order = GuestOrder.recent
     private enum GuestOrder: String, CaseIterable {
         case recent = "Récents"
@@ -26,8 +28,20 @@ struct PeopleView: View {
         case status = "Statut"
     }
     private var rows: [Guest] {
+        let sent = Set(desk.messages.receipts.filter { $0.status == .sent }.compactMap(\.ticket))
+        func included(_ guest:Guest) -> Bool {
+            switch selection {
+            case "À envoyer":
+                guard let id = guest.ticketId else { return false }
+                return guest.usedAt == nil && guest.status == .accepted && !sent.contains(id)
+            case "Envoi signalé": return guest.ticketId.map { sent.contains($0) } ?? false
+            case "Entrés": return guest.usedAt != nil
+            case "Absents": return guest.absent
+            default: return true
+            }
+        }
         let list = (all ? desk.data.guests : desk.people).filter { g in
-            (desk.filter == nil || g.status == desk.filter) &&
+            included(g) && (desk.filter == nil || g.status == desk.filter) &&
             (query.isEmpty || g.name.localizedStandardContains(query) || g.badge.localizedStandardContains(query) || g.phone.contains(query.normalizedPhone))
         }
         switch order {
@@ -59,7 +73,21 @@ struct PeopleView: View {
                             }
                         } label: { Label(order.rawValue,systemImage:"arrow.up.arrow.down") }
                     }.font(.subheadline.weight(.medium)).frame(minHeight:44).padding(.horizontal,4)
+                    ScrollView(.horizontal) {
+                        HStack {
+                            ForEach(flags,id:\.self) { item in
+                                Button(item) { selection = item }.buttonStyle(.bordered)
+                                    .tint(item == selection ? Color.ice : .secondary)
+                                    .accessibilityAddTraits(item == selection ? .isSelected : [])
+                            }
+                        }
+                    }.scrollIndicators(.hidden)
                     let matches = rows
+                    HStack {
+                        Text("\(matches.count) fiches").font(.caption).foregroundStyle(.secondary)
+                        Spacer()
+                        ExportGuestsButton(guests:matches).font(.subheadline)
+                    }.frame(minHeight:44)
                     if matches.isEmpty { ContentUnavailableView("Aucune fiche",systemImage:"person.2",description:Text("Modifiez les filtres ou ajoutez un invité.")) }
                     ForEach(matches) { guest in
                         NavigationLink(value:guest.id) {
@@ -97,11 +125,12 @@ struct PeopleView: View {
         .sheet(isPresented:$review) {
             if let id = desk.activeID { GroupReview(eventID:id).id(id) }
         }
-        .onChange(of:desk.tab) { if desk.tab != 2 { all = false; query = "" } }
+        .onChange(of:desk.tab) { if desk.tab != 2 { all = false; query = ""; selection = "Tous" } }
     }
 }
 
 private struct GuestRow: View {
+    @Environment(Desk.self) private var desk
     let guest: Guest
     let eventName: String?
     var body: some View {
@@ -120,6 +149,11 @@ private struct GuestRow: View {
                 Image(systemName:"chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
             }
             GuestBadge(guest:guest,live:false)
+            if let ticket = guest.ticketId, guest.status == .accepted {
+                let latest = desk.messages.receipts.first { $0.ticket == ticket }
+                Label(latest?.status.rawValue ?? "Aucun SMS sur cet iPhone",systemImage:"message")
+                    .font(.caption).foregroundStyle(latest?.status == .sent ? Color.mint : Color.secondary)
+            }
             HStack {
                 Label(guest.usedAt != nil ? "Entré" : guest.statusLabel,
                       systemImage:guest.ticketId == nil ? "person" : "ticket")
@@ -202,7 +236,7 @@ struct GuestView: View {
                 }
                 Section("Historique récent") {
                     ForEach(desk.data.activity.filter { item in
-                        item.targetId == g.id || (g.ticketId != nil && item.targetId == g.ticketId) || g.previousTickets?.contains(where: { $0.id == item.targetId }) == true
+                        item.targetId == g.id || (g.ticketId != nil && item.targetId == g.ticketId) || (g.previousTickets?.contains { $0.id == item.targetId } == true) || g.previousTickets?.contains(where: { $0.id == item.targetId }) == true
                     }) { item in ActivityRow(item:item) }
                 }
                 Section {
@@ -246,12 +280,12 @@ struct GuestView: View {
                    let url = URL(string:base.appending(path:"billet").absoluteString+"#"+code) {
                     ShareLink(item:url) { Label("Partager le billet",systemImage:"square.and.arrow.up") }
                     CopyLinkButton(url:url, label:"Copier le lien du billet", personal:true)
-                    Button("Préparer un SMS") {
-                        desk.messages.record(.prepared, guest:guest.id)
+                    Button("Envoyer le billet par SMS") {
+                        desk.messages.record(.prepared, guest:guest.id,ticket:guest.ticketId)
                         sms = true
                     }.disabled(!MFMessageComposeViewController.canSendText())
                         .sheet(isPresented:$sms) { Composer(phone:guest.phone,url:url) { status in
-                            desk.messages.record(status, guest:guest.id)
+                            desk.messages.record(status, guest:guest.id,ticket:guest.ticketId)
                             sms = false
                         }.ignoresSafeArea() }
                 } else if !desk.demo {
@@ -288,8 +322,9 @@ struct Composer: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(finish:finish) }
     func makeUIViewController(context:Context) -> MFMessageComposeViewController {
         let controller = MFMessageComposeViewController()
-        controller.recipients = [phone]
-        controller.body = "Votre billet personnel Eventy : "+url.absoluteString
+        controller.recipients = phone.isEmpty ? [] : [phone]
+        let intro = UserDefaults.standard.string(forKey:"smsIntro")?.clean ?? ""
+        controller.body = phone.isEmpty ? "Essai Eventy · Aucun billet valide" : (intro.isEmpty ? "Votre billet personnel Eventy" : intro) + "\n" + url.absoluteString
         controller.messageComposeDelegate = context.coordinator
         return controller
     }

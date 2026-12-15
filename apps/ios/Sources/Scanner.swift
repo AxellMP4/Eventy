@@ -3,6 +3,13 @@ import AVFoundation
 import VisionKit
 import Vision
 
+private struct CameraSession: Equatable {
+    let phase: ScenePhase
+    let tab:Int
+    let event: UUID?
+    let canScan:Bool
+}
+
 struct ScannerView: View {
     @Environment(Desk.self) private var desk
     @Environment(\.scenePhase) private var phase
@@ -12,6 +19,7 @@ struct ScannerView: View {
     @State private var checking = false
     @State private var entry: Entry?
     @State private var typed = ""
+    @State private var retryCode: String?
     @AppStorage("scanSounds") private var scanSounds = false
     @State private var latency: Duration?
     var body: some View {
@@ -42,11 +50,16 @@ struct ScannerView: View {
                                 Text("Vérification en \(max(1, ms)) ms")
                                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                             }
-                            if failed { Text("Aucune autorisation confirmée. Vérifiez le réseau et scannez à nouveau.") }
+                            if failed { Text("Aucune autorisation confirmée. Rétablissez le réseau puis relancez le contrôle.") }
                         }.foregroundStyle(ok ? Color.mint : failed ? .orange : .red)
                             .frame(maxWidth:.infinity,minHeight:270).padding()
                             .background(Color.surface,in:RoundedRectangle(cornerRadius:26))
-                        Button { entry = nil; typed = "" } label: { Text("Scan suivant").font(.headline).frame(maxWidth:.infinity).foregroundStyle(Color.ink) }
+                        if failed, let retryCode {
+                            Button("Réessayer ce billet",systemImage:"arrow.clockwise") {
+                                entry = nil; verify(retryCode,event)
+                            }.buttonStyle(.bordered).controlSize(.large)
+                        }
+                        Button { entry = nil; typed = ""; retryCode = nil } label: { Text("Scan suivant").font(.headline).frame(maxWidth:.infinity).foregroundStyle(Color.ink) }
                             .buttonStyle(.borderedProminent).controlSize(.large)
                     } else {
                         if desk.demo {
@@ -86,9 +99,10 @@ struct ScannerView: View {
                 } else { EmptyEvents() }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
         }.eventyPage("Scanner")
-        .task(id:phase) {
+        .task(id:CameraSession(phase:phase,tab:desk.tab,event:desk.activeID,canScan:desk.event?.canScan == true)) {
             guard phase == .active, !desk.demo, desk.tab == 3, desk.event?.canScan == true else { return }
             let granted = await AVCaptureDevice.requestAccess(for:.video)
+            guard !Task.isCancelled else { return }
             camera = granted && DataScannerViewController.isSupported && DataScannerViewController.isAvailable
             unavailable = !camera
         }
@@ -96,7 +110,9 @@ struct ScannerView: View {
             guard let result, phase == .active, desk.tab == 3 else { return }
             Feedback.shared.scan(result, audible:scanSounds)
         }
-        .onDisappear { camera = false; entry = nil; typed = "" }
+        .onChange(of:desk.activeID) { retryCode = nil; entry = nil; typed = ""; latency = nil }
+        .onChange(of:phase) { if phase == .background { retryCode = nil; entry = nil; typed = "" } }
+        .onDisappear { camera = false; entry = nil; typed = ""; retryCode = nil }
     }
     private func verify(_ input: String,_ event: Event) {
         guard desk.tab == 3, phase == .active, !checking, entry == nil, desk.activeID == event.id else { return }
@@ -105,27 +121,27 @@ struct ScannerView: View {
         let code = input.clean.components(separatedBy:"#").last ?? ""
         guard desk.demo || code.range(of:"^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$",options:.regularExpression) != nil
         else { entry = Entry(result:"invalid"); return }
-        checking = true
+        checking = true; retryCode = nil; typed = ""
         Task {
             defer { checking = false }
             do {
                 let result = try await desk.source.check(code,event:event.id)
-                guard desk.activeID == event.id, desk.tab == 3 else { return }
+                guard desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
                 latency = start.duration(to:.now)
                 entry = result
                 await desk.refresh()
             } catch is SessionExpired { desk.expired = true }
             catch {
-                guard desk.activeID == event.id, desk.tab == 3 else { return }
+                guard desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
                 latency = start.duration(to:.now)
-                if error is URLError { desk.stale = true }
+                if error is URLError { desk.stale = true; retryCode = code }
                 entry = Entry(result:error is Failure ? "event_closed" : "network")
             }
         }
     }
 }
 
-private struct Camera: UIViewControllerRepresentable {
+struct Camera: UIViewControllerRepresentable {
     let read: (String) -> Void
     let failed: () -> Void
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -138,13 +154,13 @@ private struct Camera: UIViewControllerRepresentable {
         }
         return scanner
     }
-    func updateUIViewController(_ scanner:DataScannerViewController, context:Context) {}
+    func updateUIViewController(_ scanner:DataScannerViewController, context:Context) { context.coordinator.owner = self }
     static func dismantleUIViewController(_ scanner:DataScannerViewController,coordinator:Coordinator) {
         scanner.stopScanning()
         scanner.delegate = nil
     }
     @MainActor final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        let owner: Camera
+        var owner: Camera
         init(_ owner: Camera) { self.owner = owner }
         func dataScanner(_ scanner:DataScannerViewController,didAdd addedItems:[RecognizedItem],allItems:[RecognizedItem]) {
             for item in addedItems {

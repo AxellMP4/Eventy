@@ -1,4 +1,5 @@
 "use client";
+import Practical from "../Practical";
 import { useEffect, useState } from "react";
 
 type Ticket =
@@ -21,12 +22,14 @@ const labels = {
 };
 
 export default function TicketPage() {
+  const [large, setLarge] = useState(false);
   const [ticket, setTicket] = useState<Ticket>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let controller: AbortController | undefined;
     function clear() {
       controller?.abort();
+      setLarge(false);
       setTicket(undefined);
     }
     async function refresh() {
@@ -54,12 +57,17 @@ export default function TicketPage() {
       }
     }
     void refresh();
+    function reduceQR(event: KeyboardEvent) {
+      if (event.key === "Escape") setLarge(false);
+    }
+    window.addEventListener("keydown", reduceQR);
     window.addEventListener("hashchange", refresh);
     window.addEventListener("pagehide", clear);
     window.addEventListener("pageshow", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       controller?.abort();
+      window.removeEventListener("keydown", reduceQR);
       window.removeEventListener("hashchange", refresh);
       window.removeEventListener("pagehide", clear);
       window.removeEventListener("pageshow", refresh);
@@ -67,7 +75,10 @@ export default function TicketPage() {
     };
   }, [attempt]);
   return (
-    <section className="ticket" aria-live="polite">
+    <section
+      className={large ? "ticket expanded" : "ticket"}
+      aria-live="polite"
+    >
       <header>Eventy · Billet personnel</header>
       {!ticket ? (
         <p>Vérification en cours…</p>
@@ -83,11 +94,24 @@ export default function TicketPage() {
             })}{" "}
             · {ticket.venue}
           </p>
-          <img
-            width="320"
-            height="320"
-            src={ticket.qr}
-            alt="QR code personnel à présenter à l’entrée"
+          <button
+            type="button"
+            className="ticket-zoom"
+            aria-expanded={large}
+            onClick={() => setLarge(!large)}
+          >
+            <img
+              width="320"
+              height="320"
+              src={ticket.qr}
+              alt="QR code personnel à présenter à l’entrée"
+            />
+            <span>{large ? "Réduire le QR" : "Agrandir le QR"}</span>
+          </button>
+          <Practical
+            title={ticket.event}
+            venue={ticket.venue}
+            start={ticket.start}
           />
           <p>
             {ticket.seats > 1

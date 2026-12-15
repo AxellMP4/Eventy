@@ -41,6 +41,13 @@ import Foundation
         data.guests.insert(guest,at:0)
         record(guest.eventId,guest.id,new ? "guest_added" : "guest_updated")
     }
+    func clearExpired(_ event:UUID, count:Int) throws {
+        guard data.events.contains(where: { $0.id == event && $0.cleanupAt <= .now }),
+              data.guests.filter({ $0.eventId == event }).count == count else { throw Failure("Liste modifiée.") }
+        data.guests.removeAll { $0.eventId == event }
+        data.activity.removeAll { $0.eventId == event && $0.targetId != nil }
+        record(event,nil,"guests_cleared")
+    }
     func remove(event: UUID, guest: UUID?) {
         if let guest {
             data.guests.removeAll { $0.id == guest }

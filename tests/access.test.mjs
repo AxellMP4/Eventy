@@ -538,9 +538,9 @@ test("Badge privé, contrôle du propriétaire et transaction sans billet", asyn
   assert.equal(ticket.badge, undefined);
   assert.equal(JSON.stringify(ticket).includes("Équipe"), false);
 });
-test("Les 36 paysages sont publics uniquement sur le bon lien publié", async () => {
+test("Les 72 paysages sont publics uniquement sur le bon lien publié", async () => {
   const e = await event();
-  for (let n = 0; n < 36; n++) {
+  for (let n = 0; n < 72; n++) {
     await as("authenticated", "select save_event($1)", [
       { ...e, art: n, hue: 155, motion: n % 4 },
     ]);
@@ -549,7 +549,7 @@ test("Les 36 paysages sont publics uniquement sur le bon lien publié", async ()
       [{ art: n, hue: 155, motion: n % 4 }],
     );
   }
-  for (const change of [{ art: 36 }, { motion: 4 }, { hue: -181 }])
+  for (const change of [{ art: 72 }, { motion: 4 }, { hue: -181 }])
     await assert.rejects(
       as("authenticated", "select save_event($1)", [{ ...e, ...change }]),
     );

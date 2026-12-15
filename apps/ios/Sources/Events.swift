@@ -44,6 +44,32 @@ private struct CleanupReminders: View {
     }
 }
 
+private struct RetentionAction: View {
+    @Environment(Desk.self) private var desk
+    let event:Event
+    @State private var number = 0
+    @State private var asking = false
+    @State private var outcome: String?
+    var body: some View {
+        let total = desk.data.guests.filter { $0.eventId == event.id }.count
+        if total > 0 {
+            Button("Supprimer les fiches échues (\(total))",role:.destructive) {
+                number = total; asking = true
+            }.disabled(desk.busy || desk.stale)
+            .confirmationDialog("Effacer les \(number) fiches de \(event.name) ?",isPresented:$asking,titleVisibility:.visible) {
+                Button("Effacer les fiches et billets",role:.destructive) {
+                    Task {
+                        let ok = await desk.change { try await desk.source.clearExpired(event.id,count:number) }
+                        outcome = ok ? "Nettoyage effectué." : desk.message
+                        if !ok { desk.message = nil }
+                    }
+                }
+            } message: { Text("Les coordonnées, billets et actions associées seront définitivement supprimés. L’événement reste disponible.") }
+        }
+        if let outcome { Text(outcome).font(.footnote) }
+    }
+}
+
 struct Home: View {
     @Environment(Desk.self) private var desk
     @Environment(\.dynamicTypeSize) private var type
@@ -229,6 +255,7 @@ struct EventsView: View {
     @Environment(Desk.self) private var desk
     @State private var query = ""
     @State private var archived = false
+    @State private var period = "Tous"
     private struct Editing: Identifiable {
         let event: Event
         let new: Bool
@@ -243,7 +270,7 @@ struct EventsView: View {
     }
     private var rows: [Event] {
         let matches = desk.data.events.filter { e in
-            e.archived == archived && (query.isEmpty || (e.name+" "+e.venue).localizedStandardContains(query))
+            e.archived == archived && (archived || period == "Tous" || e.state == period) && (query.isEmpty || (e.name+" "+e.venue).localizedStandardContains(query))
         }
         switch order {
         case .chronological: return matches.sorted { $0.startsAt < $1.startsAt }
@@ -259,6 +286,17 @@ struct EventsView: View {
                     Text("Événements").tag(false)
                     Text("Archives").tag(true)
                 }.pickerStyle(.segmented)
+                if !archived {
+                    ScrollView(.horizontal) {
+                        HStack {
+                            ForEach(["Tous","Brouillon","À venir","En cours","Terminé"],id:\.self) { state in
+                                Button(state) { period = state }.buttonStyle(.bordered)
+                                    .tint(period == state ? Color.ice : .secondary)
+                                    .accessibilityAddTraits(period == state ? .isSelected : [])
+                            }
+                        }
+                    }.scrollIndicators(.hidden)
+                }
                 let matches = rows
                 if matches.isEmpty {
                     if desk.data.events.isEmpty { EmptyEvents() }
@@ -361,6 +399,9 @@ struct EventEditor: View {
                     } else { Text("Clôture au début de l’événement.").font(.caption) }
                 }.disabled(event.archived)
                 Section("Conservation des fiches") {
+                    if !new, let saved = desk.data.events.first(where: { $0.id == event.id }), saved.cleanupAt <= .now {
+                        RetentionAction(event:saved)
+                    }
                     Label("Échéance le " + event.cleanupDate,systemImage:"calendar.badge.clock")
                     Text("Suppression manuelle 30 jours après la fin. Un rappel apparaît sur l’accueil une semaine avant cette date, y compris pour les archives.").font(.footnote).foregroundStyle(.secondary)
                 }

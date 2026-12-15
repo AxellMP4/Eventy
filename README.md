@@ -21,9 +21,11 @@
   <img src="docs/iphone/profil.jpg" width="39%" alt="Profil de démonstration et badge VIP menthe">
 </p>
 
-[Voir les 36 paysages](docs/iphone/galerie.jpg) · [Suivre les 15 derniers points](docs/suivi.html#finition)
+[36 illustrations revisitées](docs/iphone/galerie.jpg) · [36 nouvelles illustrations](docs/iphone/galerie1.jpg) · [Suivre les 13 points du lot](docs/suivi.html#treize)
 
-À la création comme à la modification, choisissez un paysage ou importez une photo, puis ajustez la teinte et le mouvement. Les réglages apparaissent aussi sur la page des invités. La fiche de saisie affiche les initiales et la progression. Le badge reste privé et ne modifie aucun droit d’entrée.
+À la création comme à la modification, choisissez parmi 72 illustrations dans 12 collections, retrouvez vos favoris ou importez une photo, puis ajustez la teinte et le mouvement. Les réglages apparaissent aussi sur la page des invités. La fiche de saisie affiche les initiales et la progression. Le badge reste privé et ne modifie aucun droit d’entrée.
+
+Dans **Invités**, filtrez la liste par envoi, entrée ou absence avant d’exporter les fiches visibles en CSV. Les coordonnées sont facultatives. Dans **Réglages → SMS des billets**, personnalisez le message qui précède le lien. Chaque envoi reste manuel. Le site et le billet permettent d’ajouter la date au calendrier et d’ouvrir un itinéraire. Le QR personnel peut s’agrandir.
 
 ## Obtenir le lien de son événement
 
@@ -40,9 +42,9 @@ Pour filtrer les travaux par phase et par état, ouvrir [le tableau de suivi](do
 
 | État | Périmètre |
 |---|---|
-| Fait | Installation iPhone, brouillon privé, duplication, tri, synthèse globale, halo pastel, introduction, site par événement, formulaire configurable, validation groupée, synchronisation en direct et déploiement HTTPS manuel. |
-| En cours | Retours haptiques, test de terrain, historique local des SMS, protection par source et liaison GitHub avec Netlify. |
-| À faire | Essais de restauration et parcours complet sur deux appareils. |
+| Fait | Installation iPhone, brouillon privé, duplication, tri, synthèse globale, halo pastel, introduction, site par événement, formulaire configurable, validation groupée, synchronisation en direct et déploiement HTTPS manuel. Verrouillage facultatif, vibrations, export, SMS et journal local intégrés. |
+| En cours | Liaison GitHub avec Netlify et protection des mots de passe compromis. |
+| À valider | Restauration hébergée, accessibilité, scanner, luminosité et parcours sur deux appareils. |
 
 ## Essayer l’app iPhone
 

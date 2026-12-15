@@ -131,7 +131,7 @@ Sur Netlify, la fonction de périphérie `invitations` applique une [limite par 
 
 ## Galerie et profils
 
-Appliquer la migration `20261215121959_cover_and_profile.sql` avant les clients. La commande `npm run build` produit les 36 SVG à partir de `apps/web/landscapes.mjs`. Après avoir modifié les dessins, exécuter `node apps/web/landscapes.mjs --ios` depuis la racine pour mettre à jour le JPEG et les noms intégrés à l’app. Conserver les indices déjà publiés. Le client utilise les ressources locales pour les illustrations. Les photos personnelles restent dans les données de l’événement.
+Appliquer les migrations `20261215121959_cover_and_profile.sql`, `20261215135537_studio_extended.sql` et `20261215140240_preserve_event_activity.sql` avant les clients. La commande `npm run build` produit les 72 SVG à partir de `apps/web/landscapes.mjs`. Après avoir modifié les dessins, exécuter `node apps/web/landscapes.mjs --ios` depuis la racine pour mettre à jour les deux planches JPEG et les noms intégrés à l’app. Conserver les indices déjà publiés. Le client utilise les ressources locales pour les illustrations. Les photos personnelles restent dans les données de l’événement.
 
 Le portail consulte `site_art` avec le même identifiant que `invitation_site`. L’API organisateur `save_profile` enregistre les attributs privés dans la même transaction que les coordonnées. L’appel `eventy_changes` ne renvoie que la version si rien n’a changé. Toute nouvelle écriture doit aussi créer une entrée dans le journal d’activité, sauf la suppression d’un événement qui modifie déjà la liste des identifiants.
 

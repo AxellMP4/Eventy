@@ -24,6 +24,7 @@ struct Root: View {
     @State private var introducing = ShortcutInbox.shared.pending == nil
     @State private var desk: Desk?
     @State private var email = ""
+    @State private var fieldTests = false
     @State private var password = ""
     @State private var note: String?
     @State private var busy = false
@@ -82,6 +83,7 @@ struct Root: View {
                         }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(Color.ink)
                         .disabled(email.clean.isEmpty || password.isEmpty || busy)
                         #if DEBUG
+                        Button("Essais sur cet iPhone") { fieldTests = true }
                         Button("Essayer la démonstration") { Task { await tryDemo() } }
                             .frame(maxWidth:.infinity).disabled(busy)
                         #endif
@@ -95,9 +97,19 @@ struct Root: View {
                 }
             }
         }
+        .sheet(isPresented:$fieldTests) {
+            NavigationStack {
+                FieldTests().toolbar { Button("Fermer") { fieldTests = false } }
+            }
+        }
         .onChange(of:deviceLock) { unlocked = phase != .background }
         .onChange(of:phase) {
             if phase == .background { unlocked = false; lockGeneration += 1 }
+        }
+        .onChange(of:introducing) {
+            #if DEBUG
+            if !introducing && CommandLine.arguments.contains("-eventy-field") { fieldTests = true }
+            #endif
         }
         .allowsHitTesting(!introducing)
         .accessibilityHidden(introducing)
@@ -233,6 +245,8 @@ struct Workspace: View {
         .sheet(isPresented:$settings) {
             NavigationStack {
                 Form {
+                    NavigationLink { MessageSettings() } label: { Label("SMS des billets",systemImage:"message") }
+                    NavigationLink { FieldTests() } label: { Label("Essais sur cet iPhone",systemImage:"checklist") }
                     Section("Portail d’invitation") {
                         TextField("https://…",text:$portal).keyboardType(.URL)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()

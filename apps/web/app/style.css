@@ -327,3 +327,67 @@ dd small {
     }
   }
 }
+
+.practical {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0 20px;
+}
+.practical a,
+.practical button {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: auto;
+  min-height: 44px;
+  background: #1a293b;
+  color: #c3dfff;
+  border: 1px solid #334661;
+  text-decoration: none;
+  border-radius: 14px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.practical a:focus-visible {
+  outline: 3px solid #a6d7ff;
+}
+.ticket-zoom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  color: #b1d5ff;
+  padding: 0 0 8px;
+  font-size: 1rem;
+}
+.ticket-zoom:hover {
+  background: none;
+}
+.ticket.expanded {
+  max-width: min(100%, 760px);
+  padding: 10px;
+}
+.ticket.expanded .ticket-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: #060910;
+  justify-content: center;
+  max-height: 100dvh;
+  padding: 14px;
+}
+.ticket.expanded .ticket-zoom img {
+  width: min(94vw, 80dvh);
+  max-width: 100%;
+  height: auto;
+}
+.ticket.expanded > :not(.ticket-zoom) {
+  visibility: hidden;
+}

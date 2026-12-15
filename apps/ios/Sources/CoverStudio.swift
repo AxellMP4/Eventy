@@ -3,7 +3,8 @@ import PhotosUI
 
 // Le catalogue local ne transite jamais dans l'instantané Supabase.
 @MainActor private enum Artwork {
-    static let atlas = UIImage(named:"Landscapes.jpg")?.cgImage
+    static let original = UIImage(named:"Landscapes.jpg")?.cgImage
+    static let edition = UIImage(named:"Landscapes1.jpg")?.cgImage
     static let cache = NSCache<NSString,UIImage>()
     static func image(_ index: Int, photo: String = "") -> UIImage? {
         let key = (photo.isEmpty ? "scene-\(index)" : photo) as NSString
@@ -12,7 +13,7 @@ import PhotosUI
         if !photo.isEmpty, let data = Data(base64Encoded:photo), let custom = UIImage(data:data) {
             result = custom
         } else if Scenery.names.indices.contains(index),
-                  let crop = atlas?.cropping(to:CGRect(x:index%6*1000,y:index/6*420,width:1000,height:420)) {
+                  let crop = (index < 36 ? original : edition)?.cropping(to:CGRect(x:index%6*1000,y:index%36/6*420,width:1000,height:420)) {
             result = UIImage(cgImage:crop)
         } else { return nil }
         cache.countLimit = 44
@@ -88,17 +89,32 @@ struct CoverStudio: View {
     @AppStorage("haptics") private var haptics = true
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var type
-    private let families = ["Reliefs","Rivages","Villes","Cosmos","Terres","Poésie"]
+    private let families = ["Reliefs","Rivages","Villes","Cosmos","Terres","Poésie","Fêtes","Grand large","Escales","Jardins","Lumières","Songes"]
+    @AppStorage("likedCovers") private var liked = ""
+    @State private var favoritesOnly = false
+    private var favorites: [Int] { liked.split(separator:",").compactMap { Int($0) }.filter { Scenery.names.indices.contains($0) } }
+    private var artworkIDs: [Int] { favoritesOnly ? favorites : Array((family*6)..<(family*6+6)) }
+    private func favorite(_ index:Int) {
+        var ids = favorites
+        if ids.contains(index) { ids.removeAll { $0 == index } }
+        else { ids.insert(index,at:0) }
+        liked = ids.map { String($0) }.joined(separator:",")
+    }
     private let effects = ["Fixe","Halo","Lucioles","Neige"]
     var body: some View {
         VStack(spacing:0) {
-            EventHero(event:event,compact:true,preview:true)
+            if !type.isAccessibilitySize {
+                EventHero(event:event,compact:true,preview:true)
                 .animation(reduced ? nil : .easeInOut(duration:0.35),value:event.art)
                 .padding(.horizontal,16).padding(.bottom,10)
+            }
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
+                    if type.isAccessibilitySize { EventHero(event:event,compact:true,preview:true) }
                     HStack {
-                        Text("Collection").font(.headline)
+                        Button { favoritesOnly.toggle() } label: {
+                            Label("Favoris",systemImage:favoritesOnly ? "heart.fill" : "heart")
+                        }.font(.subheadline.bold()).tint(favoritesOnly ? .pink : .ice)
                         Spacer()
                         PhotosPicker(selection:$photo,matching:.images) {
                             Label("Mes photos",systemImage:"photo.on.rectangle")
@@ -112,20 +128,23 @@ struct CoverStudio: View {
                                 ForEach(families.indices,id:\.self) { i in
                                     Button(families[i]) {
                                         withAnimation(reduced ? nil : .snappy) {
-                                            family = i
+                                            favoritesOnly = false; family = i
                                             reader.scrollTo(i,anchor:.center)
                                         }
                                     }.font(.subheadline.bold()).padding(.horizontal,14).frame(minHeight:42)
-                                        .foregroundStyle(i == family ? Color.black : Color.white)
-                                        .background(i == family ? Color.ice : Color.surface,in:Capsule())
-                                        .accessibilityAddTraits(i == family ? .isSelected : []).id(i)
+                                        .foregroundStyle(!favoritesOnly && i == family ? Color.black : Color.white)
+                                        .background(!favoritesOnly && i == family ? Color.ice : Color.surface,in:Capsule())
+                                        .accessibilityAddTraits(!favoritesOnly && i == family ? .isSelected : []).id(i)
                                 }
                             }
                         }.scrollIndicators(.hidden)
                             .onAppear { family = max(0,event.art/6); reader.scrollTo(family,anchor:.center) }
                     }
+                    if favoritesOnly && favorites.isEmpty {
+                        ContentUnavailableView("Aucun favori",systemImage:"heart",description:Text("Touchez le cœur d’une illustration pour la retrouver ici."))
+                    }
                     LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:12),count:type.isAccessibilitySize ? 1 : 2),spacing:14) {
-                        ForEach((family*6)..<(family*6+6),id:\.self) { index in
+                        ForEach(artworkIDs,id:\.self) { index in
                             thumbnail(index)
                         }
                     }
@@ -190,5 +209,12 @@ struct CoverStudio: View {
                 Text(Scenery.names[index]).font(.caption.bold()).foregroundStyle(selected ? Color.ice : .white)
             }
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+        .overlay(alignment:.topLeading) {
+            Button { favorite(index) } label: {
+                Image(systemName:favorites.contains(index) ? "heart.fill" : "heart")
+                    .font(.caption.bold()).foregroundStyle(favorites.contains(index) ? .pink : .white)
+                    .frame(width:26,height:26).background(.black.opacity(0.58),in:Circle()).frame(width:44,height:44)
+            }.accessibilityLabel((favorites.contains(index) ? "Retirer des favoris " : "Ajouter aux favoris ") + Scenery.names[index])
+        }
     }
 }
