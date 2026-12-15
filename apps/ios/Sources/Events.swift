@@ -381,6 +381,13 @@ struct EventEditor: View {
                         }
                     }.accessibilityIdentifier("cover-editor")
                 }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                Section {
+                    NavigationLink { TicketStudio(event:$event) } label: {
+                        Label("Personnaliser le billet",systemImage:"ticket.fill")
+                        Spacer()
+                        Text(event.ticketTheme.name).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Section("Informations") {
                     TextField("Nom de l’événement",text:$event.name)
                     TextField("Lieu",text:$event.venue)

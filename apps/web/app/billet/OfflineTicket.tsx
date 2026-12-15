@@ -2,42 +2,69 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Details = {
-  status: "active";
-  event: string;
-  start: string;
-  end?: string;
-  venue: string;
-  seats: number;
-  qr: string;
-};
+import { type ActiveTicket, design } from "./design";
 
-async function drawTicket(ticket: Details) {
+async function drawTicket(ticket: ActiveTicket, includeName: boolean) {
+  const d = design(ticket);
   const qr = new Image();
   qr.src = ticket.qr;
   await qr.decode();
   const canvas = document.createElement("canvas");
   canvas.width = 900;
-  canvas.height = 1400;
+  canvas.height = 1480;
   const context = canvas.getContext("2d");
   if (!context) throw Error();
   const ctx = context;
-  const wash = ctx.createLinearGradient(0, 0, 800, 1400);
-  wash.addColorStop(0, "#152b51");
-  wash.addColorStop(0.52, "#0b1325");
-  wash.addColorStop(1, "#111627");
-  ctx.fillStyle = wash;
-  ctx.fillRect(0, 0, 900, 1400);
-  const moon = ctx.createRadialGradient(746, 104, 10, 746, 104, 256);
-  moon.addColorStop(0, "#c4daff");
-  moon.addColorStop(0.18, "#88aff5");
-  moon.addColorStop(1, "rgba(66,114,208,0)");
-  ctx.fillStyle = moon;
-  ctx.fillRect(0, 0, 900, 400);
-  ctx.fillStyle = "#fbfcff";
   ctx.beginPath();
-  ctx.arc(746, 104, 48, 0, Math.PI * 2);
-  ctx.fill();
+  if (typeof ctx.roundRect === "function")
+    ctx.roundRect(0, 0, 900, 1480, d.radius * 2.4);
+  else ctx.rect(0, 0, 900, 1480);
+  ctx.clip();
+  ctx.fillStyle = d.base;
+  ctx.fillRect(0, 0, 900, 1480);
+  ctx.fillStyle = "#101b33";
+  ctx.fillRect(0, 0, 900, 300);
+  const scene = new Image();
+  scene.src = d.image;
+  try {
+    await scene.decode();
+    const scale = Math.max(900 / scene.naturalWidth, 300 / scene.naturalHeight);
+    const w = scene.naturalWidth * scale,
+      h = scene.naturalHeight * scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, 900, 300);
+    ctx.clip();
+    ctx.filter = "hue-rotate(" + (ticket.hue ?? 0) + "deg)";
+    ctx.drawImage(
+      scene,
+      (900 - w) / (ticket.cover ? 2 : 1),
+      (300 - h) / 2,
+      w,
+      h,
+    );
+    ctx.restore();
+  } catch {
+    // Une illustration manquante ne doit pas bloquer le billet.
+  }
+  const shade = ctx.createLinearGradient(0, 0, 0, 300);
+  shade.addColorStop(0, "#0005");
+  shade.addColorStop(1, "#040714e0");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 900, 300);
+  if (d.layout === "frame") {
+    ctx.strokeStyle = d.accent;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(22, 22, 856, 256);
+  }
+  if (ticket.foil !== false) {
+    const foil = ctx.createLinearGradient(520, 0, 800, 110);
+    foil.addColorStop(0, "#adfaff00");
+    foil.addColorStop(0.5, "#dafaff55");
+    foil.addColorStop(1, "#ffbfee00");
+    ctx.fillStyle = foil;
+    ctx.fillRect(0, 0, 900, 300);
+  }
   function line(
     text: string,
     x: number,
@@ -61,58 +88,60 @@ async function drawTicket(ticket: Details) {
     }
     ctx.fillText(label, x, y);
   }
+  line("🦅  EVENTY    /    BILLET PERSONNEL", 64, 94, 27, "#ffffff", true, 660);
+  line(d.mark, 758, 108, 66, "#ffffff", false, 90);
   line(
-    "🦅  EVENTY    /    BILLET PERSONNEL",
+    d.layout === "stage" ? ticket.event.toUpperCase() : ticket.event,
     64,
-    102,
-    27,
-    "#d1e6ff",
+    234,
+    61,
+    "#ffffff",
     true,
-    585,
   );
-  line(ticket.event, 64, 234, 61, "#ffffff", true);
-  const date = new Date(ticket.start).toLocaleString("fr-FR", {
-    dateStyle: "long",
-    timeStyle: "short",
-    timeZone: "Europe/Paris",
-  });
-  line(date + " · heure de Paris", 64, 305, 30, "#c5ddff");
-  line(ticket.venue, 64, 358, 34, "#c5ddff");
+  line(ticket.label || "Entrée", 64, 365, 31, d.accent, true);
+  line(includeName ? ticket.name : d.places, 64, 429, 44, d.ink, true);
+  line(d.date + " · heure de Paris", 64, 492, 31, d.ink);
+  line(ticket.venue, 64, 544, 32, d.ink);
+  ctx.setLineDash([12, 12]);
+  ctx.strokeStyle = d.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(40, 596);
+  ctx.lineTo(860, 596);
+  ctx.stroke();
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  for (const x of [0, 900]) {
+    ctx.beginPath();
+    ctx.arc(x, 596, 24, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.restore();
   ctx.fillStyle = "#fff";
   ctx.beginPath();
   if (typeof ctx.roundRect === "function")
-    ctx.roundRect(122, 421, 656, 656, 36);
-  else ctx.rect(122, 421, 656, 656);
+    ctx.roundRect(144, 636, 612, 612, 36);
+  else ctx.rect(144, 636, 612, 612);
   ctx.fill();
-  // Reprendre à sa taille native le QR fourni par Eventy, marges blanches intactes.
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(qr, 194, 493, 512, 512);
+  ctx.drawImage(qr, 194, 686, 512, 512);
   ctx.textAlign = "center";
   line(
-    ticket.seats > 1
-      ? ticket.seats + " places · Entrez ensemble"
-      : "1 place · Entrée unique",
+    includeName ? d.places : "Billet personnel",
     450,
-    1166,
-    42,
-    "#a4edd8",
+    1326,
+    40,
+    d.accent,
     true,
   );
-  ctx.setLineDash([12, 12]);
-  ctx.strokeStyle = "#526382";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(64, 1222);
-  ctx.lineTo(836, 1222);
-  ctx.stroke();
   line(
     "Copie hors ligne · Validité contrôlée à l’entrée",
     450,
-    1290,
+    1383,
     29,
-    "#dde8ff",
+    d.ink,
   );
-  line("Gardez ce QR confidentiel.", 450, 1340, 27, "#a9bddb");
+  line("Gardez ce QR confidentiel.", 450, 1428, 27, d.ink);
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(Error())),
@@ -126,6 +155,7 @@ export default function OfflineTicket({
 }: {
   onInactive: () => void;
 }) {
+  const [includeName, setIncludeName] = useState(false);
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState<File>();
   const [error, setError] = useState("");
@@ -161,7 +191,7 @@ export default function OfflineTicket({
         onInactive();
         return;
       }
-      const blob = await drawTicket(ticket);
+      const blob = await drawTicket(ticket, includeName);
       if (
         controller.signal.aborted ||
         token !== location.hash.slice(1) ||
@@ -212,9 +242,20 @@ export default function OfflineTicket({
         foi.
       </p>
       {!file ? (
-        <button type="button" disabled={busy} onClick={prepare}>
-          {busy ? "Préparation…" : "Préparer mon billet"}
-        </button>
+        <>
+          <label className="print-name">
+            <input
+              type="checkbox"
+              checked={includeName}
+              disabled={busy}
+              onChange={(e) => setIncludeName(e.currentTarget.checked)}
+            />
+            Afficher mon nom sur la copie
+          </label>
+          <button type="button" disabled={busy} onClick={prepare}>
+            {busy ? "Préparation…" : "Préparer mon billet"}
+          </button>
+        </>
       ) : (
         <div>
           <button type="button" onClick={() => download(file)}>

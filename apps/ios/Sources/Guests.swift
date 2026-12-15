@@ -279,7 +279,7 @@ struct GuestView: View {
             .sheet(item:$edit) { GuestEditor(guest:$0,new:false) }
             .sheet(isPresented:Binding(get:{zoom != nil},set:{if !$0 { zoom = nil }})) {
                 if !desk.stale, let zoom, desk.source.token(for:g) == zoom, g.usedAt == nil, g.status == .accepted, e.canScan {
-                    TicketDisplay(name:g.name, event:e.name, token:zoom, seats:g.seats, endsAt:e.endsAt)
+                    TicketDisplay(name:g.name, event:e.name, token:zoom, seats:g.seats, endsAt:e.endsAt, details:e)
                 } else {
                     ContentUnavailableView("Billet indisponible", systemImage:"ticket")
                 }
@@ -294,8 +294,11 @@ struct GuestView: View {
                 Button("Actualiser") { Task { await desk.refresh() } }
             } else if let code = desk.source.token(for:guest) {
                 Button { zoom = code } label: {
-                    QR(value:code).frame(maxWidth:220).frame(maxWidth:.infinity)
-                }.accessibilityLabel("Agrandir le QR")
+                    VStack {
+                        QR(value:code).frame(maxWidth:220).frame(maxWidth:.infinity)
+                        Label("Afficher le billet",systemImage:"ticket.fill")
+                    }
+                }.accessibilityLabel("Afficher le billet et agrandir le QR")
                 if !desk.demo, let base = URL.portal(portal),
                    let url = URL(string:base.appending(path:"billet").absoluteString+"#"+code) {
                     Button("Ouvrir sur un autre téléphone",systemImage:"iphone.gen3.radiowaves.left.and.right") {

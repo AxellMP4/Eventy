@@ -38,6 +38,16 @@ Dans **Événements → Créer** ou **Modifier**, ouvrez **Choisir la couverture
 
 Dans **Invités → Ajouter**, le prénom, le nom et un numéro valide complètent la carte. Pour le badge, touchez une suggestion ou saisissez jusqu’à 24 caractères. Les huit pastilles changent sa couleur. **Reflet animé** est facultatif. La recherche retrouve aussi le libellé du badge. **Enregistrer** crée une demande en attente. L’acceptation et la création du billet restent séparées.
 
+## Créer un billet en relief
+
+1. Dans **Événements → Créer** ou **Modifier**, touchez **Personnaliser le billet**. L’aperçu « Camille Martin » est fictif.
+2. Faites défiler les 18 modèles. Dans **Illustration**, choisissez l’un des 72 paysages ou suivez la couverture, y compris si vous y avez mis votre photo.
+3. Choisissez une encre, des angles et une mention commune de 36 caractères au maximum, par exemple « Balcon · Porte B ». Elle est visible sur tous les billets de cet événement. Le badge de la fiche invité reste privé.
+4. Réglez les reflets et le relief sur **Aucun**, **Doux**, **Moyen** ou **Fort**. **Revoir le billet** ramène à l’aperçu. Revenez en arrière et enregistrez l’événement.
+5. Ouvrez la fiche d’un invité accepté disposant d’un billet actif sur cet appareil, puis **Afficher le billet**. Touchez le QR pour l’agrandir ou **Voir le verso** pour les consignes.
+
+Sur le lien personnel, l’invité peut toucher **Activer la 3D** et autoriser l’inclinaison si son navigateur le propose. Il peut aussi faire glisser le doigt sur le paysage. Le réglage système de réduction des animations désactive le relief. Le QR reste indépendant. Les mouvements ne sont ni enregistrés ni transmis.
+
 ## Retrouver les billets et les partager
 
 Dans **Invités**, combinez le statut et les filtres **À envoyer**, **Envoi signalé**, **Entrés** ou **Absents**. Les deux premiers s’appuient sur les traces conservées sur cet iPhone. Un partage hors de Messages ou depuis un autre appareil peut ne pas y figurer. **Exporter en CSV** propose les fiches visibles avec ou sans leurs coordonnées. Les noms et les badges privés figurent toujours dans ce fichier. Il reste sous votre responsabilité après export.
@@ -58,7 +68,7 @@ Dans **Réglages → Portail d’invitation → Modifier le site**, le changemen
 
 ## Présenter un billet sans réseau
 
-Avant de partir, ouvrez le billet dans le navigateur puis **Garder mon billet hors ligne → Préparer mon billet**. **Télécharger le billet PNG** enregistre une image. Sur les appareils compatibles, **Enregistrer ou partager…** ouvre aussi le menu du téléphone. Dans Fichiers ou Photos, présentez l’image à l’entrée. La copie est personnelle, statique et indépendante du navigateur. Une modification de date ou de lieu ne met pas à jour l’image. Une révocation invalide le code au contrôle.
+Avant de partir, ouvrez le billet dans le navigateur puis **Garder mon billet hors ligne → Préparer mon billet**. Le nom est masqué par défaut. Cochez **Afficher mon nom sur la copie** avant la préparation pour l’ajouter. **Télécharger le billet PNG** enregistre une image. Sur les appareils compatibles, **Enregistrer ou partager…** ouvre aussi le menu du téléphone. Dans Fichiers ou Photos, présentez l’image à l’entrée. La copie est personnelle, statique et indépendante du navigateur. Une modification de date ou de lieu ne met pas à jour l’image. Une révocation invalide le code au contrôle.
 
 Le scanner de l’organisateur doit rester connecté. Depuis **Scanner → Lire un QR depuis Photos**, choisissez une seule image contenant un QR de billet. L’analyse se fait sur l’iPhone. Confirmez le contrôle pour enregistrer l’entrée si le billet est valide. L’app ne téléverse pas la photo. Une image du QR de transfert ne peut pas servir de billet.
 

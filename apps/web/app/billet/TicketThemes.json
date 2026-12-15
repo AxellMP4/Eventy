@@ -1,0 +1,172 @@
+{
+  "styles": [
+    {
+      "name": "Clair de lune",
+      "layout": "orbit",
+      "base": "0e1b35",
+      "accent": "acdcff",
+      "mark": "☾"
+    },
+    {
+      "name": "Papier fleuri",
+      "layout": "paper",
+      "base": "fff1df",
+      "accent": "9b345a",
+      "mark": "✿"
+    },
+    {
+      "name": "Pass de festival",
+      "layout": "stage",
+      "base": "1b1234",
+      "accent": "d3ff64",
+      "mark": "✹"
+    },
+    {
+      "name": "Club privé",
+      "layout": "frame",
+      "base": "161615",
+      "accent": "ffda91",
+      "mark": "♛"
+    },
+    {
+      "name": "Grand express",
+      "layout": "rail",
+      "base": "ecf4f4",
+      "accent": "154985",
+      "mark": "➝"
+    },
+    {
+      "name": "Hologramme",
+      "layout": "prism",
+      "base": "171c35",
+      "accent": "92fff5",
+      "mark": "✧"
+    },
+    {
+      "name": "Éclipse",
+      "layout": "orbit",
+      "base": "280f21",
+      "accent": "ffb6a2",
+      "mark": "◐"
+    },
+    {
+      "name": "Herbier",
+      "layout": "paper",
+      "base": "ecf4e3",
+      "accent": "196248",
+      "mark": "❧"
+    },
+    {
+      "name": "Disco pop",
+      "layout": "stage",
+      "base": "371237",
+      "accent": "ff9ada",
+      "mark": "✷"
+    },
+    {
+      "name": "Opéra",
+      "layout": "frame",
+      "base": "380e1b",
+      "accent": "ffd0a1",
+      "mark": "❖"
+    },
+    {
+      "name": "Bord de mer",
+      "layout": "rail",
+      "base": "fff0dc",
+      "accent": "9b3e20",
+      "mark": "⚓︎"
+    },
+    {
+      "name": "Supernova",
+      "layout": "prism",
+      "base": "210e40",
+      "accent": "d2a6ff",
+      "mark": "✴"
+    },
+    {
+      "name": "Aurore boréale",
+      "layout": "orbit",
+      "base": "062a2e",
+      "accent": "9bf8d3",
+      "mark": "☼"
+    },
+    {
+      "name": "Lettre d’amour",
+      "layout": "paper",
+      "base": "ffe7e9",
+      "accent": "962b43",
+      "mark": "♡"
+    },
+    {
+      "name": "Backstage",
+      "layout": "stage",
+      "base": "1a1b20",
+      "accent": "ff9e65",
+      "mark": "★"
+    },
+    {
+      "name": "Palais de jade",
+      "layout": "frame",
+      "base": "092720",
+      "accent": "f4d392",
+      "mark": "✥"
+    },
+    {
+      "name": "Studio 35",
+      "layout": "rail",
+      "base": "f4ede0",
+      "accent": "4d4034",
+      "mark": "◉"
+    },
+    {
+      "name": "Glace polaire",
+      "layout": "prism",
+      "base": "102643",
+      "accent": "c7edff",
+      "mark": "❄︎"
+    }
+  ],
+  "inks": [
+    {
+      "name": "Azur",
+      "light": "a9ddff",
+      "dark": "15548b"
+    },
+    {
+      "name": "Rose",
+      "light": "ffadd4",
+      "dark": "982650"
+    },
+    {
+      "name": "Menthe",
+      "light": "88f3c9",
+      "dark": "06604c"
+    },
+    {
+      "name": "Or",
+      "light": "ffda8b",
+      "dark": "7f4b00"
+    },
+    {
+      "name": "Lilas",
+      "light": "d5b9ff",
+      "dark": "633298"
+    },
+    {
+      "name": "Corail",
+      "light": "ffad93",
+      "dark": "9d361c"
+    },
+    {
+      "name": "Citron",
+      "light": "dbf98b",
+      "dark": "495e00"
+    },
+    {
+      "name": "Neutre",
+      "light": "ffffff",
+      "dark": "202126"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ struct TicketDisplay: View {
     let token: String
     var seats = 1
     var endsAt: Date?
+    var details: Event?
     var report: ((Bool) -> Void)? = nil
     @State private var zoomed = false
     @State private var boostID = UUID()
@@ -18,18 +19,22 @@ struct TicketDisplay: View {
     var body: some View {
         ScrollView {
         VStack(spacing: 18) {
-            if !zoomed {
-                Label("Billet personnel",systemImage:"ticket.fill")
-                    .font(.subheadline.bold()).foregroundStyle(Color.ice)
-                Text(name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                Text(event).foregroundStyle(.secondary)
-                if let endsAt { Text("Fin le " + endsAt.eventyTime).font(.footnote).foregroundStyle(.secondary) }
-                if seats > 1 { Label("Groupe de \(seats) personnes · Entrée ensemble",systemImage:"person.2.fill").font(.headline) }
+            if !zoomed, let details {
+                DesignedTicket(event:details, name:name, seats:seats, token:token) { zoomed = true }
+            } else {
+                if !zoomed {
+                    Label("Billet personnel",systemImage:"ticket.fill")
+                        .font(.subheadline.bold()).foregroundStyle(Color.ice)
+                    Text(name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    Text(event).foregroundStyle(.secondary)
+                    if let endsAt { Text("Fin le " + endsAt.eventyTime).font(.footnote).foregroundStyle(.secondary) }
+                    if seats > 1 { Label("Groupe de \(seats) personnes · Entrée ensemble",systemImage:"person.2.fill").font(.headline) }
+                }
+                Button { zoomed.toggle() } label: {
+                    QR(value:token).frame(maxWidth:zoomed ? .infinity : 340)
+                }.buttonStyle(.plain)
+                 .accessibilityLabel(zoomed ? "Réduire le billet" : "Agrandir le billet")
             }
-            Button { zoomed.toggle() } label: {
-                QR(value:token).frame(maxWidth:zoomed ? .infinity : 340)
-            }.buttonStyle(.plain)
-             .accessibilityLabel(zoomed ? "Réduire le billet" : "Agrandir le billet")
             Button(zoomed ? "Taille normale" : "Plein écran",systemImage:zoomed ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") { zoomed.toggle() }
             Button {
                 if previousBrightness != nil { restore() }

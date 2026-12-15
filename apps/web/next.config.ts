@@ -19,7 +19,8 @@ const config: NextConfig = {
           },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
+            value:
+              "camera=(), microphone=(), geolocation=(), accelerometer=(self), gyroscope=(self)",
           },
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         ],

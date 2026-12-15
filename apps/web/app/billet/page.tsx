@@ -3,18 +3,11 @@ import OfflineTicket from "./OfflineTicket";
 import Practical from "../Practical";
 import { useEffect, useState } from "react";
 
+import TicketArt from "./TicketArt";
+import type { ActiveTicket } from "./design";
+
 type Ticket =
-  | {
-      status: "active";
-      event: string;
-      start: string;
-      end?: string;
-      practical?: string;
-      venue: string;
-      name: string;
-      qr: string;
-      seats: number;
-    }
+  | ActiveTicket
   | { status: "revoked" | "invalid" | "used" | "closed" | "unavailable" };
 const labels = {
   revoked: "Billet révoqué",
@@ -139,38 +132,44 @@ export default function TicketPage() {
   }, [attempt]);
   return (
     <section
-      className={large ? "ticket expanded" : "ticket"}
+      className={
+        large
+          ? "ticket expanded"
+          : ticket?.status === "active"
+            ? "ticket personal"
+            : "ticket"
+      }
       aria-live="polite"
     >
-      <header>Eventy · Billet personnel</header>
+      {ticket?.status !== "active" && (
+        <header>Eventy · Billet personnel</header>
+      )}
       {!ticket ? (
         <p>Vérification en cours…</p>
       ) : ticket.status === "active" ? (
         <>
-          <h1>{ticket.event}</h1>
-          <strong>{ticket.name}</strong>
-          <p>
-            {new Date(ticket.start).toLocaleString("fr-FR", {
-              dateStyle: "long",
-              timeStyle: "short",
-              timeZone: "Europe/Paris",
-            })}{" "}
-            · {ticket.venue}
-          </p>
-          <button
-            type="button"
-            className="ticket-zoom"
-            aria-expanded={large}
-            onClick={() => setLarge(!large)}
-          >
-            <img
-              width="320"
-              height="320"
-              src={ticket.qr}
-              alt="QR code personnel à présenter à l’entrée"
-            />
-            <span>{large ? "Réduire le QR" : "Agrandir le QR"}</span>
-          </button>
+          <TicketArt
+            ticket={ticket}
+            paused={large}
+            enlarge={() => setLarge(true)}
+          />
+          {large && (
+            <button
+              autoFocus
+              type="button"
+              className="ticket-zoom"
+              aria-expanded="true"
+              onClick={() => setLarge(false)}
+            >
+              <img
+                width="512"
+                height="512"
+                src={ticket.qr}
+                alt="QR code personnel à présenter à l’entrée"
+              />
+              <span>Réduire le QR</span>
+            </button>
+          )}
           <OfflineTicket
             key={[
               ticket.event,
@@ -178,6 +177,15 @@ export default function TicketPage() {
               ticket.end,
               ticket.venue,
               ticket.seats,
+              ticket.style,
+              ticket.name,
+              ticket.tint,
+              ticket.art,
+              ticket.hue,
+              ticket.radius,
+              ticket.foil,
+              ticket.label,
+              ticket.cover,
               ticket.qr,
             ].join("|")}
             onInactive={() => {
@@ -192,17 +200,6 @@ export default function TicketPage() {
             start={ticket.start}
             end={ticket.end}
           />
-          {ticket.practical && (
-            <details className="instructions">
-              <summary>Consignes de l’organisateur</summary>
-              <p className="details">{ticket.practical}</p>
-            </details>
-          )}
-          <p>
-            {ticket.seats > 1
-              ? "Groupe de " + ticket.seats + " personnes · Entrez ensemble"
-              : "Billet actif · Une seule entrée"}
-          </p>
           <p className="note">
             Présentez ce code à l’organisateur. Gardez ce lien confidentiel. Le
             billet se met à jour toutes les 45 secondes.
@@ -210,7 +207,9 @@ export default function TicketPage() {
         </>
       ) : (
         <>
-          <h2>{labels[ticket.status]}</h2>
+          <h2 className={ticket.status === "used" ? "validated" : undefined}>
+            {labels[ticket.status]}
+          </h2>
           <p>
             {ticket.status === "used"
               ? "Ce billet a déjà servi pour une entrée."

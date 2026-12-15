@@ -79,6 +79,10 @@ footer{padding-top:22px;color:var(--muted);font-size:14px}
 <summary>Explorer les 72 couvertures</summary>
 <div id="gallery"></div>
 </details>
+<aside id="studio-billet"><h2>Studio du billet · 18 modèles</h2>
+<p><strong>Événements → Modifier → Personnaliser le billet</strong> ouvre l’aperçu. Choisissez la couverture ou un autre paysage, une encre, les angles, une mention commune et le niveau de relief. Enregistrez l’événement pour appliquer ces choix aux billets actifs.</p>
+<p>Sur le billet web, touchez <strong>Activer la 3D</strong> ou glissez sur le paysage. Le QR reste immobile. Le verso regroupe les consignes. La copie PNG est statique et le nom est facultatif.</p>
+<p>Intégré sans essai physique de l’inclinaison ni du scan de cette version. <a href="iphone.md">Guide iPhone</a></p></aside>
 <aside><h2>Billets hors ligne et contrôle des entrées</h2>
 <p><strong>Invité</strong> · Depuis le billet actif, ouvrir <strong>Garder mon billet hors ligne</strong> puis préparer et télécharger le PNG avant de perdre la connexion. La copie contient un QR personnel. Elle peut rester visible après une révocation.</p>
 <p><strong>Organisateur</strong> · Le scanner vérifie le QR en ligne, depuis la caméra ou une photo. Une photo demande une confirmation. Le mode discret masque les noms et la jauge compte les places du groupe.</p>
@@ -224,8 +228,8 @@ const phases = [
 ["Billets et QR codes",[
 [0,"Billet privé","Jeton opaque, empreinte serveur, QR agrandi sur iPhone et billet individuel web. Aucun jeton dans les URL de requêtes du test navigateur."],
 [0,"Invalidation","Renouvellement d’un billet non utilisé et révocation testés. Le précédent code cesse d’être accepté."],
-[3,"Diffusion du billet","Lien transférable par QR, masquage immédiat ou après une minute, copie PNG générée sur l’appareil sans nom ni téléphone. Transfert entre deux téléphones non vérifié."],
-[3,"Options du billet","Heure de fin et nombre de places, plein écran et compte à rebours avant le rétablissement de la luminosité. Pas de nouvelle mesure physique."]]],
+[3,"Diffusion du billet","Lien transférable par QR, masquage immédiat ou après une minute, copie PNG générée sur l’appareil sans téléphone, avec nom facultatif. Transfert entre deux téléphones non vérifié."],
+[3,"Options du billet","Studio de 18 modèles, 72 décors ou couverture, reflets et inclinaison, recto et verso, QR fixe agrandissable et luminosité temporaire. Sans nouvel essai physique."]]],
 ["Scanner et entrées",[
 [0,"Contrôle atomique","Un seul passage accepté lors de deux scans concurrents sur PostgreSQL. Cas invalide, déjà utilisé, révoqué et mauvais événement couverts."],
 [3,"Lecture sur le terrain","Caméra, saisie ou photo. Lecture locale d’un seul QR par image, avec confirmation avant le contrôle serveur. Aucune entrée accordée hors ligne. Essai sur place non effectué."],

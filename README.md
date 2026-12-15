@@ -42,9 +42,17 @@ Dans la fiche d’un invité accepté, **Ouvrir sur un autre téléphone** crée
 
 [Suivi des huit dernières fonctions](docs/suivi.html#huit) · [Guide iPhone](docs/iphone.md) · [Archives chiffrées](docs/developpement.md#archives-chiffrées)
 
+## Personnaliser les billets
+
+Sur iPhone, ouvrez **Événements → Créer ou Modifier → Personnaliser le billet**. Le studio propose 18 modèles, 8 encres en plus de celle du modèle, 72 illustrations ou la couverture de l’événement. Réglez les angles, la mention commune, les reflets et l’intensité du relief. Enregistrez l’événement pour mettre à jour les billets actifs, sans changer les liens.
+
+Sur le site du billet personnel, **Activer la 3D** permet de piloter le décor à l’inclinaison. Le glissement sur le paysage fonctionne aussi sans autoriser les capteurs. Le QR reste fixe. Les mouvements restent sur l’appareil.
+
+Le catalogue partagé se trouve dans `apps/web/app/billet/TicketThemes.json`. Le projet XcodeGen l’embarque comme ressource. Conservez l’ordre des modèles et des encres, dont les indices sont enregistrés avec l’événement. Appliquez la migration `20261215143315_ticket_designs.sql` avant la mise à jour iOS.
+
 ## Garder le billet hors ligne
 
-Depuis un billet actif, ouvrez **Garder mon billet hors ligne → Préparer mon billet → Télécharger le billet PNG**. La copie gratuite est créée dans le navigateur. Elle contient le QR personnel, la date, le lieu et le nombre de places. Toute personne disposant de cette copie peut la présenter. Gardez-la confidentielle.
+Depuis un billet actif, ouvrez **Garder mon billet hors ligne → Préparer mon billet → Télécharger le billet PNG**. La copie gratuite est créée dans le navigateur. Elle reprend le décor, le QR personnel, les horaires, le lieu et le nombre de places. Le nom est facultatif. Toute personne disposant de cette copie peut la présenter. Gardez-la confidentielle.
 
 Dans **Scanner**, utilisez la caméra ou **Lire un QR depuis Photos**. Une image nécessite une confirmation avant d’enregistrer le passage. Le contrôle se fait toujours en ligne. L’option **Masquer les noms** permet d’afficher le résultat sans identité.
 
