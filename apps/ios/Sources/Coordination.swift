@@ -82,7 +82,7 @@ struct Post:Codable,Identifiable {
     var picture:String?
     var person:UUID?
     var author:String?
-    static let titles=["task":"Tâche","budget":"Budget prévu","income":"Participation","cost":"Dépense","table":"Table","seat":"Placement","news":"Annonce","gift":"Cadeau","poll":"Sondage","song":"Musique","ride":"Trajet","note":"Livre d’or","meal":"Repas","photo":"Photo","rating":"Avis sur 5","friend":"Entre amis","award":"Awards"]
+    static let titles=["quiz":"Quiz · Vrai ou faux","lost":"Objet perdu ou trouvé","challenge":"Défi photo","task":"Tâche","budget":"Budget prévu","income":"Participation","cost":"Dépense","table":"Table","seat":"Placement","news":"Annonce","gift":"Cadeau","poll":"Sondage","song":"Musique","ride":"Trajet","note":"Livre d’or","meal":"Repas","photo":"Photo","rating":"Avis sur 5","friend":"Entre amis","award":"Awards"]
     var label:String {Self.titles[kind] ?? kind}
     var image:UIImage? {
         guard let picture,let data=Data(base64Encoded:picture) else{return nil}
@@ -91,12 +91,14 @@ struct Post:Codable,Identifiable {
 }
 struct EventBoard:Decodable {
     struct Gate:Decodable {let door:String;let total:Int}
+    var line:LineState?
     var revision:String?
     var posts:[Post]=[]
-    enum CodingKeys:String,CodingKey {case revision,posts,inside,doors,outside}
+    enum CodingKeys:String,CodingKey {case line,revision,posts,inside,doors,outside}
     init(){}
     init(from decoder:Decoder)throws {
         let c=try decoder.container(keyedBy:CodingKeys.self)
+        line=try c.decodeIfPresent(LineState.self,forKey:.line)
         revision=try c.decodeIfPresent(String.self,forKey:.revision)
         posts=try c.decodeIfPresent([Post].self,forKey:.posts) ?? []
         inside=try c.decode(Int.self,forKey:.inside)
@@ -159,6 +161,7 @@ struct Coordination:View {
     @State private var plan=Planning()
     @State private var mode="Direct"
     @State private var text=""
+    @State private var answer=true
     @State private var amount=""
     @State private var kind="task"
 
@@ -174,11 +177,11 @@ struct Coordination:View {
         case "Préparation": ["task","budget","cost","income"]
         case "Tables": ["table"]
         case "Direct": ["news"]
-        default: ["poll","gift","song","award"]
+        default: ["poll","gift","song","award","challenge","quiz"]
         }
     }
     private var relevant:[Post] {
-        plan.data.posts.filter{ mode=="Invités" ? ["poll","gift","song","photo","note","ride","meal","rating","friend","award"].contains($0.kind) : current.contains($0.kind) && $0.kind != "table" }
+        plan.data.posts.filter{ mode=="Invités" ? ["poll","gift","song","challenge","quiz","lost","photo","note","ride","meal","rating","friend","award"].contains($0.kind) : current.contains($0.kind) && $0.kind != "table" }
     }
     var body:some View {
         List {
@@ -228,6 +231,7 @@ struct Coordination:View {
     }
     private func action(_ op:String,_ post:Post) {Task{await plan.send(desk,event,op,post)}}
     @ViewBuilder private var live:some View {
+        if let line=plan.data.line,event.canScan { LiveTools(line:line,send:action).disabled(plan.busy || !plan.message.isEmpty) }
         Section("Sur place") {
             Text("\(plan.data.inside) personnes").font(.largeTitle.bold().monospacedDigit())
             ForEach(plan.data.doors,id:\.door) {g in LabeledContent(g.door,value:"\(g.total) passages")}
@@ -263,6 +267,12 @@ struct Coordination:View {
     private func euros(_ n:Int)->String {(Double(n)/100).formatted(.currency(code:"EUR"))}
     private var budget:some View {
         Section("Budget") {
+            let places=people.filter{$0.status == .accepted}.reduce(0){$0+$1.seats}
+            if places>0 {
+                LabeledContent("Prévu par personne",value:euros(sum("budget")/places))
+                LabeledContent("Dépensé par personne",value:euros(sum("cost")/places))
+                LabeledContent("Coût net par personne",value:euros((sum("cost")-sum("income"))/places))
+            }
             LabeledContent("Enveloppe",value:euros(sum("budget")))
             LabeledContent("Dépenses",value:euros(sum("cost")))
             LabeledContent("Participations",value:euros(sum("income")))
@@ -277,9 +287,12 @@ struct Coordination:View {
             let value=Double(amount.replacingOccurrences(of:",",with:".")) ?? 0
             let valid=value>0 && value<1000000 && (value*100).rounded()<=99999999
             if money {TextField("Montant en €",text:$amount).keyboardType(.decimalPad)}
-            let publish=["news","song","gift","poll"].contains(kind)
+            if kind=="quiz" {
+                Picker("Bonne réponse",selection:$answer) { Text("Vrai").tag(true);Text("Faux").tag(false) }.pickerStyle(.segmented)
+            }
+            let publish=["news","song","gift","poll","challenge","quiz","award"].contains(kind)
             Button(publish ? "Publier pour les invités" : "Ajouter") {
-                let item=Post(kind:kind,body:text.clean,amount:money && valid ? Int((value*100).rounded()) : 0,visible:publish)
+                let item=Post(kind:kind,body:text.clean,amount:kind=="quiz" ? (answer ? 1:2) : money && valid ? Int((value*100).rounded()) : 0,visible:publish)
                 Task {
                     await plan.send(desk,event,"add",item)
                     if plan.message.isEmpty && text.clean==item.body {text="";amount=""}
@@ -293,10 +306,11 @@ struct Coordination:View {
             if let image=post.image { Image(uiImage:image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:14)) }
             if let name=post.author {Text(name).font(.headline)}
             Text(post.body).strikethrough(post.done)
-            if post.amount>0 {Text(euros(post.amount)).monospacedDigit()}
-            if ["poll","song","gift","award"].contains(post.kind) { Text(post.kind=="gift" ? (post.yes>0 ? "Réservé" : "Libre") : "\(post.yes) oui · \(post.no) non").font(.caption) }
+            if post.kind=="quiz" { Text(post.amount==1 ? "Réponse · Vrai":"Réponse · Faux").font(.caption) }
+            if ["budget","cost","income"].contains(post.kind) && post.amount>0 {Text(euros(post.amount)).monospacedDigit()}
+            if ["poll","song","gift","award","quiz"].contains(post.kind) { Text(post.kind=="gift" ? (post.yes>0 ? "Réservé" : "Libre") : "\(post.yes) oui · \(post.no) non").font(.caption) }
             HStack {
-                if !post.visible && ["song","ride","note","photo","friend"].contains(post.kind) {
+                if !post.visible && ["song","ride","note","photo","friend","lost"].contains(post.kind) {
                     Button("Approuver"){action("approve",post)}
                 }
                 if post.kind=="task" {Button(post.done ? "Rouvrir" : "Terminer"){action("done",post)}}

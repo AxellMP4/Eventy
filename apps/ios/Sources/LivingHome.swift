@@ -24,6 +24,7 @@ struct LivingHome: View {
     @Namespace private var transition
     @AppStorage("ambiance") private var ambiance = Ambiance.automatic
     @AppStorage("haptics") private var haptics = true
+    @State private var scrollTint:CGFloat=0
     @State private var opened = false
     @State private var add:Guest?
     @State private var create = false
@@ -44,9 +45,12 @@ struct LivingHome: View {
                     }
                 }.buttonStyle(.plain).origin(transition).accessibilityHint("Voir en plein écran")
                 Button(action:edit) {
-                    Image(systemName:"slider.horizontal.3").frame(width:44,height:44).liquid(ambiance.color(event).opacity(0.19))
+                    Image(systemName:"slider.horizontal.3").frame(width:44,height:44).liquid(ambiance.color(event).opacity(0.14+scrollTint*0.26))
                 }.accessibilityLabel("Modifier l’événement").padding(8)
             }.id(event.id).transition(.opacity)
+            .onGeometryChange(for:CGFloat.self) { g in
+                max(0,min(1,-g.frame(in:.scrollView).minY/130))
+            } action: { scrollTint = reduced ? 0 : $0 }
             HStack(spacing:10) {
                 Menu {
                     Button("Ajouter un invité",systemImage:"person.badge.plus") { add = Guest(eventId:event.id) }

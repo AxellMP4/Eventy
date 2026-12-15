@@ -10,6 +10,9 @@ struct Flow:Decodable {
     var date:Date {Date(timeIntervalSince1970:Double(minute)*60)}
 }
 struct PulseReport:Decodable {
+    var routes:[DoorRoute]?
+    var duplicates:Int?
+    var actions:[String:Int]?
     var stations=0,open=0
     var groups:[PulseGroup]=[]
     var minutes:[Flow]=[]
@@ -56,6 +59,12 @@ struct HistoryView:View {
                 if let event=desk.event {
                     if error {Label("Actualisation impossible",systemImage:"wifi.slash").foregroundStyle(.orange)}
                     if page==0 || page==2 {
+                        if let n=report.duplicates,n>=3 {
+                            Button {page=3} label:{Label("\(n) billets déjà utilisés en 5 min",systemImage:"exclamationmark.triangle.fill").foregroundStyle(.orange)}.padding().panel()
+                        }
+                        if let stamp, page==2 || event.archived || stamp>=event.endsAt {
+                            SignatureReport(report:report,event:event,stamp:stamp,stale:error).id(event.id)
+                        }
                         PulseCharts(report:report,event:event,live:page==0,stamp:stamp,issues:{page=3}).id(event.id)
                     } else {PulseLog(event:event,issues:page==3).id(event.id.uuidString+String(page))}
                 } else {EmptyEvents()}
@@ -67,6 +76,7 @@ struct HistoryView:View {
             }
         }
         .animation(reduced ? nil:.smooth(duration:0.24),value:page)
+        .sensoryFeedback(.warning,trigger:(report.duplicates ?? 0)>=3){_,v in v && haptics}
         .sensoryFeedback(.selection,trigger:page){_,_ in haptics}
         .onChange(of:desk.tab,initial:true){if desk.tab==4 && desk.scansOnly {page=1}}
         .onChange(of:desk.activeID){report=PulseReport();stamp=nil}

@@ -2,6 +2,7 @@ import SwiftUI
 import AVFoundation
 
 struct Station:Decodable {
+    var inside,duplicates:Int?
     var badge:String?
     var traffic:[String:Int] = [:]
 }

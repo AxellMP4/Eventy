@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     if (
       typeof token !== "string" ||
       !/^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$/.test(token) ||
-      !["read", "add", "delete", "vote"].includes(op)
+      !["read", "add", "delete", "vote", "status", "join", "leave"].includes(op)
     )
       return reply(null, 400);
     if (
@@ -44,9 +44,16 @@ export async function POST(request: Request) {
     if (op === "vote" && typeof choice !== "boolean") return reply(null, 400);
     if (
       op === "add" &&
-      (!["photo", "meal", "song", "ride", "note", "friend", "rating"].includes(
-        kind,
-      ) ||
+      (![
+        "photo",
+        "lost",
+        "meal",
+        "song",
+        "ride",
+        "note",
+        "friend",
+        "rating",
+      ].includes(kind) ||
         typeof body !== "string" ||
         !body.trim() ||
         body.length > 420 ||
@@ -54,12 +61,19 @@ export async function POST(request: Request) {
     )
       return reply(null, 400);
     if (
-      kind === "photo" &&
+      ["photo", "lost"].includes(kind) &&
       (typeof picture !== "string" ||
         !picture.startsWith("/9j/") ||
         picture.length > 95000)
     )
       return reply(null, 400);
+    if (["status", "join", "leave"].includes(op)) {
+      const { rows } = await portal().query(
+        "select public.signature_session($1,$2) as value",
+        [token, op],
+      );
+      return reply(rows[0].value);
+    }
     const { rows } = await portal().query(
       "select public.portal_feed($1,$2::jsonb,$3) as feed",
       [
@@ -68,7 +82,15 @@ export async function POST(request: Request) {
         typeof revision === "string" ? revision.slice(0, 64) : "",
       ],
     );
-    return reply(rows[0].feed);
+    const feed = rows[0].feed;
+    for (const entry of feed.entries ?? []) {
+      if (entry.kind === "quiz") {
+        if (typeof entry.vote === "boolean")
+          entry.correct = entry.vote === (entry.amount === 1);
+        delete entry.amount;
+      }
+    }
+    return reply(feed);
   } catch {
     return reply(null, 403);
   }

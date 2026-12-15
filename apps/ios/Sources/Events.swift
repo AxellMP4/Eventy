@@ -386,11 +386,19 @@ struct EventEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var event: Event
     let new: Bool
+    @State private var choice:Occasion?
     @State private var deleting = false
     @State private var error: String?
     var body: some View {
         NavigationStack {
             Form {
+                if new {
+                    Menu("Partir d’un modèle",systemImage:"wand.and.stars") {
+                        ForEach(Occasion.allCases,id:\.self) { item in Button(item.rawValue){choice=item} }
+                    }.confirmationDialog("Remplacer le style, le programme, la capacité et le formulaire du brouillon ?",isPresented:Binding(get:{choice != nil},set:{if !$0 {choice=nil}}),titleVisibility:.visible) {
+                        if let choice { Button("Appliquer · "+choice.rawValue){choice.apply(to:&event)} }
+                    }
+                }
                 Section {
                     NavigationLink { CoverStudio(event:$event) } label: {
                         VStack(alignment:.leading,spacing:8) {

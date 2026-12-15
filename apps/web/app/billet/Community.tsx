@@ -1,5 +1,6 @@
 "use client";
 import { ZoneMap } from "../Signature";
+import { Live } from "./Live";
 import { Program } from "../GuestExperience";
 import Practical from "../Practical";
 import { Story } from "../Pulse";
@@ -15,13 +16,17 @@ type Item = {
   yes: number;
   no: number;
   vote?: boolean;
+  correct?: boolean;
 };
 const labels: Record<string, string> = {
   photo: "Album",
   meal: "Repas",
   ride: "Covoiturage",
   note: "Livre d’or",
-  song: "Playlist",
+  song: "DJ · Classement",
+  lost: "Objets perdus et trouvés",
+  challenge: "Défis photo",
+  quiz: "Quiz",
   poll: "Sondages",
   gift: "Cadeaux",
   news: "Annonces",
@@ -272,12 +277,20 @@ export function Community({
   }
   useEffect(() => {
     void run();
-    const timer = setInterval(() => void run(), 60000);
+    const timer = setInterval(
+      () => void run(),
+      ["song", "quiz", "challenge"].includes(tab) ? 12000 : 60000,
+    );
     return () => {
-      version.current++;
       clearInterval(timer);
     };
-  }, []);
+  }, [tab]);
+  useEffect(
+    () => () => {
+      version.current++;
+    },
+    [],
+  );
   function switchTo(k: string) {
     select(k);
     write("");
@@ -285,7 +298,7 @@ export function Community({
     setImage("");
   }
   const options = finished
-    ? ["memories", "photo", "note", "news", "award", "song", "rating"]
+    ? ["memories", "lost", "photo", "note", "news", "award", "song", "rating"]
     : Object.keys(labels)
         .filter((k) => k !== "rating")
         .concat("memories");
@@ -293,6 +306,7 @@ export function Community({
   if (["award", "song"].includes(tab)) entries.sort((a, b) => b.yes - a.yes);
   return (
     <section className="community">
+      {!finished && <Live />}
       {guide && !finished && used && (
         <div className="onsite">
           <h2>Sur place</h2>
@@ -345,6 +359,7 @@ export function Community({
             [
               "note",
               "photo",
+              "lost",
               "meal",
               "ride",
               "song",
@@ -386,29 +401,32 @@ export function Community({
                         song: "Artiste et titre",
                         ride: "Départ, horaire et moyen de contact à partager",
                         photo: "Légende de la photo",
+                        lost: "Perdu ou trouvé · description et lieu, sans coordonnées",
                         meal: "Préférences ou allergies à signaler",
                       }[tab as "note"]
                     }
                   />
                 )}
-                {tab === "photo" && (
+                {(tab === "photo" || tab === "lost") && (
                   <>
-                    <label>
-                      Photomaton · choisir avant la prise de vue
-                      <select
-                        value={frame}
-                        onChange={(e) => {
-                          setFrame(e.target.value);
-                          setImage("");
-                        }}
-                      >
-                        {["Original", "Instantané", "Galaxie", "Cinéma"].map(
-                          (f) => (
-                            <option key={f}>{f}</option>
-                          ),
-                        )}
-                      </select>
-                    </label>
+                    {tab === "photo" && (
+                      <label>
+                        Photomaton · choisir avant la prise de vue
+                        <select
+                          value={frame}
+                          onChange={(e) => {
+                            setFrame(e.target.value);
+                            setImage("");
+                          }}
+                        >
+                          {["Original", "Instantané", "Galaxie", "Cinéma"].map(
+                            (f) => (
+                              <option key={f}>{f}</option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                    )}
                     <label>
                       <input
                         type="checkbox"
@@ -429,7 +447,14 @@ export function Community({
                         if (!f) return;
                         lock(true);
                         try {
-                          setImage(await photo(f, frame, eventTitle, color));
+                          setImage(
+                            await photo(
+                              f,
+                              tab === "lost" ? "Original" : frame,
+                              eventTitle,
+                              color,
+                            ),
+                          );
                           fail("");
                         } catch {
                           fail("Sélectionnez une image plus petite.");
@@ -472,7 +497,7 @@ export function Community({
                     busy ||
                     !consent ||
                     !body.trim() ||
-                    (tab === "photo" && !image)
+                    (["photo", "lost"].includes(tab) && !image)
                   }
                 >
                   {tab === "meal"
@@ -482,8 +507,19 @@ export function Community({
               </form>
             )}
           {!entries.length && <p>Aucune publication pour le moment.</p>}
-          {entries.map((p) => (
+          {entries.map((p, i) => (
             <article key={p.id}>
+              {tab === "song" && <strong>#{i + 1} · DJ</strong>}
+              {tab === "challenge" && (
+                <button
+                  onClick={() => {
+                    switchTo("photo");
+                    write(("Défi · " + p.body).slice(0, 380));
+                  }}
+                >
+                  Répondre dans le photomaton
+                </button>
+              )}
               {p.picture && (
                 <img src={"data:image/jpeg;base64," + p.picture} alt="" />
               )}
@@ -497,7 +533,7 @@ export function Community({
               )}
               {p.visible &&
                 !finished &&
-                ["song", "poll", "award"].includes(tab) &&
+                ["song", "poll", "award", "quiz"].includes(tab) &&
                 [true, false].map((choice) => (
                   <button
                     key={String(choice)}
@@ -505,9 +541,24 @@ export function Community({
                     aria-pressed={p.vote === choice}
                     onClick={() => run("vote", { id: p.id, choice })}
                   >
-                    {choice ? "Oui · " + p.yes : "Non · " + p.no}
+                    {tab === "quiz"
+                      ? choice
+                        ? "Vrai · " + p.yes
+                        : "Faux · " + p.no
+                      : tab === "song"
+                        ? choice
+                          ? "♥ " + p.yes
+                          : "Passer · " + p.no
+                        : choice
+                          ? "Oui · " + p.yes
+                          : "Non · " + p.no}
                   </button>
                 ))}
+              {tab === "quiz" && typeof p.correct === "boolean" && (
+                <strong role="status">
+                  {p.correct ? "Bonne réponse !" : "Essaie encore"}
+                </strong>
+              )}
               {tab === "gift" && (
                 <button
                   disabled={busy || (!p.vote && p.yes > 0)}

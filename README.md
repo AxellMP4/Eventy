@@ -14,6 +14,16 @@
 
 [Portail privé HTTPS](https://eventy-axellmp4.netlify.app) · [Introduction filmée](docs/iphone/introduction.mp4) · [Vue globale](docs/iphone/synthese.png)
 
+## Eventy 2.1 · Signature
+
+Dans **Nouvel événement**, partez d’un anniversaire, d’un mariage, d’un festival ou d’une soirée privée. Ajustez les horaires et les zones dans le studio. L’invitation propose un plan schématique, une recherche dans les renseignements fournis et un rappel calendrier par étape. Le billet change de paysage à l’inclinaison. Le QR reste fixe.
+
+**Organisation et équipe** regroupe le plan de salle, le budget par place, les publications et le direct. L’appel d’un groupe dans la file virtuelle ne consomme aucune place. Le contrôle par QR reste nécessaire. La vague Flash se déclenche sur les billets ouverts avec consentement. Les effets et les actualisations dépendent de la connexion.
+
+Le **photomaton** applique le cadre sur l’appareil avant envoi. Les photos, objets perdus et titres proposés passent par la modération. Recap reprend les souvenirs approuvés. **Activité → Stats** propose la chronologie des contrôles, les parcours entre portes et un rapport PDF agrégé.
+
+Les migrations `20261215191500_signature_seating.sql` et `20261215193200_signature_live.sql` suivent celles de Pulse. Le [suivi interactif](docs/suivi.html#signature) détaille les fonctions intégrées et les validations encore ouvertes.
+
 ## Eventy 2.0 · Pulse
 
 **Scanner** propose une visée plein écran, la lampe, le zoom, le contrôle en rafale et les cinq derniers résultats de la session. Choisissez le nombre à admettre dans les options avant de scanner un groupe fractionné. Par défaut, le prochain scan admet toutes les places restantes. La sortie concerne le groupe présent. Un badge peut être exigé pour la porte configurée. Cette règle se base sur le nom de porte déclaré par le contrôleur.

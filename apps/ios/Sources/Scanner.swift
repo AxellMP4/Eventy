@@ -44,6 +44,7 @@ struct ScannerView: View {
     @GestureState private var magnification:CGFloat=1
     @State private var zoom:CGFloat=1
     @State private var torch=false
+    @State private var directory=false
     @State private var history=false
     @State private var immersive=false
     @State private var notes:[GateNote]=[]
@@ -61,7 +62,7 @@ struct ScannerView: View {
     @Environment(\.accessibilityReduceMotion) var reduced
     @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
     private var running:Bool {
-        camera && online && gateField==nil && !paused && !history && !importing && !typing && typed.isEmpty && phase == .active && desk.tab == 3 && !unavailable && !reading && imported == nil && desk.event?.canScan == true
+        camera && online && !directory && gateField==nil && !paused && !history && !importing && !typing && typed.isEmpty && phase == .active && desk.tab == 3 && !unavailable && !reading && imported == nil && desk.event?.canScan == true
     }
     private func signal(_ op:String) async {
         guard let id=desk.activeID,let client=desk.source as? Supabase else{return}
@@ -71,6 +72,18 @@ struct ScannerView: View {
             if op=="sync" {pendingSync=false}
             notice=op=="zone" ? "Règle enregistrée pour cette porte" : "Signalement transmis à l’équipe"
         } catch {notice="Envoi impossible · contrôlez le réseau"}
+    }
+    private var headcount:some View {
+        VStack {
+            if let n=station.inside {
+                Label("\(n) sur place",systemImage:"person.2.fill").font(.caption.bold().monospacedDigit())
+                    .padding(.horizontal,12).padding(.vertical,7).liquid(.black.opacity(0.35))
+            }
+            if let n=station.duplicates,n>=3 {
+                Label("\(n) doublons en 5 min",systemImage:"exclamationmark.triangle.fill")
+                    .font(.caption.bold()).foregroundStyle(.orange).padding(6).background(.black.opacity(0.85),in:Capsule())
+            }
+        }.foregroundStyle(LensPalette.ivory).allowsHitTesting(false)
     }
     private var controls:some View {
         LensTools(paused:$paused,torch:$torch,history:$history,left:$left,festival:$festival,burst:$burst,
@@ -101,7 +114,7 @@ struct ScannerView: View {
                         .font(.subheadline.bold()).lineLimit(1).padding(.horizontal,16).frame(minHeight:44)
                         .foregroundStyle(leaving ? .orange:LensPalette.ivory).liquid(.black.opacity(0.32))
                     Text(desk.event?.name ?? "").font(.headline).lineLimit(1).shadow(radius:2)
-                    PulseLens()
+                    PulseLens().overlay(alignment:.top){headcount}
                     Text(count == 0 ? "Un QR à la fois" : "\(count) place(s)").font(.headline)
                     controls
                     if !notice.isEmpty {Text(notice).font(.caption)}
@@ -125,6 +138,9 @@ struct ScannerView: View {
         .tint(LensPalette.champagne)
         .toolbar(immersive && running ? .hidden:.automatic,for:.tabBar)
         .toolbar(immersive && running ? .hidden:.automatic,for:.navigationBar)
+        .sheet(isPresented:$directory) {
+            if let e=desk.event,e.delegation==nil,!privacy { GateDirectory(id:e.id) }
+        }
         .sheet(isPresented:$history) {
             NavigationStack {
                 List(notes){ note in
@@ -144,7 +160,7 @@ struct ScannerView: View {
             if device.isEmpty {device=UUID().uuidString}
             while !Task.isCancelled {
                 if pendingSync {await signal("sync")}
-                if let info:Station=try? await client.pulse(id,["op":"station","door":door.clean,"device":device]),!Task.isCancelled {station=info}
+                if let info:Station=try? await client.pulse(id,["op":"station","door":door.clean,"device":device]),!Task.isCancelled {station=info} else if !Task.isCancelled {station=Station()}
                 try? await Task.sleep(for:.seconds(15))
             }
         }
@@ -158,6 +174,10 @@ struct ScannerView: View {
         .eventyPage(desk.evening ? "Mode soirée" : "Scanner")
         .toolbar{
             if let event=desk.event,event.delegation==nil {
+                if !privacy {
+                    Button("Chercher un invité",systemImage:"magnifyingglass"){directory=true}
+                        .disabled(checking || entry != nil)
+                }
                 NavigationLink {Radio(event:event)} label:{Image(systemName:"waveform").accessibilityLabel("Radio")}
             }
         }
@@ -330,7 +350,7 @@ struct ScannerView: View {
                             Button("Simuler un QR inconnu") { verify("invalid",event) }
                         } else {
                             if running {
-                                PulseLens().frame(height:max(242,min(height-307,476)))
+                                PulseLens().frame(height:max(242,min(height-307,476))).overlay(alignment:.top){headcount}
                                 VStack(spacing:6) {
                                     Text("Présentez un billet").font(.headline)
                                     HStack(spacing:8) {
@@ -378,7 +398,7 @@ struct ScannerView: View {
         }
     }
     private func resetSession() {
-        zoom=1;gateField=nil;torch=false;immersive=false;notes=[];history=false;notice="";count=0;station=Station();zone="";pendingSync=false
+        directory=false;zoom=1;gateField=nil;torch=false;immersive=false;notes=[];history=false;notice="";count=0;station=Station();zone="";pendingSync=false
         cycle = UUID()
         leaving = false
         checking = false
@@ -421,6 +441,13 @@ struct ScannerView: View {
                 guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
                 latency = start.duration(to:.now)
                 checking = false
+                if let client=desk.source as? Supabase, !device.isEmpty {
+                    Task {
+                        let current=cycle
+                        if let info:Station=try? await client.pulse(event.id,["op":"station","door":gateName,"device":device]),
+                           current==cycle, desk.activeID==event.id, running {station=info}
+                    }
+                }
                 entry = result
                 Task { await desk.refresh() }
             } catch is SessionExpired { desk.expired = true }

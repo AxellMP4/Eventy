@@ -58,6 +58,8 @@ struct PrismaticInk: View {
 struct Keepsake: View {
     let event:Event
     var time:Date?
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var stamped=false
     var body: some View {
         HStack(spacing:0) {
             TicketArt(event:event).frame(minHeight:118).overlay(alignment:.bottomLeading) { Text(event.name).font(.headline).padding(12).shadow(radius:2) }
@@ -68,6 +70,9 @@ struct Keepsake: View {
             }.multilineTextAlignment(.center).padding(10).frame(width:112)
              .overlay(RoundedRectangle(cornerRadius:8).strokeBorder(style:StrokeStyle(lineWidth:1,dash:[4,3])))
              .foregroundStyle(event.ticketAccent).rotationEffect(.degrees(-5)).padding(9)
+             .scaleEffect(stamped || reduced || time==nil ? 1:1.55)
+             .opacity(stamped || reduced || time==nil ? 1:0)
+             .onAppear{withAnimation(reduced ? nil:.spring(duration:0.39,bounce:0.3)){stamped=true}}
         }.background(Color(ticketRGB:event.ticketTheme.base)).clipShape(RoundedRectangle(cornerRadius:time == nil ? 0 : 20))
     }
 }
