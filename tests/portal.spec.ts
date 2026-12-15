@@ -117,3 +117,82 @@ test("Billet personnel, présentation puis révocation", async ({ page }) => {
     await db.end();
   }
 });
+
+test("Deux sites distincts à 320 px, inscriptions et absence visibles dans l’app", async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.TEST_DATABASE_URL || !process.env.PORTAL_DATABASE_URL,
+    "Base de test requise",
+  );
+  const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+  await db.connect();
+  try {
+    expect((await db.query("select current_database() as db")).rows[0].db).toBe(
+      "evenements_test",
+    );
+    await db.query(
+      "select set_config('request.jwt.claim.sub',user_id::text,false) from eventy_private.organizer",
+    );
+    await page.setViewportSize({ width: 320, height: 780 });
+    const ids: string[] = [];
+    for (const name of ["Soirée jazz", "Brunch du dimanche"]) {
+      const {
+        rows: [e],
+      } = await db.query(
+        `insert into events(owner_id,name,venue,starts_at,ends_at,published,registration_open,question,ask_email,max_extra,rsvp,intro,practical)
+     select user_id,$1,'Paris',now()+interval '1 day',now()+interval '2 days',true,true,'Votre chanson ?',true,2,true,'Bienvenue','Entrée B' from eventy_private.organizer returning *`,
+        [name],
+      );
+      ids.push(e.id);
+      await page.goto("/i/" + e.slug);
+      await expect(page.getByRole("heading", { name })).toBeVisible();
+      await expect(page.getByText("Entrée B")).toBeVisible();
+      await page.getByText("Répondre à l’invitation").click();
+      await page.getByLabel("Prénom").fill("Lina");
+      await page.getByLabel("Nom", { exact: true }).fill("Essai");
+      await page.getByLabel("Téléphone").fill("06 39 98 00 04");
+      await page.getByLabel("Adresse e-mail").fill("lina@example.org");
+      await page.getByLabel("Votre chanson").fill("Jazz");
+      if (ids.length === 1)
+        await page.getByLabel("Accompagnants").selectOption("2");
+      else await page.getByLabel("Votre réponse").selectOption("no");
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(320);
+      await page
+        .getByText(
+          ids.length === 1 ? "Envoyer ma demande" : "Signaler mon absence",
+        )
+        .click();
+      await expect(page.getByRole("status")).toContainText(name);
+      await expect(page.getByRole("img")).toHaveCount(0);
+    }
+    const {
+      rows: [{ snapshot }],
+    } = await db.query("select public.eventy_snapshot() snapshot");
+    const people = snapshot.guests.filter((g: { event_id: string }) =>
+      ids.includes(g.event_id),
+    );
+    expect(people).toHaveLength(2);
+    expect(people).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          event_id: ids[0],
+          status: "pending",
+          companions: 2,
+          answer: "Jazz",
+          ticket_id: null,
+        }),
+        expect.objectContaining({
+          event_id: ids[1],
+          absent: true,
+          companions: 0,
+          ticket_id: null,
+        }),
+      ]),
+    );
+  } finally {
+    await db.end();
+  }
+});

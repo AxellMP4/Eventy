@@ -2,19 +2,48 @@
 import { useState } from "react";
 import { requestSeat } from "./request";
 
-export default function Form({ slug }: { slug?: string }) {
+export default function Form({
+  slug,
+  name,
+  askEmail,
+  rsvp,
+  question,
+  maxExtra = 0,
+}: {
+  slug?: string;
+  name: string;
+  askEmail?: boolean;
+  rsvp?: boolean;
+  question?: string;
+  maxExtra?: number;
+}) {
   const [step, setStep] = useState<"intro" | "form" | "done">("intro");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [absent, setAbsent] = useState(false);
   const demo = !slug;
   if (step === "done")
     return (
       <section role="status">
-        <h2>{demo ? "Demande simulée" : "Demande reçue"}</h2>
+        <h2>
+          {demo
+            ? "Demande simulée"
+            : absent
+              ? "Réponse reçue"
+              : "Demande reçue"}
+        </h2>
+        <strong>{name}</strong>
         <p>
-          Votre demande reste en attente de validation par l’organisateur. Seul
-          un billet personnel permettra d’entrer.
+          {absent
+            ? "Merci d’avoir prévenu l’organisateur. Aucun billet n’est délivré pour une absence."
+            : "Votre demande reste en attente de validation par l’organisateur. Seul un billet personnel permettra d’entrer."}
         </p>
+        {!demo && (
+          <p className="note">
+            Une seule réponse par numéro. Pour la modifier, contactez
+            l’organisateur.
+          </p>
+        )}
         {demo && (
           <button onClick={() => setStep("intro")}>Revoir l’invitation</button>
         )}
@@ -50,6 +79,19 @@ export default function Form({ slug }: { slug?: string }) {
         }
       }}
     >
+      {rsvp && (
+        <label>
+          Votre réponse
+          <select
+            name="attendance"
+            value={absent ? "no" : "yes"}
+            onChange={(event) => setAbsent(event.target.value === "no")}
+          >
+            <option value="yes">Je souhaite participer</option>
+            <option value="no">Je ne pourrai pas venir</option>
+          </select>
+        </label>
+      )}
       <div className="pair">
         <label>
           Prénom
@@ -88,6 +130,41 @@ export default function Form({ slug }: { slug?: string }) {
           readOnly={demo}
         />
       </label>
+      {askEmail && (
+        <label>
+          Adresse e-mail (facultatif)
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            maxLength={254}
+          />
+        </label>
+      )}
+      {!absent && maxExtra > 0 && (
+        <label>
+          Accompagnants
+          <select name="companions">
+            {Array.from({ length: maxExtra + 1 }, (_, n) => (
+              <option key={n} value={n}>
+                {n === 0 ? "Je viens seul(e)" : String(n)}
+              </option>
+            ))}
+          </select>
+          <small>
+            Un seul billet pour tout le groupe. Vous devrez entrer ensemble.
+          </small>
+        </label>
+      )}
+      {question && (
+        <>
+          <input type="hidden" name="prompt" value={question} />
+          <label>
+            {question} (facultatif)
+            <input name="answer" maxLength={300} />
+          </label>
+        </>
+      )}
       <input
         name="website"
         type="text"
@@ -98,7 +175,7 @@ export default function Form({ slug }: { slug?: string }) {
       <p className="note">
         {demo
           ? "Identité fictive. Aucune donnée transmise."
-          : "Tous les champs sont obligatoires. L’organisateur utilise vos coordonnées pour examiner votre demande et vous transmettre le billet en cas d’accord."}
+          : "Prénom, nom et téléphone obligatoires. L’organisateur utilise ces informations pour gérer les réponses et transmettre les billets. Contactez-le pour corriger ou supprimer vos données."}
       </p>
       {error && <p role="alert">{error}</p>}
       <button disabled={busy}>
@@ -106,7 +183,9 @@ export default function Form({ slug }: { slug?: string }) {
           ? "Envoi en cours…"
           : demo
             ? "Simuler la demande"
-            : "Envoyer ma demande"}
+            : absent
+              ? "Signaler mon absence"
+              : "Envoyer ma demande"}
       </button>
       <button
         className="back"
@@ -114,6 +193,7 @@ export default function Form({ slug }: { slug?: string }) {
         disabled={busy}
         onClick={() => {
           setStep("intro");
+          setAbsent(false);
           setError("");
         }}
       >

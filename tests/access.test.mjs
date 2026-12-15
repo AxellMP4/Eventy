@@ -379,3 +379,124 @@ test("Le compte web hérite uniquement des opérations du portail", async () => 
     limits: false,
   });
 });
+
+const respond = (e, fields = {}, phone = "+33600000003") =>
+  as(
+    "invitation_portal",
+    "select respond_to_site($1,'Marie','Martin',$2,null,$3)",
+    [e.slug, phone, fields],
+  );
+test("Sites séparés, même numéro, options et historique de la question", async () => {
+  const a = await event(),
+    b = await event();
+  await as("authenticated", "select save_event($1)", [
+    {
+      ...a,
+      question: "Votre chanson ?",
+      ask_email: true,
+      practical: "Entrée B",
+      intro: "Bonsoir",
+      rsvp: true,
+    },
+  ]);
+  const [site] = await as(
+    "invitation_portal",
+    "select * from invitation_site($1)",
+    [a.slug],
+  );
+  assert.equal(site.practical, "Entrée B");
+  assert.equal(site.question, "Votre chanson ?");
+  assert.equal(site.owner_id, undefined);
+  await assert.rejects(
+    respond(a, { answer: "A", prompt: "X", absent: false }),
+    /invalid_fields/,
+  );
+  await respond(a, {
+    answer: "A",
+    prompt: site.question,
+    email: "ABC@example.org",
+    absent: false,
+  });
+  await respond(a, { answer: "B", prompt: site.question, absent: false });
+  await respond(b);
+  await as("authenticated", "select save_event($1)", [
+    { ...a, question: "Autre question" },
+  ]);
+  const [{ snapshot }] = await as(
+    "authenticated",
+    "select eventy_snapshot() snapshot",
+  );
+  const matches = snapshot.guests.filter((g) =>
+    [a.id, b.id].includes(g.event_id),
+  );
+  assert.equal(matches.length, 2);
+  const g = matches.find((g) => g.event_id === a.id);
+  assert.equal(g.prompt, site.question);
+  assert.equal(g.email, "abc@example.org");
+  assert.equal(g.answer, "A");
+  assert.equal(g.status, "pending");
+  assert.equal(matches.find((g) => g.event_id === b.id).answer, null);
+  assert.equal(snapshot.events.find((e) => e.id === a.id).slug, a.slug);
+  for (const role of ["anon", "authenticated"])
+    await assert.rejects(
+      as(role, "select * from invitation_site($1)", [a.slug]),
+      /permission denied/,
+    );
+  await assert.rejects(
+    as("authenticated", "select eventy_api.save_core($1)", [a]),
+    /permission denied/,
+  );
+});
+test("Groupe, dernière place, baisse de capacité et billet unique", async () => {
+  const e = await event();
+  await as("authenticated", "select save_event($1)", [
+    { ...e, capacity: 3, max_extra: 2 },
+  ]);
+  await assert.rejects(respond(e, { companions: 3 }), /invalid_fields/);
+  await respond(e, { companions: 2 });
+  const g = await row("select * from guests where event_id=$1", [e.id]);
+  const t = await decide(g, "accepted");
+  await assert.rejects(decide(await request(e), "accepted"), /full/);
+  await assert.rejects(
+    as("authenticated", "select save_event($1)", [{ ...e, capacity: 2 }]),
+    /full/,
+  );
+  assert.equal(await scan(e, t), "valid");
+  assert.equal(await scan(e, t), "already_used");
+});
+test("Une absence déclarée ne donne jamais accès", async () => {
+  const e = await event();
+  for (const fields of [
+    { absent: true },
+    { companions: 1 },
+    { email: "a@b.fr" },
+    { answer: "non" },
+  ])
+    await assert.rejects(respond(e, fields), /invalid_fields/);
+  await as("authenticated", "select save_event($1)", [{ ...e, rsvp: true }]);
+  await respond(e, { absent: true });
+  const g = await row("select * from guests where event_id=$1", [e.id]);
+  assert.ok(g.absent);
+  await assert.rejects(decide(g, "accepted"), /invalid_transition/);
+  await assert.rejects(decide(g, "reissue"), /invalid_transition/);
+});
+test("Réémission après révocation uniquement sans passage et historique sans jeton", async () => {
+  const e = await event(),
+    g = await request(e);
+  const first = await decide(g, "accepted");
+  await decide(g, "revoked");
+  const next = await decide(g, "reissue");
+  assert.notEqual(first, next);
+  assert.equal(await scan(e, first), "revoked");
+  assert.equal(await scan(e, next), "valid");
+  await decide(g, "revoked");
+  await assert.rejects(decide(g, "reissue"), /invalid_transition/);
+  const [{ snapshot }] = await as(
+    "authenticated",
+    "select eventy_snapshot() snapshot",
+  );
+  const history = snapshot.guests.find((x) => x.id === g.id).previous_tickets;
+  assert.equal(history.length, 2);
+  assert.ok(history.some((t) => t.used_at));
+  assert.equal(JSON.stringify(history).includes("token"), false);
+});

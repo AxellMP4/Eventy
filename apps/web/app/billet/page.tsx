@@ -9,6 +9,7 @@ type Ticket =
       venue: string;
       name: string;
       qr: string;
+      seats: number;
     }
   | { status: "revoked" | "invalid" | "used" | "closed" | "unavailable" };
 const labels = {
@@ -88,7 +89,11 @@ export default function TicketPage() {
             src={ticket.qr}
             alt="QR code personnel à présenter à l’entrée"
           />
-          <p>Billet actif · Une seule entrée</p>
+          <p>
+            {ticket.seats > 1
+              ? "Groupe de " + ticket.seats + " personnes · Entrez ensemble"
+              : "Billet actif · Une seule entrée"}
+          </p>
           <p className="note">
             Présentez ce code à l’organisateur. Gardez ce lien confidentiel.
           </p>

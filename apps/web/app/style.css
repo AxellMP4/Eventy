@@ -32,7 +32,7 @@ main {
 article {
   width: 100%;
   display: grid;
-  grid-template-columns: 45% 55%;
+  grid-template-columns: minmax(0, 45%) minmax(0, 55%);
   border: 1px solid #29313e;
   border-radius: 26px;
   overflow: hidden;
@@ -107,6 +107,7 @@ p {
   margin: 14px 0 0;
 }
 button,
+select,
 input {
   font: inherit;
   width: 100%;
@@ -138,6 +139,7 @@ button span {
   color: #b9d8ff;
   margin-top: 6px;
 }
+select,
 input {
   background: #090d14;
   color: white;
@@ -150,6 +152,7 @@ label {
   font-size: 0.88rem;
   color: #d9e3f0;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 form .note {
   margin: 0 0 18px;
@@ -215,4 +218,50 @@ form .note {
   height: auto;
   max-width: 320px;
   border-radius: 14px;
+}
+
+.cover {
+  position: relative;
+}
+.cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.intro,
+.details {
+  white-space: pre-line;
+}
+.details:first-letter {
+  text-transform: none;
+}
+small {
+  display: block;
+  font-size: 0.85rem;
+  margin: 4px 0 12px;
+  color: #b0bbca;
+}
+dd small {
+  margin-bottom: 0;
+}
+.deadline {
+  margin: 0 0 14px;
+}
+@media (max-width: 360px) {
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .content {
+    padding: 18px;
+  }
+  h1 {
+    font-size: 2.5rem;
+  }
 }

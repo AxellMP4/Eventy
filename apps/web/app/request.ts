@@ -41,16 +41,42 @@ export async function requestSeat(slug: string, data: FormData) {
     return "Vérifiez votre prénom et votre nom.";
   if (!/^\+[1-9]\d{7,14}$/.test(phone))
     return "Indiquez un numéro français à 10 chiffres ou un numéro avec son indicatif international.";
+  const email = field("email").toLowerCase(),
+    answer = field("answer"),
+    prompt = field("prompt");
+  const extra = field("companions") || "0",
+    attendance = field("attendance");
+  if (
+    email &&
+    (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+  )
+    return "Vérifiez votre adresse e-mail.";
+  if (
+    !/^(?:[0-9]|10)$/.test(extra) ||
+    answer.length > 300 ||
+    prompt.length > 140 ||
+    !["", "yes", "no"].includes(attendance)
+  )
+    return "Vérifiez votre réponse et le nombre d’accompagnants.";
   try {
-    await portal().query("select public.request_seat($1,$2,$3,$4,$5)", [
+    await portal().query("select public.respond_to_site($1,$2,$3,$4,$5,$6)", [
       slug,
       first,
       last,
       phone,
       await sourceKey(slug),
+      {
+        email,
+        answer,
+        prompt,
+        companions: Number(extra),
+        ...(attendance ? { absent: attendance === "no" } : {}),
+      },
     ]);
     return null;
   } catch (error) {
+    if (error instanceof Error && error.message === "invalid_fields")
+      return "Les options du formulaire ont changé. Actualisez la page et vérifiez vos réponses.";
     if (error instanceof Error && error.message === "rate_limited")
       return "Trop de demandes rapprochées. Réessayez dans une minute.";
     return error instanceof Error && error.message === "registration_closed"

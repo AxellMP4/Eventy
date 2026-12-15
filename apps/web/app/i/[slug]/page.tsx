@@ -12,9 +12,9 @@ export default async function Page({
   const { slug } = await params;
   if (!isSlug(slug)) notFound();
   const { rows } = await portal().query<EventDetails>(
-    "select * from public.invitation($1)",
+    "select * from public.invitation_site($1)",
     [slug],
   );
   if (!rows[0]) notFound();
-  return <Invitation event={rows[0]} slug={slug} />;
+  return <Invitation key={slug} event={rows[0]} slug={slug} />;
 }
