@@ -109,3 +109,20 @@ Le scanner iOS nécessite une caméra autorisée et un appareil compatible avec 
 Le projet utilise le dépôt à sa racine et le répertoire de paquet `apps/web`. La commande de compilation et le répertoire publié sont déclarés dans `netlify.toml`. Pour déployer depuis un poste Netlify déjà relié, utiliser `netlify deploy --prod --filter @eventy/web`. Vérifier les crédits disponibles avant de déployer. Le filtre Git ne concerne que les déploiements continus, une fois le dépôt relié.
 
 Le contexte de production doit contenir `DEMO_MODE=false` et le secret `PORTAL_DATABASE_URL` du compte limité. Aucune variable de connexion ne doit porter le préfixe `NEXT_PUBLIC_`. Pour les hôtes du pool Supabase, le serveur vérifie le nom et la chaîne TLS à partir du [certificat public Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement) dans `apps/web/app/supabase-ca.json`. Vérifier son renouvellement avant le 26 avril 2031. Ne pas désactiver le contrôle du certificat.
+
+## Sites des invités
+
+La migration `20261215114849_invitation_sites.sql` précède la mise à jour des deux clients. Les RPC historiques restent disponibles. Le serveur lit les seuls champs publics via `invitation_site`. Le formulaire envoie le slug à `respond_to_site`. La base résout elle-même l’événement et vérifie à nouveau les dates, les réglages, la question et les limites. La réponse conserve le libellé de la question au moment de l’inscription. Le booléen `absent` distingue les absences des refus dans les réponses sans billet.
+
+Le client prépare une miniature JPEG limitée à 120 000 octets. Les couvertures sont incluses dans l’instantané organisateur. Surveiller le volume de téléchargement avec de nombreuses photos. Les métadonnées des anciens billets excluent les codes et leurs empreintes. Une réémission après révocation exige une nouvelle acceptation et reste bloquée dès qu’une entrée a été enregistrée.
+
+Le canal [Supabase Realtime](https://supabase.com/docs/guides/realtime/protocol) écoute les insertions du journal sous la session de l’organisateur. Il déclenche une nouvelle lecture de l’instantané. Le contrôle des places et des billets reste transactionnel côté serveur. Les notifications internes ne nécessitent ni fournisseur SMS ni push. Le partage d’un billet dans Messages reste manuel.
+
+### Contrôles Swift hors ligne sur Mac
+
+Depuis la racine du dépôt, ces contrôles n’utilisent ni le compte organisateur ni le portail.
+
+```sh
+swiftc -D DEBUG -swift-version 6 apps/ios/Sources/{Models,MessageHistory,Desk,Demo,Supabase}.swift tests/DeskChecks.swift -o /private/tmp/eventy-desk-checks
+/private/tmp/eventy-desk-checks
+```

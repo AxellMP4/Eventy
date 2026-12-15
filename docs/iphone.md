@@ -21,6 +21,20 @@ Dans **Réglages → Interactions**, désactivez toutes les vibrations ajoutées
 
 <img src="iphone/raccourcis.png" width="300" alt="Aperçu de la carte Nuit Bleue et actions accessibles par appui prolongé">
 
+## Partager le site d’un événement
+
+Choisissez l’événement dans le calendrier, puis touchez **Site des invités → Copier le lien** sur l’accueil. L’adresse complète ouvre le site dans le navigateur. **Partager** ouvre la feuille de partage iOS. Le QR à droite permet de faire lire le lien à proximité. Un appui prolongé sur une carte publiée donne aussi accès au lien. L’adresse de base dans Réglages est commune à tous les événements et n’affiche aucun annuaire.
+
+Dans **Modifier → Site des invités → Personnaliser le site et le formulaire**, ajoutez une photo, un mot d’accueil, des informations pratiques et une question facultative. Activez les réponses d’absence et la saisie de l’e-mail au besoin. Revenez en arrière et enregistrez. Le lien ne change pas. Une copie reçoit une adresse distincte.
+
+<img src="iphone/site-invites.jpg" width="300" alt="Personnalisation du site et de son formulaire dans Eventy">
+
+**Publier l’événement** rend les informations visibles à quiconque reçoit le lien. **Ouvrir les demandes** permet de remplir le formulaire jusqu’à la clôture. Par défaut, elle coïncide avec le début de l’événement. Les visiteurs n’ont besoin ni de l’app ni d’un compte. Une réponse par numéro est enregistrée pour chaque événement. Une absence n’accorde aucune place.
+
+Les accompagnants entrent ensemble avec le titulaire du billet. Leur nombre compte dans la jauge et le scanner affiche la taille du groupe. Dans **Invités**, la liste à cocher permet de valider ou de refuser jusqu’à 25 demandes en une fois. Les décisions déjà enregistrées sont conservées si une erreur interrompt le lot. Aucun message ne part automatiquement.
+
+Les bannières de nouvelles demandes se règlent dans **Réglages → Synchronisation** et fonctionnent dans l’app ouverte. Le verrouillage facultatif avec Face ID ou le code de l’appareil ferme les fiches après passage en arrière-plan. Enregistrez avant de changer d’app.
+
 ## Voir tous les événements
 
 Sur l’accueil, ouvrez le calendrier en haut à gauche et choisissez **Tous les événements**. La synthèse additionne les fiches de chaque événement, archives comprises. Le nombre d’événements à venir ne compte que les dates publiées non archivées. Fermer la synthèse permet de reprendre l’événement sélectionné.

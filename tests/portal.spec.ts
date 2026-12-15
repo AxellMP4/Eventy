@@ -196,3 +196,30 @@ test("Deux sites distincts à 320 px, inscriptions et absence visibles dans l’
     await db.end();
   }
 });
+
+test("Suivi des 22 points repris, filtres et affichage mobile", async ({
+  page,
+}) => {
+  const { pathToFileURL } = await import("node:url");
+  for (const width of [320, 375, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(pathToFileURL(process.cwd() + "/docs/suivi.html").href);
+    const rows = page.locator("#items .row");
+    await expect(rows).toHaveCount(42);
+    await page.getByLabel("Suivre uniquement les 22 points repris").check();
+    await expect(rows).toHaveCount(22);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await page.getByRole("button", { name: /^Fait/ }).click();
+    await expect(page.locator("#items .s1, #items .s2")).toHaveCount(0);
+    await page.locator("#phase").selectOption("2");
+    await expect(
+      page.getByRole("heading", { name: "Formulaire personnalisable" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: /^Tout/ }).click();
+    await expect(
+      page.getByRole("heading", { name: "Lien d’invitation" }),
+    ).toHaveCount(0);
+  }
+});

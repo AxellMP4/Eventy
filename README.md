@@ -14,15 +14,24 @@
 
 [Portail privé HTTPS](https://eventy-axellmp4.netlify.app) · [Introduction filmée](docs/iphone/introduction.mp4) · [Vue globale](docs/iphone/synthese.png)
 
+## Obtenir le lien de son événement
+
+1. Dans **Événements**, créez ou modifiez une fiche. Ouvrez **Personnaliser le site et le formulaire** si vous souhaitez ajouter une couverture, un texte ou des questions.
+2. Activez **Publier l’événement** et **Ouvrir les demandes**, puis enregistrez.
+3. Sur **Accueil → Site des invités**, touchez **Copier le lien**, **Partager**, l’adresse pour ouvrir le site ou le QR pour le faire scanner.
+4. Suivez les demandes dans **Invités → En attente** pour cet événement. Le QR d’inscription ouvre la page. Seul le billet personnel créé après acceptation donne accès à l’événement.
+
+Chaque lien utilise le chemin `/i/<identifiant aléatoire>`. La page d’accueil du portail ne liste aucun événement. Toute personne ayant le lien peut consulter le lieu et le contenu du site publié. Fermer les demandes laisse la page visible. Dépublier, archiver ou atteindre la date de fin la rend indisponible.
+
 ## Avancement du 15 décembre 2026
 
 Pour filtrer les travaux par phase et par état, ouvrir [le tableau de suivi](docs/suivi.html) dans un navigateur depuis le dépôt téléchargé. GitHub affiche le code source du fichier HTML.
 
 | État | Périmètre |
 |---|---|
-| Fait | Installation iPhone, brouillon privé, duplication, tri, synthèse globale, halo pastel, introduction et déploiement HTTPS manuel. |
+| Fait | Installation iPhone, brouillon privé, duplication, tri, synthèse globale, halo pastel, introduction, site par événement, formulaire configurable, validation groupée, synchronisation en direct et déploiement HTTPS manuel. |
 | En cours | Retours haptiques, test de terrain, historique local des SMS, protection par source et liaison GitHub avec Netlify. |
-| À faire | Synchronisation Realtime, personnalisation des formulaires, essais de restauration et parcours complet sur deux appareils. |
+| À faire | Essais de restauration et parcours complet sur deux appareils. |
 
 ## Essayer l’app iPhone
 
@@ -44,7 +53,7 @@ Choisir le schéma **Eventy**, un simulateur iPhone et **Run**. En configuration
 | Scanner | Lecture QR avec VisionKit, saisie du lien en secours, validation atomique et refus d’un second passage |
 | Activité | Historique récent de l’événement avec filtre sur les scans |
 
-L’app utilise Supabase Auth et le trousseau iOS. Seul le compte désigné en base peut accéder aux opérations de gestion. En mode connecté, l’affichage est actualisé toutes les 15 secondes au premier plan et après une modification. Chaque scan interroge le serveur.
+L’app utilise Supabase Auth et le trousseau iOS. Seul le compte désigné en base peut accéder aux opérations de gestion. Au premier plan, Realtime signale les nouvelles activités. Une lecture complète reste prévue toutes les 15 secondes et après chaque modification. Chaque scan interroge le serveur.
 
 ## Essayer l’invitation
 
@@ -61,7 +70,7 @@ Ouvrir [localhost:3000](http://localhost:3000), choisir **Répondre à l’invit
 
 ## Avant une utilisation réelle
 
-La version de développement comprend le serveur SQL, l’app SwiftUI et le portail Next.js. Pour partager de vrais liens, il faut héberger le portail avec son compte PostgreSQL limité, puis saisir son URL HTTPS dans les réglages de l’app. L’envoi dans Messages reste manuel. Vérifier la caméra et Messages sur un iPhone physique, la confidentialité, les sauvegardes et la protection anti-abus avant ouverture aux invités.
+La version de développement comprend le serveur SQL, l’app SwiftUI et le portail Next.js. Le portail déjà hébergé utilise un compte PostgreSQL limité. L’adresse de base est préremplie dans l’app. L’envoi dans Messages reste manuel. Vérifier la caméra et Messages sur un iPhone physique, la confidentialité, les sauvegardes et la protection anti-abus avant ouverture aux invités.
 
 ## Contribuer
 
