@@ -1,5 +1,5 @@
 import SwiftUI
-import VisionKit
+
 
 enum EclipsePhase:Int {
     case before,live,after
@@ -81,29 +81,5 @@ struct EclipseStrip:View {
         switch phase {case .before:desk.filter = .pending;desk.tab=2
         case .live:desk.tab=3
         case .after:desk.scansOnly=false;desk.tab=4}
-    }
-}
-
-@MainActor final class FocusFrame {
-    private let line=CAShapeLayer()
-    func trace(_ items:[RecognizedItem],in scanner:DataScannerViewController){
-        guard let item=items.first,items.count==1 else{line.removeFromSuperlayer();return}
-        let b=item.bounds
-        let path=UIBezierPath()
-        path.move(to:b.topLeft)
-        for p in [b.topRight,b.bottomRight,b.bottomLeft]{path.addLine(to:p)}
-        path.close()
-        if line.superlayer == nil {
-            line.strokeColor=UIColor(LensPalette.champagne).cgColor
-            line.fillColor=UIColor(LensPalette.champagne).withAlphaComponent(0.1).cgColor
-            line.lineWidth=3;line.lineJoin = .round
-            scanner.overlayContainerView.layer.addSublayer(line)
-        }
-        let old=line.presentation()?.path ?? line.path
-        line.path=path.cgPath
-        if let old,!UIAccessibility.isReduceMotionEnabled {
-            let ease=CABasicAnimation(keyPath:"path");ease.fromValue=old;ease.toValue=path.cgPath;ease.duration=0.11
-            line.add(ease,forKey:"focus")
-        }
     }
 }

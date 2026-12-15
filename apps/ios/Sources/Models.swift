@@ -140,7 +140,8 @@ struct Activity: Identifiable, Codable {
     }
 }
 
-struct Snapshot: Codable {
+struct Snapshot: Codable, Sendable {
+    var workspaceVersion: String?
     var events: [Event] = []
     var guests: [Guest] = []
     var activity: [Activity] = []

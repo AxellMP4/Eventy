@@ -47,20 +47,21 @@ enum Vault {
     private(set) var addressBook:String?
     private struct Grant: Decodable { let ticketId: UUID?; let token: String? }
     static var canResume: Bool { Vault.read("session") != nil }
-    private let json: JSONDecoder = {
+    private let json = Supabase.makeDecoder()
+
+    nonisolated private static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let precise = Date.ISO8601FormatStyle(includingFractionalSeconds:true)
+        let plain = Date.ISO8601FormatStyle()
         decoder.dateDecodingStrategy = .custom { decoder in
             let raw = try decoder.singleValueContainer().decode(String.self)
-            let format = ISO8601DateFormatter()
-            format.formatOptions = [.withInternetDateTime,.withFractionalSeconds]
-            if let date = format.date(from:raw) { return date }
-            format.formatOptions = [.withInternetDateTime]
-            if let date = format.date(from:raw) { return date }
+            if let date = try? precise.parse(raw) { return date }
+            if let date = try? plain.parse(raw) { return date }
             throw Failure("Date illisible.")
         }
         return decoder
-    }()
+    }
 
     private func post(_ path: String, body: [String:Any], bearer: String? = nil) async throws -> Data {
         guard let url = URL(string:path,relativeTo:base) else { throw URLError(.badURL) }
@@ -126,7 +127,7 @@ enum Vault {
         guard !revoked else { throw SessionExpired() }
         return data
     }
-    private struct Changes: Decodable {
+    private struct Changes: Decodable, Sendable {
         let version: String
         let snapshot: Snapshot?
     }
@@ -142,9 +143,16 @@ enum Vault {
         catch is Failure where previous?.snapshot?.events.first?.delegation != nil {
             cache=nil;throw SessionExpired()
         }
-        let update = try json.decode(Changes.self,from:data)
-        if let snapshot = update.snapshot {
-            if request == readID { cache = update }
+        try Task.checkCancellation()
+        // A complete workspace may contain thousands of guests and encoded covers.
+        let update = try await Task.detached(priority:.userInitiated) {
+            try Supabase.makeDecoder().decode(Changes.self,from:data)
+        }.value
+        try Task.checkCancellation()
+        guard !revoked else {throw SessionExpired()}
+        if var snapshot = update.snapshot {
+            snapshot.workspaceVersion = update.version
+            if request == readID { cache = Changes(version:update.version,snapshot:snapshot) }
             return snapshot
         }
         guard previous?.version == update.version, let snapshot = previous?.snapshot else {
@@ -275,7 +283,7 @@ extension Supabase {
                 }
                 if message == "postgres_changes" {
                     desk.live = true
-                    await desk.refresh()
+                    desk.scheduleRefresh()
                 }
             }
         } onCancel: { socket.cancel(with:.goingAway,reason:nil) }

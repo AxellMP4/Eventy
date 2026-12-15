@@ -4,7 +4,7 @@
 
 **Une invitation partageable, une décision privée.** Le visiteur fait sa demande sur le web. L’organisateur garde la main sur chaque billet depuis son iPhone.
 
-**3.1 Éclipse** · [Suivi des 15 priorités](docs/suivi.html#eclipse) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
+**3.1.1 Éclipse** · [Scanner et stabilité](docs/suivi.html#stabilite) · [Suivi des 15 priorités](docs/suivi.html#eclipse) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
 
 Pour partager une invitation, ouvrir l’événement et copier son lien dans « Site des invités ». L’adresse d’accueil du portail ne contient aucun identifiant d’événement.
 

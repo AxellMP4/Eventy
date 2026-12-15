@@ -19,6 +19,19 @@ import SwiftUI
     var incoming: UUID?
     private(set) var completedChanges = 0
     private var revision = 0
+    @ObservationIgnored private var scheduledRefresh: Task<Void,Never>?
+    @ObservationIgnored private var refreshing = false
+    @ObservationIgnored private var refreshAgain = false
+
+    // One trailing read per burst even when both the scanner and Realtime report it.
+    func scheduleRefresh() {
+        guard scheduledRefresh == nil, !expired else { return }
+        scheduledRefresh = Task { [weak self] in
+            do { try await Task.sleep(for:.milliseconds(320)) } catch { return }
+            self?.scheduledRefresh = nil
+            await self?.refresh()
+        }
+    }
 
     init(_ repo: any Repository, demo: Bool = false) {
         source = repo
@@ -30,6 +43,12 @@ import SwiftUI
     var feed: [Activity] { data.activity.filter { $0.eventId == activeID } }
     func count(_ status: Status) -> Int { people.filter { $0.status == status }.count }
     func apply(_ snapshot: Snapshot) {
+        if let version = snapshot.workspaceVersion, version == data.workspaceVersion {
+            synced = .now
+            stale = false
+            DoorLive.update(self)
+            return
+        }
         if synced != nil && UserDefaults.standard.bool(forKey:"incomingAlerts") {
             let existing = Set(data.guests.map(\.id))
             if let guest = snapshot.guests.first(where: { $0.status == .pending && !existing.contains($0.id) }),
@@ -47,21 +66,32 @@ import SwiftUI
         DoorLive.update(self)
     }
     func refresh() async {
-        guard !busy && !expired else { return }
+        guard !expired, !Task.isCancelled else {return}
+        if refreshing || busy {refreshAgain=true;return}
+        scheduledRefresh?.cancel()
+        scheduledRefresh=nil
+        refreshing=true
+        defer {
+            refreshing=false
+            if refreshAgain && !busy {refreshAgain=false;scheduleRefresh()}
+        }
         revision += 1
         let request = revision
         do {
             let update = try await source.load()
-            if request == revision { apply(update) }
+            if request == revision && !Task.isCancelled { apply(update) }
         } catch is SessionExpired { expired = true }
-        catch { if request == revision { stale = true } }
+        catch { if request == revision && !Task.isCancelled { stale = true } }
     }
     @discardableResult
     func change(_ operation: () async throws -> Void) async -> Bool {
         guard !busy else { return false }
         busy = true
         revision += 1
-        defer { busy = false }
+        defer {
+            busy = false
+            if refreshAgain && !refreshing {refreshAgain=false;scheduleRefresh()}
+        }
         do {
             try await operation()
             completedChanges += 1

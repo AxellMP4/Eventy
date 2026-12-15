@@ -20,6 +20,13 @@ final class MessageHistory {
     private let file: URL?
     private(set) var receipts: [MessageReceipt] = []
     private(set) var saveFailed = false
+    var latestByTicket: [UUID:MessageReceipt.Status] {
+        var index: [UUID:MessageReceipt.Status] = [:]
+        for receipt in receipts {
+            if let id=receipt.ticket,index[id]==nil {index[id]=receipt.status}
+        }
+        return index
+    }
 
     init(localOnly: Bool, rehearsal: Bool = false) {
         file = localOnly ? nil : URL.applicationSupportDirectory.appending(path: rehearsal ? "rehearsal-messages.json" : "message-history.json")

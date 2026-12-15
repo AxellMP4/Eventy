@@ -20,13 +20,14 @@ enum Ambiance: String, CaseIterable {
 }
 
 struct Panorama: View {
+    @Environment(Desk.self) private var desk
     let event: Event
     var distance: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
     var body: some View {
-        let moving = !reduced && phase == .active && event.motion != 0
-        Landscape(event:event, localSky:true)
+        let moving = !reduced && phase == .active && desk.tab == 0 && event.motion != 0
+        Landscape(event:event, live:moving, localSky:true)
             .scaleEffect(moving ? 1.12 : 1)
             .offset(y:moving ? distance * 9 : 0)
             .overlay {

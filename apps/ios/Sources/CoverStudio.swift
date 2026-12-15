@@ -1,26 +1,81 @@
 import SwiftUI
 import PhotosUI
 
-// Le catalogue local ne transite jamais dans l'instantané Supabase.
-@MainActor enum Artwork {
-    static func atlas(_ n:Int)->CGImage? {
-        guard let file=Bundle.main.url(forResource:"Landscapes"+(n==0 ? "":String(n)),withExtension:"jpg") else{return nil}
-        return UIImage(contentsOfFile:file.path)?.cgImage
+// Une seule planche en mémoire. Chaque vignette possède ses pixels et ne retient
+// pas toute la planche JPEG après un changement de famille.
+actor Artwork {
+    static let shared = Artwork()
+    private let tiles = NSCache<NSString,UIImage>()
+    private let sheets = NSCache<NSNumber,UIImage>()
+
+    private init() {
+        tiles.totalCostLimit = 36 * 1024 * 1024
+        tiles.countLimit = 32
+        sheets.countLimit = 1
     }
-    static let cache = NSCache<NSString,UIImage>()
-    static func image(_ index: Int, photo: String = "") -> UIImage? {
+
+    private func atlas(_ n:Int) -> CGImage? {
+        let key = NSNumber(value:n)
+        if let source=sheets.object(forKey:key) {return source.cgImage}
+        sheets.removeAllObjects()
+        guard let file=Bundle.main.url(forResource:"Landscapes"+(n==0 ? "":String(n)),withExtension:"jpg"),
+              let image=UIImage(contentsOfFile:file.path) else{return nil}
+        sheets.setObject(image,forKey:key)
+        return image.cgImage
+    }
+
+    func image(_ index:Int,photo:String="") -> UIImage? {
+        guard !Task.isCancelled else {return nil}
         let key = (photo.isEmpty ? "scene-\(index)" : photo) as NSString
-        if let cached = cache.object(forKey:key) { return cached }
-        let result: UIImage
-        if !photo.isEmpty, let data = Data(base64Encoded:photo), let custom = UIImage(data:data) {
-            result = custom
-        } else if Scenery.names.indices.contains(index),
-                  let crop = atlas(index/36)?.cropping(to:CGRect(x:index%6*1000,y:index%36/6*420,width:1000,height:420)) {
-            result = UIImage(cgImage:crop)
-        } else { return nil }
-        cache.countLimit = 44
-        cache.setObject(result,forKey:key)
-        return result
+        if let cached=tiles.object(forKey:key) {return cached}
+        let image: UIImage
+        if !photo.isEmpty,let data=Data(base64Encoded:photo),let original=UIImage(data:data) {
+            image=original.preparingForDisplay() ?? original
+        } else {
+            guard Scenery.names.indices.contains(index),
+                  let crop=atlas(index/36)?.cropping(to:CGRect(x:index%6*1000,y:index%36/6*420,width:1000,height:420)),
+                  let context=CGContext(data:nil,width:1000,height:420,bitsPerComponent:8,bytesPerRow:0,
+                    space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)
+            else {return nil}
+            context.draw(crop,in:CGRect(x:0,y:0,width:1000,height:420))
+            guard let copy=context.makeImage() else{return nil}
+            image=UIImage(cgImage:copy)
+        }
+        let cost=image.cgImage.map{$0.bytesPerRow * $0.height} ?? 0
+        tiles.setObject(image,forKey:key,cost:cost)
+        return image
+    }
+}
+
+private struct CoverSource: Equatable {
+    let index:Int
+    let photo:String
+}
+
+private struct CoverImage:View {
+    let index:Int
+    var photo=""
+    @State private var displayed:CoverSource?
+    @State private var image:UIImage?
+
+    var body:some View {
+        let source=CoverSource(index:index,photo:photo)
+        GeometryReader { geo in
+            if source==displayed,let image {
+                Image(uiImage:image).resizable().scaledToFill()
+                    .frame(width:geo.size.width,height:geo.size.height,alignment:photo.isEmpty ? .trailing:.center)
+                    .clipped()
+            } else {
+                Color.black.opacity(0.25)
+            }
+        }
+        .task(id:source) {
+            guard displayed != source || image == nil else{return}
+            let next=await Artwork.shared.image(index,photo:photo)
+            guard !Task.isCancelled else{return}
+            image=next
+            displayed=source
+        }
     }
 }
 
@@ -34,10 +89,8 @@ struct Landscape: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                if let image = Artwork.image(event.art, photo:event.cover) {
-                    Image(uiImage:image).resizable().scaledToFill()
-                        .frame(width:proxy.size.width,height:proxy.size.height,alignment:event.cover.isEmpty ? .trailing : .center)
-                        .clipped()
+                if !event.cover.isEmpty || Scenery.names.indices.contains(event.art) {
+                    CoverImage(index:event.art,photo:event.cover)
                 } else if localSky {
                     TimelineView(.periodic(from:.now,by:300)) { context in
                         let calendar = Calendar.current
@@ -218,14 +271,12 @@ struct CoverStudio: View {
             withAnimation(reduced ? nil : .snappy) { event.cover = ""; event.art = index }
         } label: {
             VStack(alignment:.leading,spacing:5) {
-                if let image = Artwork.image(index) {
-                    Image(uiImage:image).resizable().aspectRatio(1000/420,contentMode:.fit)
+                CoverImage(index:index).aspectRatio(1000/420,contentMode:.fit)
                         .clipShape(RoundedRectangle(cornerRadius:13))
                         .overlay { RoundedRectangle(cornerRadius:13).strokeBorder(selected ? Color.ice : .white.opacity(0.16),lineWidth:selected ? 2 : 1) }
                         .overlay(alignment:.topTrailing) {
                             if selected { Image(systemName:"checkmark.circle.fill").foregroundStyle(.black,Color.ice).padding(6) }
                         }
-                }
                 Text(Scenery.names[index]).font(.caption.bold()).foregroundStyle(selected ? Color.ice : .white)
             }
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])

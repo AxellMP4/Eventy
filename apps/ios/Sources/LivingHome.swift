@@ -49,7 +49,7 @@ struct LivingHome: View {
                 }.accessibilityLabel("Modifier l’événement").padding(8)
             }.id(event.id).transition(reduced ? .opacity : .asymmetric(insertion:.move(edge:.trailing).combined(with:.opacity),removal:.move(edge:.leading).combined(with:.opacity)))
             .onGeometryChange(for:CGFloat.self) { g in
-                max(0,min(1,-g.frame(in:.scrollView).minY/130))
+                (max(0,min(1,-g.frame(in:.scrollView).minY/130))*16).rounded()/16
             } action: { scrollTint = reduced ? 0 : $0 }
             EclipseStrip(event:event).id(event.id)
             HStack(spacing:10) {

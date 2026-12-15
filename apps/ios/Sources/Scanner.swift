@@ -35,6 +35,10 @@ struct ScannerView: View {
     @FocusState private var typing: Bool
     @State private var unavailable = false
     @State private var checking = false
+    @State private var slow = false
+    @State private var framing = ScanHint.ready
+    @State private var gateRequest: Task<Void,Never>?
+    @State private var photoRequest: Task<Void,Never>?
     @State private var entry: Entry?
     @State private var typed = ""
     @State private var retryCode: String?
@@ -42,8 +46,11 @@ struct ScannerView: View {
     @State private var latency: Duration?
     private enum GateField {case door,badge}
     @FocusState private var gateField:GateField?
-    @GestureState private var magnification:CGFloat=1
-    @State private var zoom:CGFloat=1
+    @State private var zoom = LensZoom()
+    @State private var editingGate = false
+    @State private var stationRefresh: Task<Void,Never>?
+    @State private var stationRevision = UUID()
+    @State private var torchUpdate: Task<Void,Never>?
     @State private var torch=false
     @State private var multi=false
     @State private var directory=false
@@ -64,7 +71,44 @@ struct ScannerView: View {
     @Environment(\.accessibilityReduceMotion) var reduced
     @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
     private var running:Bool {
-        camera && online && !multi && !directory && gateField==nil && !paused && !history && !importing && !typing && typed.isEmpty && phase == .active && desk.tab == 3 && !unavailable && !reading && imported == nil && desk.event?.canScan == true
+        camera && online && !editingGate && !multi && !directory && gateField==nil && !paused && !history && !importing && !typing && typed.isEmpty && phase == .active && desk.tab == 3 && !unavailable && !reading && imported == nil && desk.event?.canScan == true
+    }
+    private var gateName: String { door.clean.isEmpty ? "Entrée principale" : door.clean }
+    private var gateSettings: some View {
+        NavigationStack {
+            Form {
+                Section("Point de contrôle") {
+                    TextField("Porte",text:$door).submitLabel(.done)
+                    Toggle("Enregistrer les sorties",isOn:$leaving)
+                }
+                if desk.event?.delegation == nil {
+                    Section("Accès par badge") {
+                        TextField("Badge exigé · vide pour tous",text:$zone)
+                        Button("Appliquer à cette porte") {Task{await signal("zone")}}
+                            .disabled(door.clean.isEmpty || !online)
+                        if !notice.isEmpty { Text(notice).font(.footnote) }
+                    }
+                }
+            }
+            .navigationTitle("Porte et accès").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Terminé"){editingGate=false} }
+        }.presentationDetents([.medium,.large])
+    }
+    private func updateTorch(_ on:Bool) {
+        torchUpdate?.cancel()
+        torchUpdate = Task {
+            let success = await GateTorch.shared.set(on)
+            guard !Task.isCancelled, on, !success, torch else {return}
+            torch=false
+            notice="Lampe indisponible"
+        }
+    }
+    private func refreshStation(_ client:Supabase,id:UUID,gate:String) async {
+        let request=UUID()
+        stationRevision=request
+        let info:Station?=try? await client.pulse(id,["op":"station","door":gate,"device":device])
+        guard !Task.isCancelled,request==stationRevision,desk.activeID==id,running,gate==gateName else{return}
+        station=info ?? Station()
     }
     private func signal(_ op:String) async {
         guard let id=desk.activeID,let client=desk.source as? Supabase else{return}
@@ -74,18 +118,6 @@ struct ScannerView: View {
             if op=="sync" {pendingSync=false}
             notice=op=="zone" ? "Règle enregistrée pour cette porte" : "Signalement transmis à l’équipe"
         } catch {notice="Envoi impossible · contrôlez le réseau"}
-    }
-    private var headcount:some View {
-        VStack {
-            if let n=station.inside {
-                Label("\(n) sur place",systemImage:"person.2.fill").font(.caption.bold().monospacedDigit())
-                    .padding(.horizontal,12).padding(.vertical,7).liquid(.black.opacity(0.35))
-            }
-            if let n=station.duplicates,n>=3 {
-                Label("\(n) doublons en 5 min",systemImage:"exclamationmark.triangle.fill")
-                    .font(.caption.bold()).foregroundStyle(.orange).padding(6).background(.black.opacity(0.85),in:Capsule())
-            }
-        }.foregroundStyle(LensPalette.ivory).allowsHitTesting(false)
     }
     private var controls:some View {
         LensTools(paused:$paused,torch:$torch,history:$history,left:$left,festival:$festival,burst:$burst,
@@ -99,7 +131,7 @@ struct ScannerView: View {
         GeometryReader { geo in
         ZStack {
             if running,let event=desk.event {
-                Camera(read:{ verify($0,event,fromCamera:true) },failed:{ unavailable = true },zoom:Double(zoom*magnification))
+                Camera(read:{ verify($0,event,fromCamera:true) },failed:{ unavailable = true },zoom:zoom,accepting:!checking && entry == nil, hint:{framing=$0})
                     .ignoresSafeArea().accessibilityLabel("Viseur du scanner")
                     .overlay {
                         LinearGradient(stops:[.init(color:.black.opacity(0.94),location:0),
@@ -110,20 +142,14 @@ struct ScannerView: View {
                             startPoint:.top,endPoint:.bottom).ignoresSafeArea().allowsHitTesting(false)
                     }
             }
-            if immersive && running && entry == nil && !checking {
-                VStack(spacing:16) {
-                    Label((leaving ? "Sortie · " : "Entrée · ") + door,systemImage:leaving ? "arrow.up.right":"arrow.down.left")
-                        .font(.subheadline.bold()).lineLimit(1).padding(.horizontal,16).frame(minHeight:44)
-                        .foregroundStyle(leaving ? .orange:LensPalette.ivory).liquid(.black.opacity(0.32))
-                    Text(desk.event?.name ?? "").font(.headline).lineLimit(1).shadow(radius:2)
-                    PulseLens().overlay(alignment:.top){headcount}
-                    Text(count == 0 ? "Un QR à la fois" : "\(count) place(s)").font(.headline)
+            if running && entry == nil {
+                ScanStage(station:station, door:gateName, leaving:$leaving, compact:immersive,
+                          checking:checking, outdoor:outdoor, count:count, burst:burst && !voiceOver,
+                          notice:notice, hint:framing, slow:slow, settings:{editingGate=true}, manual:{paused=true}) {
                     controls
-                    if !notice.isEmpty {Text(notice).font(.caption)}
-                }.padding().simultaneousGesture(DragGesture(minimumDistance:70).onEnded{if $0.translation.height < -65 {history=true}})
+                }
             } else {
-
-                scannerContent(height:geo.size.height)
+                scannerContent()
             }
         }.background {
             Color.black.ignoresSafeArea()
@@ -132,8 +158,8 @@ struct ScannerView: View {
             }
         }
         .simultaneousGesture(MagnifyGesture()
-            .updating($magnification){value,state,_ in state=value.magnification}
-            .onEnded{value in zoom=min(6,max(1,zoom*value.magnification))})
+            .onChanged {value in if running && !checking && entry == nil {zoom.change(value.magnification)}}
+            .onEnded {_ in zoom.end()})
         .animation(reduced ? nil:.smooth(duration:0.23),value:immersive)
         .animation(reduced ? nil:.smooth(duration:0.2),value:entry?.result)
         }
@@ -141,6 +167,7 @@ struct ScannerView: View {
         .tint(LensPalette.champagne)
         .toolbar(immersive && running ? .hidden:.automatic,for:.tabBar)
         .toolbar(immersive && running ? .hidden:.automatic,for:.navigationBar)
+        .sheet(isPresented:$editingGate) { gateSettings }
         .sheet(isPresented:$multi) {
             if let e=desk.event {VisionDesk(event:e,door:door.clean.isEmpty ? "Entrée principale":door.clean,connected:online,privacy:privacy || desk.evening)}
         }
@@ -159,14 +186,20 @@ struct ScannerView: View {
                     .toolbar{Button("Fermer"){history=false}}
             }.presentationDetents([.medium,.large])
         }
-        .onChange(of:torch){_,value in if !setLight(value) && value {torch=false;notice="Lampe indisponible"}}
-        .onChange(of:running){if !running {torch=false;immersive=false}}
+        .onChange(of:torch) { _, value in updateTorch(value) }
+        .onChange(of:running){if !running {torch=false; immersive=false; framing = .ready; stationRefresh?.cancel()}}
+        .task(id:checking) {
+            slow=false
+            guard checking else {return}
+            do {try await Task.sleep(for:.seconds(2))} catch {return}
+            if checking {slow=true}
+        }
         .task(id:"\(desk.activeID?.uuidString ?? "")-\(door)-\(running)-\(online)") {
             guard running,let client=desk.source as? Supabase,let id=desk.activeID else{return}
             if device.isEmpty {device=UUID().uuidString}
             while !Task.isCancelled {
                 if pendingSync {await signal("sync")}
-                if let info:Station=try? await client.pulse(id,["op":"station","door":door.clean,"device":device]),!Task.isCancelled {station=info} else if !Task.isCancelled {station=Station()}
+                await refreshStation(client, id:id, gate:gateName)
                 try? await Task.sleep(for:.seconds(15))
             }
         }
@@ -202,9 +235,10 @@ struct ScannerView: View {
             guard let item else { return }
             let generation = cycle
             reading = true
-            Task {
+            photoRequest?.cancel()
+            photoRequest = Task {
                 let payload = await TicketImageReader.read(item)
-                guard generation == cycle else { return }
+                guard !Task.isCancelled, generation == cycle else { return }
                 picked = nil; reading = false
                 guard phase != .background, desk.tab == 3 else { return }
                 if let payload, Self.isTicket(payload) {
@@ -228,7 +262,12 @@ struct ScannerView: View {
         }
         .task(id:CameraSession(phase:phase,tab:desk.tab,event:desk.activeID,canScan:desk.event?.canScan == true)) {
             guard phase == .active, !desk.demo, desk.tab == 3, desk.event?.canScan == true else { return }
-            let granted = await AVCaptureDevice.requestAccess(for:.video)
+            let granted: Bool
+            switch AVCaptureDevice.authorizationStatus(for:.video) {
+            case .authorized: granted=true
+            case .notDetermined: granted=await AVCaptureDevice.requestAccess(for:.video)
+            default: granted=false
+            }
             guard !Task.isCancelled else { return }
             camera = granted && DataScannerViewController.isSupported && DataScannerViewController.isAvailable
             unavailable = !camera
@@ -278,7 +317,7 @@ struct ScannerView: View {
                 Text("Vérification en \(max(1, ms)) ms")
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
-            if failed { Text("Aucune autorisation confirmée. Rétablissez le réseau puis relancez le contrôle.") }
+            if failed { Text("Réponse non reçue. Vérifiez le journal avant de laisser entrer cette personne.") }
         }.foregroundStyle(LensPalette.ivory).multilineTextAlignment(.center).dynamicTypeSize(festival ? .xxxLarge ... .accessibility5 : .xSmall ... .accessibility5)
             .frame(maxWidth:.infinity,minHeight:270).padding()
              .background {
@@ -296,7 +335,7 @@ struct ScannerView: View {
                 .frame(maxWidth:.infinity,minHeight:52).background(LensPalette.ivory,in:Capsule())
         }.buttonStyle(.plain)
     }
-    private func scannerContent(height:CGFloat)->some View {
+    private func scannerContent()->some View {
         ScrollView {
             VStack(spacing:Layout.gap) {
                 if let event = desk.event {
@@ -349,7 +388,7 @@ struct ScannerView: View {
                             Button("Annuler",role:.cancel) { imported = nil }.frame(minHeight:44)
                         }.padding().multilineTextAlignment(.center).panel()
                     } else if checking {
-                        ProgressView("Vérification en cours…").frame(height:240)
+                        ProgressView(slow ? "Connexion lente · Attendez la confirmation" : "Vérification en cours…").frame(height:240)
                     } else if let result = entry {
                         outcome(result,event)
                     } else {
@@ -368,27 +407,25 @@ struct ScannerView: View {
                             }
                             Button("Simuler un QR inconnu") { verify("invalid",event) }
                         } else {
-                            if running {
-                                PulseLens().frame(height:max(242,min(height-307,476))).overlay(alignment:.top){headcount}
-                                VStack(spacing:6) {
-                                    Text("Présentez un billet").font(.headline)
-                                    HStack(spacing:8) {
-                                        if burst && !leaving && !voiceOver {Label("Rafale",systemImage:"square.stack.3d.up.fill")}
-                                        Text("Pincez pour zoomer")
-                                    }.font(.caption.weight(.medium)).foregroundStyle(LensPalette.champagne)
-                                }.shadow(color:.black,radius:4)
-                            } else if paused && !unavailable {
+                            if paused && !unavailable {
                                 Label("Caméra en pause",systemImage:"pause.circle").font(.headline)
                                     .foregroundStyle(LensPalette.ivory).padding(.vertical,24)
                             } else if unavailable {
                                 ContentUnavailableView("Caméra indisponible",systemImage:"camera.fill",
                                     description:Text("Vérifiez les autorisations ou collez le lien du billet."))
+                                Button("Relancer la caméra") {
+                                    camera = AVCaptureDevice.authorizationStatus(for:.video) == .authorized && DataScannerViewController.isAvailable && DataScannerViewController.isSupported
+                                    unavailable = !camera
+                                    paused = false
+                                }
                                 Button("Réglages de l’iPhone") {
                                     if let url = URL(string:UIApplication.openSettingsURLString) { openURL(url) }
                                 }
                             }
-                            if camera && !unavailable && online {
-                                controls.padding(.vertical,6)
+                            if paused && camera && !unavailable && online {
+                                Button("Reprendre le scanner",systemImage:"play.fill") {
+                                    typed="";typing=false;gateField=nil;paused=false;scanImageError=nil
+                                }.buttonStyle(.borderedProminent).controlSize(.large)
                             }
                             if event.delegation == nil {
                                 DisclosureGroup("Accès par badge") {
@@ -396,7 +433,7 @@ struct ScannerView: View {
                                     Button("Appliquer à cette porte"){gateField=nil;Task{await signal("zone")}}.disabled(door.clean.isEmpty)
                                 }.padding().background(LensPalette.charcoal,in:RoundedRectangle(cornerRadius:20))
                             }
-                            if !desk.evening || unavailable {
+                            if !desk.evening || unavailable || paused {
                             Button("Lire un QR depuis Photos",systemImage:"photo.on.rectangle") {
                                 typing = false; typed = ""; scanImageError = nil
                                 importing = true
@@ -417,7 +454,12 @@ struct ScannerView: View {
         }
     }
     private func resetSession() {
-        multi=false;directory=false;zoom=1;gateField=nil;torch=false;immersive=false;notes=[];history=false;notice="";count=0;station=Station();zone="";pendingSync=false
+        photoRequest?.cancel()
+        gateRequest?.cancel()
+        stationRefresh?.cancel();stationRevision=UUID()
+        framing = .ready;slow=false
+        if torch {updateTorch(false)}
+        editingGate=false;paused=false;multi=false;directory=false;zoom.end();gateField=nil;torch=false;immersive=false;notes=[];history=false;notice="";count=0;station=Station();zone="";pendingSync=false
         cycle = UUID()
         leaving = false
         checking = false
@@ -450,28 +492,33 @@ struct ScannerView: View {
         let gateName=door.clean.isEmpty ? "Entrée principale" : door.clean
         if !retry {attempt=UUID()}
         let nonce=attempt, quantity=count
-        checking = true; retryCode = nil; typed = ""
-        Task {
-            defer { if cycle == request { checking = false } }
+        checking = true; retryCode = nil; typed = "";slow=false
+        gateRequest = Task {
+            defer {
+                if cycle == request { checking = false;gateRequest=nil }
+                // A request interrupted after dispatch may still have reached the server.
+                if Task.isCancelled {desk.scheduleRefresh()}
+            }
             do {
                 let result:Entry
                 if let client=desk.source as? Supabase { result=try await client.gate(code,event:event.id,door:gateName,leaving:recordExit,count:quantity,request:nonce) }
                 else {result=try await desk.source.check(code,event:event.id)}
-                guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
+                guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase != .background else { return }
                 latency = start.duration(to:.now)
                 checking = false
-                if let client=desk.source as? Supabase, !device.isEmpty {
-                    Task {
-                        let current=cycle
-                        if let info:Station=try? await client.pulse(event.id,["op":"station","door":gateName,"device":device]),
-                           current==cycle, desk.activeID==event.id, running {station=info}
+                entry = result
+                if let client=desk.source as? Supabase, !device.isEmpty && running {
+                    stationRefresh?.cancel()
+                    stationRefresh = Task {
+                        do { try await Task.sleep(for:.milliseconds(280)) } catch {return}
+                        guard request == cycle, running else {return}
+                        await refreshStation(client,id:event.id,gate:gateName)
                     }
                 }
-                entry = result
-                Task { await desk.refresh() }
+                desk.scheduleRefresh()
             } catch is SessionExpired { desk.expired = true }
             catch {
-                guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
+                guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase != .background else { return }
                 latency = start.duration(to:.now)
                 if !(error is Failure) { desk.stale = true; retryCode = code;pendingSync=true }
                 entry = Entry(result:error is Failure ? "event_closed" : "network")
@@ -479,61 +526,6 @@ struct ScannerView: View {
         }
     }
 }
-
-struct Camera: UIViewControllerRepresentable {
-    let read: (String) -> Void
-    let failed: () -> Void
-    var zoom:Double?=nil
-    var batch:(([String])->Void)?=nil
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-    func makeUIViewController(context:Context) -> DataScannerViewController {
-        let scanner = DataScannerViewController(recognizedDataTypes:[.barcode(symbologies:[.qr])],
-                                               recognizesMultipleItems:true,isHighFrameRateTrackingEnabled:true,isPinchToZoomEnabled:zoom==nil,isGuidanceEnabled:false,isHighlightingEnabled:batch != nil)
-        scanner.delegate = context.coordinator
-        Task { @MainActor in
-            do { try scanner.startScanning() } catch { failed() }
-        }
-        return scanner
-    }
-    func updateUIViewController(_ scanner:DataScannerViewController, context:Context) {
-        context.coordinator.owner = self
-        if let zoom,scanner.isScanning {
-            scanner.zoomFactor=max(scanner.minZoomFactor,min(scanner.maxZoomFactor,zoom))
-        }
-    }
-    static func dismantleUIViewController(_ scanner:DataScannerViewController,coordinator:Coordinator) {
-        scanner.stopScanning()
-        scanner.delegate = nil
-    }
-    @MainActor final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        let focus=FocusFrame()
-        func dataScanner(_ scanner:DataScannerViewController,didUpdate updatedItems:[RecognizedItem],allItems:[RecognizedItem]) {focus.trace(allItems,in:scanner)}
-        var owner: Camera
-        init(_ owner: Camera) { self.owner = owner }
-        func dataScanner(_ scanner:DataScannerViewController,didAdd addedItems:[RecognizedItem],allItems:[RecognizedItem]) {
-            focus.trace(allItems,in:scanner)
-            if let batch=owner.batch {
-                batch(allItems.compactMap{if case .barcode(let b)=$0 {return b.payloadStringValue};return nil})
-                return
-            }
-            guard allItems.count==1 else{return}
-            for item in addedItems {
-                if case .barcode(let barcode) = item, let payload = barcode.payloadStringValue {
-                    owner.read(payload)
-                    return
-                }
-            }
-        }
-        func dataScanner(_ scanner:DataScannerViewController,didRemove removedItems:[RecognizedItem],allItems:[RecognizedItem]) {
-            focus.trace(allItems,in:scanner)
-            if owner.batch != nil || allItems.count==1 {dataScanner(scanner,didAdd:allItems,allItems:allItems)}
-        }
-        func dataScanner(_ scanner:DataScannerViewController,becameUnavailableWithError error:DataScannerViewController.ScanningUnavailable) {
-            owner.failed()
-        }
-    }
-}
-
 
 private enum TicketImageReader {
     nonisolated static func read(_ item: PhotosPickerItem) async -> String? {
@@ -544,6 +536,7 @@ private enum TicketImageReader {
                 kCGImageSourceCreateThumbnailWithTransform:true,
                 kCGImageSourceThumbnailMaxPixelSize:2400
               ] as CFDictionary) else { return nil }
+        guard !Task.isCancelled else{return nil}
         let request = VNDetectBarcodesRequest()
         request.symbologies = [.qr]
         do { try VNImageRequestHandler(cgImage:image,options:[:]).perform([request]) }

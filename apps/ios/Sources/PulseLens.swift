@@ -1,5 +1,5 @@
 import SwiftUI
-import AVFoundation
+
 
 struct Station:Decodable {
     var inside,duplicates:Int?
@@ -41,47 +41,6 @@ extension Entry {
         case "overflow","uncertain": "exclamationmark"
         default: "xmark"
         }
-    }
-}
-
-private struct Sweep:View {
-    @State private var far=false
-    let side:CGFloat
-    var body:some View {
-        let beam=LinearGradient(colors:[.clear,LensPalette.champagne,LensPalette.ivory,LensPalette.champagne,.clear],startPoint:.leading,endPoint:.trailing)
-        Capsule().fill(beam).frame(width:side*0.94,height:1.3)
-            .background {Capsule().fill(beam).frame(height:8).blur(radius:7).opacity(0.65)}
-            .offset(y:side*(far ? 0.39 : -0.39))
-            .onAppear {withAnimation(.easeInOut(duration:2.35).repeatForever(autoreverses:true)){far=true}}
-    }
-}
-
-struct PulseLens:View {
-    @Environment(\.accessibilityReduceMotion) private var reduced
-    var body:some View {
-        GeometryReader { geo in
-            let side=min(geo.size.width,geo.size.height)*0.84
-            let radius=min(34,side*0.13)
-            ZStack {
-                RoundedRectangle(cornerRadius:radius,style:.circular)
-                    .strokeBorder(.white.opacity(0.25),lineWidth:0.75)
-                ForEach(0..<4) { i in
-                    Path { p in
-                        let arm=side*0.19
-                        p.move(to:CGPoint(x:0,y:arm))
-                        p.addArc(tangent1End:.zero,tangent2End:CGPoint(x:arm,y:0),radius:radius)
-                        p.addLine(to:CGPoint(x:arm,y:0))
-                    }
-                    .stroke(LensPalette.ivory,style:StrokeStyle(lineWidth:3.3,lineCap:.round))
-                    .shadow(color:.black.opacity(0.7),radius:3,y:1)
-                    .rotationEffect(.degrees(Double(i)*90))
-                    Capsule().fill(LensPalette.champagne)
-                        .frame(width:14,height:2).offset(y:-side/2).rotationEffect(.degrees(Double(i)*90))
-                }
-                if !reduced {Sweep(side:side)}
-            }.frame(width:side,height:side)
-                .position(x:geo.size.width/2,y:geo.size.height/2)
-        }.allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
@@ -154,11 +113,11 @@ struct LensTools:View {
             key("Lampe",torch ? "flashlight.on.fill":"flashlight.off.fill",active:torch){torch.toggle()}
             key("Cinq derniers passages","clock.arrow.circlepath"){history=true}
             Button {paused.toggle()} label:{
-                Image(systemName:paused ? "play.fill":"pause.fill")
+                Image(systemName:paused ? "play.fill":"pause.fill").contentTransition(.symbolEffect(.replace))
                     .font(.title3.bold()).foregroundStyle(Color.black).frame(width:56,height:56)
                     .background(LensPalette.ivory,in:Circle())
                     .overlay { Circle().strokeBorder(.black.opacity(0.16),lineWidth:1).padding(4) }
-            }.accessibilityLabel(paused ? "Reprendre":"Suspendre")
+            }.buttonStyle(AuraPress()).accessibilityLabel(paused ? "Reprendre":"Suspendre")
             Menu {
                 Toggle("Rafale",isOn:$burst)
                 Toggle("Grand affichage",isOn:$festival)
@@ -170,31 +129,21 @@ struct LensTools:View {
                     ForEach(1...10,id:\.self){Text("\($0) place(s)").tag($0)}
                 }
                 Button("Signaler un incident",systemImage:"exclamationmark.triangle",action:signal)
-            } label:{Image(systemName:"slider.horizontal.3").frame(width:44,height:44).liquid(.black.opacity(0.27))}.accessibilityLabel("Options de contrôle")
+            } label:{Image(systemName:"slider.horizontal.3").frame(width:44,height:44)}.accessibilityLabel("Options de contrôle")
             key(immersive ? "Réduire":"Plein écran",immersive ? "arrow.down.right.and.arrow.up.left":"arrow.up.left.and.arrow.down.right"){immersive.toggle()}
         }.environment(\.layoutDirection,left ? .rightToLeft:.leftToRight)
         .foregroundStyle(.white).font(.body.bold())
     }
     var body:some View {
-        if #available(iOS 26,*) { GlassEffectContainer(spacing:7) {keys} } else {keys}
+        keys.padding(.horizontal,10).padding(.vertical,7).liquid(.black.opacity(0.35))
     }
     func key(_ title:String,_ symbol:String,active:Bool=false,_ action:@escaping ()->Void)->some View {
         Button(action:action){
             Image(systemName:symbol).foregroundStyle(active ? LensPalette.champagne:LensPalette.ivory)
-                .frame(width:44,height:44).liquid(active ? LensPalette.champagne.opacity(0.23):.black.opacity(0.27))
-        }.accessibilityLabel(title)
+                .frame(width:44,height:44).background(LensPalette.champagne.opacity(active ? 0.18:0),in:Circle())
+        }.buttonStyle(AuraPress()).accessibilityLabel(title)
     }
 }
-@MainActor func setLight(_ value:Bool)->Bool {
-    guard let device=AVCaptureDevice.default(for:.video),device.hasTorch,device.isTorchAvailable else{return false}
-    do {
-        try device.lockForConfiguration()
-        defer {device.unlockForConfiguration()}
-        if value {try device.setTorchModeOn(level:0.65)} else {device.torchMode = .off}
-        return true
-    } catch {return false}
-}
-
 struct DemoLens:View {
     let event:Event
     var body:some View {

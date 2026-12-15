@@ -29,7 +29,10 @@ struct PeopleView: View {
         case status = "Statut"
     }
     private var rows: [Guest] {
-        let sent = Set(desk.messages.receipts.filter { $0.status == .sent }.compactMap(\.ticket))
+        let sent: Set<UUID> = selection == "À envoyer" || selection == "Envoi signalé"
+            ? Set(desk.messages.receipts.lazy.filter { $0.status == .sent }.compactMap(\.ticket)) : []
+        let phoneQuery = query.normalizedPhone
+        let status = desk.filter
         func included(_ guest:Guest) -> Bool {
             switch selection {
             case "À envoyer":
@@ -43,8 +46,8 @@ struct PeopleView: View {
             }
         }
         let list = (all ? desk.data.guests : desk.people).filter { g in
-            included(g) && (desk.filter == nil || g.status == desk.filter) &&
-            (query.isEmpty || g.name.localizedStandardContains(query) || g.badge.localizedStandardContains(query) || g.phone.contains(query.normalizedPhone))
+            included(g) && (status == nil || g.status == status) &&
+            (query.isEmpty || g.name.localizedStandardContains(query) || g.badge.localizedStandardContains(query) || (!phoneQuery.isEmpty && g.phone.contains(phoneQuery)))
         }
         switch order {
         case .recent: return list.sorted { $0.submittedAt > $1.submittedAt }
@@ -86,6 +89,8 @@ struct PeopleView: View {
                         }
                     }.scrollIndicators(.hidden)
                     let matches = rows
+                    let eventNames = Dictionary(desk.data.events.map { ($0.id,$0.name) },uniquingKeysWith:{ first,_ in first })
+                    let receipts = desk.messages.latestByTicket
                     adaptive {
                         Text("\(matches.count) fiches").font(.caption).foregroundStyle(.secondary)
                         Spacer()
@@ -94,7 +99,7 @@ struct PeopleView: View {
                     if matches.isEmpty { ContentUnavailableView("Aucune fiche",systemImage:"person.2",description:Text("Modifiez les filtres ou ajoutez un invité.")) }
                     ForEach(matches) { guest in
                         NavigationLink(value:guest.id) {
-                            GuestRow(guest:guest,eventName:all ? desk.data.events.first { $0.id == guest.eventId }?.name : nil)
+                            GuestRow(guest:guest,eventName:all ? eventNames[guest.eventId] : nil,receipt:guest.ticketId.flatMap { receipts[$0] })
                         }.buttonStyle(.plain)
                         .contextMenu {
                             Button("Ouvrir la fiche",systemImage:"person.text.rectangle") { path = [guest.id] }
@@ -108,7 +113,7 @@ struct PeopleView: View {
                                 desk.select(guest.eventId,tab:4)
                             }
                         } preview: {
-                            GuestRow(guest:guest,eventName:desk.data.events.first { $0.id == guest.eventId }?.name)
+                            GuestRow(guest:guest,eventName:eventNames[guest.eventId],receipt:guest.ticketId.flatMap { receipts[$0] })
                                 .frame(width:300).preferredColorScheme(.dark)
                         }
                     }
@@ -133,9 +138,9 @@ struct PeopleView: View {
 }
 
 private struct GuestRow: View {
-    @Environment(Desk.self) private var desk
     let guest: Guest
     let eventName: String?
+    let receipt: MessageReceipt.Status?
     @Environment(\.dynamicTypeSize) private var type
     var body: some View {
         VStack(alignment:.leading,spacing:9) {
@@ -154,10 +159,9 @@ private struct GuestRow: View {
                 Image(systemName:"chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
             }
             GuestBadge(guest:guest,live:false)
-            if let ticket = guest.ticketId, guest.status == .accepted {
-                let latest = desk.messages.receipts.first { $0.ticket == ticket }
-                Label(latest?.status.rawValue ?? "Aucun SMS sur cet iPhone",systemImage:"message")
-                    .font(.caption).foregroundStyle(latest?.status == .sent ? Color.mint : Color.secondary)
+            if guest.ticketId != nil, guest.status == .accepted {
+                Label(receipt?.rawValue ?? "Aucun SMS sur cet iPhone",systemImage:"message")
+                    .font(.caption).foregroundStyle(receipt == .sent ? Color.mint : Color.secondary)
             }
             layout {
                 Label(guest.outside==true ? "Sorti" : guest.arrived>0 && guest.remaining>0 ? "Entrée partielle" : guest.usedAt != nil ? "Entré" : guest.statusLabel,

@@ -186,7 +186,7 @@ struct IdentityStudio: View {
                         undo.append(prev);redo=[]
                     })
             }.frame(height:145)
-            Button("Créer une palette à partir de la couverture",systemImage:"eyedropper") { sample() }
+            Button("Créer une palette à partir de la couverture",systemImage:"eyedropper") {Task {await sample()}}
             if let tones=event.appearance.glaze, tones.count==2 {
                 LinearGradient(colors:tones.map{Color(ticketRGB:$0)},startPoint:.leading,endPoint:.trailing).frame(height:30).clipShape(Capsule())
                 ForEach(0..<2,id:\.self) { i in
@@ -255,8 +255,10 @@ struct IdentityStudio: View {
         guard !Task.isCancelled else{return}
         if logo {binding.logo.wrappedValue=encoded} else {binding.location.wrappedValue=encoded};error=""
     }
-    private func sample() {
-        guard let image=Artwork.image(event.art,photo:event.cover)?.cgImage else {error="Choisissez d’abord une illustration ou une photo.";return}
+    private func sample() async {
+        let index=event.art,photo=event.cover
+        guard let image=await Artwork.shared.image(index,photo:photo)?.cgImage else {error="Choisissez d’abord une illustration ou une photo.";return}
+        guard index==event.art,photo==event.cover else{return}
         let input=CIImage(cgImage:image)
         let avg=input.applyingFilter("CIAreaAverage",parameters:["inputExtent":CIVector(cgRect:input.extent)])
         var rgba=[UInt8](repeating:0,count:4)
