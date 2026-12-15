@@ -14,9 +14,20 @@
 
 [Portail privé HTTPS](https://eventy-axellmp4.netlify.app) · [Introduction filmée](docs/iphone/introduction.mp4) · [Vue globale](docs/iphone/synthese.png)
 
+## Couvertures et invités
+
+<p>
+  <img src="docs/iphone/couvertures.jpg" width="39%" alt="La collection Cosmos et le réglage de la teinte">
+  <img src="docs/iphone/profil.jpg" width="39%" alt="Profil de démonstration et badge VIP menthe">
+</p>
+
+[Voir les 36 paysages](docs/iphone/galerie.jpg) · [Suivre les 15 derniers points](docs/suivi.html#finition)
+
+À la création comme à la modification, choisissez un paysage ou importez une photo, puis ajustez la teinte et le mouvement. Les réglages apparaissent aussi sur la page des invités. La fiche de saisie affiche les initiales et la progression. Le badge reste privé et ne modifie aucun droit d’entrée.
+
 ## Obtenir le lien de son événement
 
-1. Dans **Événements**, créez ou modifiez une fiche. Ouvrez **Personnaliser le site et le formulaire** si vous souhaitez ajouter une couverture, un texte ou des questions.
+1. Dans **Événements**, créez ou modifiez une fiche. Touchez **Choisir la couverture**, puis **Personnaliser le site et le formulaire** pour le texte et les questions.
 2. Activez **Publier l’événement** et **Ouvrir les demandes**, puis enregistrez.
 3. Sur **Accueil → Site des invités**, touchez **Copier le lien**, **Partager**, l’adresse pour ouvrir le site ou le QR pour le faire scanner.
 4. Suivez les demandes dans **Invités → En attente** pour cet événement. Le QR d’inscription ouvre la page. Seul le billet personnel créé après acceptation donne accès à l’événement.

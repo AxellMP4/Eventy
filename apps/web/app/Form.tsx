@@ -175,7 +175,7 @@ export default function Form({
       <p className="note">
         {demo
           ? "Identité fictive. Aucune donnée transmise."
-          : "Prénom, nom et téléphone obligatoires. L’organisateur utilise ces informations pour gérer les réponses et transmettre les billets. Contactez-le pour corriger ou supprimer vos données."}
+          : "Prénom, nom et téléphone obligatoires. L’organisateur utilise ces informations pour gérer les réponses et transmettre les billets. La suppression des fiches par l’organisateur est prévue 30 jours après la fin de l’événement. Contactez-le pour corriger ou supprimer vos données."}
       </p>
       {error && <p role="alert">{error}</p>}
       <button disabled={busy}>

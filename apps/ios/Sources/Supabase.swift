@@ -115,8 +115,27 @@ private enum Vault {
         guard !revoked else { throw SessionExpired() }
         return data
     }
+    private struct Changes: Decodable {
+        let version: String
+        let snapshot: Snapshot?
+    }
+    private var cache: Changes?
+    private var readID = 0
+
     func load() async throws -> Snapshot {
-        try json.decode(Snapshot.self,from:await rpc("eventy_snapshot",[:]))
+        readID += 1
+        let request = readID
+        let previous = cache
+        let data = try await rpc("eventy_changes",["p_version": previous?.version ?? ""])
+        let update = try json.decode(Changes.self,from:data)
+        if let snapshot = update.snapshot {
+            if request == readID { cache = update }
+            return snapshot
+        }
+        guard previous?.version == update.version, let snapshot = previous?.snapshot else {
+            throw Failure("Données indisponibles. Actualisez.")
+        }
+        return snapshot
     }
     func save(_ event: Event, new: Bool) async throws -> UUID {
         let encoder = JSONEncoder()
@@ -130,7 +149,10 @@ private enum Vault {
         var args: [String:Any] = ["p_event":guest.eventId.uuidString,"p_guest":NSNull(),
             "p_first":guest.firstName,"p_last":guest.lastName,"p_phone":guest.phone]
         if !new { args["p_guest"] = guest.id.uuidString }
-        _ = try await rpc("save_guest",args)
+        args["p_badge"] = guest.badge
+        args["p_tint"] = guest.tint
+        args["p_shimmer"] = guest.shimmer
+        _ = try await rpc("save_profile",args)
     }
     func remove(event: UUID, guest: UUID?) async throws {
         if let guest { _ = try await rpc("remove_guest",["p_event":event.uuidString,"p_guest":guest.uuidString]) }

@@ -10,6 +10,9 @@ export type EventDetails = {
   intro?: string;
   practical?: string;
   cover?: string;
+  art?: number;
+  hue?: number;
+  motion?: number;
   question?: string;
   ask_email?: boolean;
   rsvp?: boolean;
@@ -43,16 +46,33 @@ export default function Invitation({
       hour: "2-digit",
       minute: "2-digit",
     });
+  const scene = event.art ?? -1;
+  const image = event.cover
+    ? "data:image/jpeg;base64," + event.cover
+    : scene >= 0 && scene < 36
+      ? "/landscapes/" + scene + ".svg"
+      : "/nuit.svg";
   return (
     <article>
-      <div className="cover" aria-hidden="true">
-        {event.cover && (
-          <img src={"data:image/jpeg;base64," + event.cover} alt="" />
-        )}
+      <div className="cover" data-motion={event.motion ?? 0} aria-hidden="true">
+        <img
+          src={image}
+          alt=""
+          style={{
+            filter: "hue-rotate(" + (event.hue ?? 0) + "deg)",
+            objectPosition: event.cover ? "center" : "76% 50%",
+          }}
+        />
       </div>
       <div className="content">
         <header>
-          <span aria-hidden>✦</span> Invitation privée
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
+            <path
+              fill="currentColor"
+              d="M12 0C13.5 9 15 10.5 24 12C15 13.5 13.5 15 12 24C10.5 15 9 13.5 0 12C9 10.5 10.5 9 12 0Z"
+            />
+          </svg>{" "}
+          Invitation privée
         </header>
         <h1>{event.name}</h1>
         {event.intro && <p className="intro">{event.intro}</p>}

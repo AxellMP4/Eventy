@@ -21,3 +21,5 @@ test-results/
 playwright-report/
 
 .netlify/
+
+apps/web/public/landscapes/

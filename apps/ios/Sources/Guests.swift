@@ -28,7 +28,7 @@ struct PeopleView: View {
     private var rows: [Guest] {
         let list = (all ? desk.data.guests : desk.people).filter { g in
             (desk.filter == nil || g.status == desk.filter) &&
-            (query.isEmpty || g.name.localizedStandardContains(query) || g.phone.contains(query.normalizedPhone))
+            (query.isEmpty || g.name.localizedStandardContains(query) || g.badge.localizedStandardContains(query) || g.phone.contains(query.normalizedPhone))
         }
         switch order {
         case .recent: return list.sorted { $0.submittedAt > $1.submittedAt }
@@ -46,7 +46,7 @@ struct PeopleView: View {
                 if desk.data.events.isEmpty { EmptyEvents() }
                 else {
                     EventPicker(all:$all)
-                    SearchBar(query:$query,placeholder:"Nom ou téléphone")
+                    SearchBar(query:$query,placeholder:"Nom, téléphone ou badge")
                     HStack {
                         Menu {
                             Button("Tous les statuts") { desk.filter = nil }
@@ -108,9 +108,9 @@ private struct GuestRow: View {
         VStack(alignment:.leading,spacing:9) {
             if let eventName { Text(eventName).font(.caption).foregroundStyle(Color.ice) }
             HStack(spacing:12) {
-                Text(String(guest.firstName.prefix(1))+String(guest.lastName.prefix(1)))
-                    .font(.subheadline.bold()).foregroundStyle(Color.ice)
-                    .frame(width:42,height:42).background(Color.ice.opacity(0.1),in:Circle()).accessibilityHidden(true)
+                Text(guest.initials)
+                    .font(.subheadline.bold()).foregroundStyle(guest.accent)
+                    .frame(width:42,height:42).background(guest.accent.opacity(0.16),in:Circle()).accessibilityHidden(true)
                 VStack(alignment:.leading,spacing:4) {
                     Text(guest.name).font(.headline)
                     if guest.companions > 0 { Text("Groupe de \(guest.seats)").font(.caption).foregroundStyle(Color.ice) }
@@ -119,6 +119,7 @@ private struct GuestRow: View {
                 Spacer(minLength:0)
                 Image(systemName:"chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
             }
+            GuestBadge(guest:guest,live:false)
             HStack {
                 Label(guest.usedAt != nil ? "Entré" : guest.statusLabel,
                       systemImage:guest.ticketId == nil ? "person" : "ticket")
@@ -127,47 +128,6 @@ private struct GuestRow: View {
                 Text(guest.submittedAt,format:.dateTime.day().month().year()).foregroundStyle(.secondary)
             }.font(.caption.weight(.medium))
         }.padding(16).panel(18).contentShape(Rectangle())
-    }
-}
-
-struct GuestEditor: View {
-    @Environment(Desk.self) private var desk
-    @Environment(\.dismiss) private var dismiss
-    @State var guest: Guest
-    let new: Bool
-    @State private var error: String?
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section(desk.data.events.first { $0.id == guest.eventId }?.name ?? "") {
-                    TextField("Prénom",text:$guest.firstName)
-                    TextField("Nom",text:$guest.lastName)
-                    TextField("Téléphone",text:$guest.phone).keyboardType(.phonePad)
-                }
-                if new { Text("L’ajout crée une demande en attente. L’acceptation reste séparée.").font(.footnote) }
-                if let error { Text(error).foregroundStyle(.orange) }
-            }.navigationTitle(new ? "Ajouter un invité" : "Modifier la fiche")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement:.cancellationAction) { Button("Annuler") { dismiss() } }
-                ToolbarItem(placement:.confirmationAction) {
-                    Button("Enregistrer") {
-                        guest.firstName = guest.firstName.clean
-                        guest.lastName = guest.lastName.clean
-                        guest.phone = guest.phone.normalizedPhone
-                        guard (1...64).contains(guest.firstName.count), (1...64).contains(guest.lastName.count),
-                              guest.phone.range(of:"^[+][1-9][0-9]{7,14}$",options:.regularExpression) != nil
-                        else { error = "Vérifiez le nom et le numéro avec indicatif."; return }
-                        Task {
-                            if await desk.change({ try await desk.source.save(guest,new:new) }) {
-                                desk.filter = nil
-                                dismiss()
-                            } else { error = desk.message; desk.message = nil }
-                        }
-                    }.disabled(desk.busy)
-                }
-            }
-        }.interactiveDismissDisabled(desk.busy)
     }
 }
 
@@ -188,9 +148,7 @@ struct GuestView: View {
            let e = desk.data.events.first(where: { $0.id == g.eventId }) {
             List {
                 Section(e.name) {
-                    Text(g.name).font(.title2.bold())
-                    Text(g.statusLabel).foregroundStyle(g.status.color)
-                    Text(g.phone)
+                    GuestHero(guest:g,event:e).listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                     if let email = g.email { Text(email).textSelection(.enabled) }
                     if g.companions > 0 { LabeledContent("Places du groupe", value:String(g.seats)) }
                     if let prompt = g.prompt, let answer = g.answer {

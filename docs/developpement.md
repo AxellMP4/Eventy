@@ -126,3 +126,17 @@ Depuis la racine du dépôt, ces contrôles n’utilisent ni le compte organisat
 swiftc -D DEBUG -swift-version 6 apps/ios/Sources/{Models,MessageHistory,Desk,Demo,Supabase}.swift tests/DeskChecks.swift -o /private/tmp/eventy-desk-checks
 /private/tmp/eventy-desk-checks
 ```
+
+Sur Netlify, la fonction de périphérie `invitations` applique une [limite par IP et domaine](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting/) aux pages `/i/*` et ajoute une consigne de non-indexation. Le plafond de 60 requêtes sur 60 secondes inclut les consultations et les réponses, toutes invitations confondues. Un réseau partagé peut atteindre ce plafond. Cette règle complète le compteur par événement et fonctionne sans les variables de proxy facultatives ci-dessus. Vérifier la section `traffic_rules` du manifeste du déploiement et l’en-tête `X-Robots-Tag` sur une invitation de test.
+
+## Galerie et profils
+
+Appliquer la migration `20261215121959_cover_and_profile.sql` avant les clients. La commande `npm run build` produit les 36 SVG à partir de `apps/web/landscapes.mjs`. Après avoir modifié les dessins, exécuter `node apps/web/landscapes.mjs --ios` depuis la racine pour mettre à jour le JPEG et les noms intégrés à l’app. Conserver les indices déjà publiés. Le client utilise les ressources locales pour les illustrations. Les photos personnelles restent dans les données de l’événement.
+
+Le portail consulte `site_art` avec le même identifiant que `invitation_site`. L’API organisateur `save_profile` enregistre les attributs privés dans la même transaction que les coordonnées. L’appel `eventy_changes` ne renvoie que la version si rien n’a changé. Toute nouvelle écriture doit aussi créer une entrée dans le journal d’activité, sauf la suppression d’un événement qui modifie déjà la liste des identifiants.
+
+## Données et reprise
+
+Une archive masque l’événement et conserve les données. La suppression de l’événement retire les fiches liées, leurs billets et le journal associé. La durée retenue est de 30 jours calendaires après la fin en heure de Paris. L’accueil rappelle le nettoyage dès le 23e jour, archives comprises, jusqu’au retrait de la dernière fiche. Aucun effacement automatique des invités n’est programmé. Sur l’iPhone, le journal des compositions Messages est limité à 500 traces, sans le texte ni le numéro. Il est nettoyé à la synchronisation lorsque les fiches n’existent plus.
+
+Le test de reprise de `tests/access.test.mjs` utilise exclusivement des événements fictifs dans `evenements_test`. Il vérifie la restitution de quatre tables, leurs relations et le refus d’un second passage après restauration. Pour valider une sauvegarde de l’hébergement, restaurer une copie isolée sans accès public, vérifier la désignation du compte et les droits des rôles, comparer les effectifs par événement et contrôler les révocations et les passages. Les codes personnels dans le trousseau ne figurent pas dans la base. Une sauvegarde antérieure au dernier scan ne suffit pas à rétablir les contrôles d’entrée.

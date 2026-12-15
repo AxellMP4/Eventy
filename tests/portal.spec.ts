@@ -47,6 +47,7 @@ test("Demande réelle sur base de test, sans billet", async ({ page }) => {
     );
     await page.goto("/i/" + event.slug);
     await page.getByText("Répondre à l’invitation").click();
+    await expect(page.getByText(/30 jours après la fin/)).toBeVisible();
     await page.getByLabel("Prénom").fill("Éloïse");
     await page.getByLabel("Nom", { exact: true }).fill("Martin");
     await page.getByLabel("Téléphone").fill("12345678");
@@ -145,8 +146,33 @@ test("Deux sites distincts à 320 px, inscriptions et absence visibles dans l’
         [name],
       );
       ids.push(e.id);
+      await db.query("update events set art=$1, hue=35, motion=2 where id=$2", [
+        17 + ids.length,
+        e.id,
+      ]);
       await page.goto("/i/" + e.slug);
       await expect(page.getByRole("heading", { name })).toBeVisible();
+      const art = page.locator(".cover img");
+      await expect(art).toHaveAttribute(
+        "src",
+        "/landscapes/" + (17 + ids.length) + ".svg",
+      );
+      await expect
+        .poll(() => art.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+      await expect(art).toHaveCSS("filter", "hue-rotate(35deg)");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      expect(
+        await page
+          .locator(".cover")
+          .evaluate((el) => getComputedStyle(el, "::after").animationName),
+      ).toBe("none");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      expect(
+        await page
+          .locator(".cover")
+          .evaluate((el) => getComputedStyle(el, "::after").animationName),
+      ).toBe("float");
       await expect(page.getByText("Entrée B")).toBeVisible();
       await page.getByText("Répondre à l’invitation").click();
       await page.getByLabel("Prénom").fill("Lina");
@@ -206,6 +232,12 @@ test("Suivi des 22 points repris, filtres et affichage mobile", async ({
     await page.goto(pathToFileURL(process.cwd() + "/docs/suivi.html").href);
     const rows = page.locator("#items .row");
     await expect(rows).toHaveCount(42);
+    await page.getByLabel("Suivre les 15 derniers points").check();
+    await expect(rows).toHaveCount(15);
+    await expect(
+      page.getByRole("heading", { name: "Raccourcis et vibrations" }),
+    ).toBeVisible();
+    await expect(page.locator("#items .s0")).not.toHaveCount(0);
     await page.getByLabel("Suivre uniquement les 22 points repris").check();
     await expect(rows).toHaveCount(22);
     expect(

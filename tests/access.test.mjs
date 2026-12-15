@@ -500,3 +500,150 @@ test("Réémission après révocation uniquement sans passage et historique sans
   assert.ok(history.some((t) => t.used_at));
   assert.equal(JSON.stringify(history).includes("token"), false);
 });
+
+test("Badge privé, contrôle du propriétaire et transaction sans billet", async () => {
+  const a = await event(),
+    b = await event();
+  const query =
+    "select save_profile($1,$2,'Ari','Démo','+33639980003',$3,4,true) id";
+  const create = [a.id, null, "VIP"];
+  for (const role of ["anon", "invitation_portal"])
+    await assert.rejects(as(role, query, create), /permission denied/);
+  await assert.rejects(
+    as("authenticated", query, create, outsider),
+    /forbidden/,
+  );
+  const [{ id }] = await as("authenticated", query, create);
+  await assert.rejects(
+    as("authenticated", query, [b.id, id, "Équipe"]),
+    /forbidden/,
+  );
+  await assert.rejects(as("authenticated", query, [a.id, id, "A".repeat(25)]));
+  const g = await row("select * from guests where id=$1", [id]);
+  assert.equal(g.badge, "VIP");
+  assert.equal(g.tint, 4);
+  assert.equal(g.status, "pending");
+  assert.equal(
+    await row("select id from tickets where guest_id=$1", [id]),
+    undefined,
+  );
+  const token = await decide(g, "accepted");
+  await as("authenticated", query, [a.id, id, "Équipe"]);
+  const [{ ticket }] = await as(
+    "invitation_portal",
+    "select personal_ticket($1) ticket",
+    [token],
+  );
+  assert.equal(ticket.status, "active");
+  assert.equal(ticket.badge, undefined);
+  assert.equal(JSON.stringify(ticket).includes("Équipe"), false);
+});
+test("Les 36 paysages sont publics uniquement sur le bon lien publié", async () => {
+  const e = await event();
+  for (let n = 0; n < 36; n++) {
+    await as("authenticated", "select save_event($1)", [
+      { ...e, art: n, hue: 155, motion: n % 4 },
+    ]);
+    assert.deepEqual(
+      await as("invitation_portal", "select * from site_art($1)", [e.slug]),
+      [{ art: n, hue: 155, motion: n % 4 }],
+    );
+  }
+  for (const change of [{ art: 36 }, { motion: 4 }, { hue: -181 }])
+    await assert.rejects(
+      as("authenticated", "select save_event($1)", [{ ...e, ...change }]),
+    );
+  await as("authenticated", "select save_event($1)", [
+    { ...e, published: false },
+  ]);
+  assert.deepEqual(
+    await as("invitation_portal", "select * from site_art($1)", [e.slug]),
+    [],
+  );
+});
+test("Actualisation légère, expiration du cache sur réponse et suppression, isolation", async () => {
+  const e = await event();
+  const sql = "select eventy_changes($1) state";
+  const read = async (version) =>
+    (await as("authenticated", sql, [version]))[0].state;
+  await as("authenticated", "select save_event($1)", [
+    { ...e, cover: "/9j/" + "a".repeat(150000) },
+  ]);
+  const first = await read("");
+  assert.ok(JSON.stringify(first).length > 150000);
+  await assert.rejects(
+    as("authenticated", sql, [first.version], outsider),
+    /forbidden/,
+  );
+  await assert.rejects(
+    as("invitation_portal", sql, [first.version]),
+    /permission denied/,
+  );
+  const second = await read(first.version);
+  assert.ok(JSON.stringify(second).length < 60);
+  assert.equal(second.snapshot, undefined);
+  await request(e);
+  const third = await read(second.version);
+  assert.ok(third.snapshot.guests.some((g) => g.event_id === e.id));
+  await as("authenticated", "select remove_event($1)", [e.id]);
+  assert.ok(
+    !(await read(third.version)).snapshot.events.some(
+      (item) => item.id === e.id,
+    ),
+  );
+});
+
+test("Restauration isolée des quatre tables, le billet déjà utilisé reste bloqué", async () => {
+  const e = await event();
+  const g = await request(e);
+  const token = await decide(g, "accepted");
+  assert.equal(await scan(e, token), "valid");
+  // Base jetable contrôlée dans before(). Aucune donnée ni sauvegarde sur disque.
+  const tables = ["events", "guests", "tickets", "activity"];
+  const snapshot = async () =>
+    Promise.all(
+      tables.map(async (t) => {
+        const col = t === "events" ? "id" : "event_id";
+        return (
+          await row(
+            "select json_agg(r order by r.id)::text as data from " +
+              t +
+              " r where " +
+              col +
+              "=$1",
+            [e.id],
+          )
+        ).data;
+      }),
+    );
+  const saved = await snapshot();
+  assert.ok(saved.every((data) => data && !data.includes(token)));
+  await pool.query("delete from events where id=$1", [e.id]);
+  assert.deepEqual(await snapshot(), [null, null, null, null]);
+  const c = await pool.connect();
+  try {
+    await c.query("begin");
+    for (const [index, t] of tables.entries()) {
+      await c.query(
+        "insert into " +
+          t +
+          " select * from json_populate_recordset(null::" +
+          t +
+          ",$1::json)",
+        [saved[index]],
+      );
+    }
+    await c.query("commit");
+  } catch (e) {
+    await c.query("rollback");
+    throw e;
+  } finally {
+    c.release();
+  }
+  assert.deepEqual(await snapshot(), saved);
+  assert.equal(await scan(e, token), "already_used");
+  await assert.rejects(
+    as("invitation_portal", "select * from tickets"),
+    /permission denied/,
+  );
+});

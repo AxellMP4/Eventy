@@ -86,13 +86,6 @@ struct Horizon: View {
                 context.fill(Path(strip),with:.color(.white.opacity(0.68-Double(n)*0.065)))
             }
         }
-        .overlay {
-            LinearGradient(stops:[.init(color:Color.ink.opacity(0.94),location:0),
-                                  .init(color:Color.ink.opacity(0.76),location:0.42),
-                                  .init(color:Color.ink.opacity(0.04),location:0.78)],
-                           startPoint:.leading,endPoint:.trailing)
-        }
-        .overlay { LinearGradient(colors:[.clear,.black.opacity(0.35)],startPoint:.center,endPoint:.bottom) }
         .accessibilityHidden(true).allowsHitTesting(false)
     }
 }
@@ -100,27 +93,24 @@ struct Horizon: View {
 struct EventHero: View {
     let event: Event
     var compact = false
+    var preview = false
     var body: some View {
         VStack(alignment:.leading,spacing:9) {
             HStack(spacing:7) {
                 Circle().fill(event.canScan ? Color.mint : Color.secondary).frame(width:7,height:7)
                 Text(event.state.uppercased()).font(.caption2.weight(.bold)).tracking(1.3)
             }.padding(.horizontal,10).padding(.vertical,6).background(.black.opacity(0.36),in:Capsule())
-            Text(event.name).font(.system(compact ? .title2 : .largeTitle,design:.rounded,weight:.bold))
+            Text(event.name.isEmpty ? "Mon événement" : event.name).font(.system(compact ? .title2 : .largeTitle,design:.rounded,weight:.bold))
                 .lineLimit(2).minimumScaleFactor(0.78).padding(.trailing,65)
             VStack(alignment:.leading,spacing:5) {
                 Label(event.startsAt.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).hour().minute().locale(Locale(identifier:"fr_FR"))),systemImage:"calendar")
-                Label(event.venue,systemImage:"mappin.and.ellipse").lineLimit(2)
+                Label(event.venue.isEmpty ? "Lieu à préciser" : event.venue,systemImage:"mappin.and.ellipse").lineLimit(2)
             }.font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.9)).shadow(radius:3)
         }.padding(.horizontal,18).padding(.vertical,15).frame(maxWidth:.infinity,minHeight:compact ? 144 : 154,alignment:.leading)
         .background {
-            if !event.cover.isEmpty, let data = Data(base64Encoded: event.cover), let image = UIImage(data: data) {
-                GeometryReader { proxy in
-                    Image(uiImage: image).resizable().scaledToFill()
-                        .frame(width: proxy.size.width, height: proxy.size.height).clipped()
-                        .overlay(LinearGradient(colors: [.black.opacity(0.22),.black.opacity(0.85)], startPoint:.top, endPoint:.bottom))
-                }
-            } else { Horizon(daylight:!event.published) }
+            Landscape(event:event,live:!compact || preview)
+                .id(event.art)
+                .transition(.opacity)
         }
         .clipShape(RoundedRectangle(cornerRadius:Layout.radius))
         .panel()

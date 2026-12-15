@@ -1,24 +1,17 @@
 import SwiftUI
-import PhotosUI
+
 
 struct SiteEditor: View {
     @Binding var event: Event
-    @State private var photo: PhotosPickerItem?
-    @State private var problem: String?
-    @State private var loading = false
     var body: some View {
         Form {
             Section("Couverture") {
-                EventHero(event: event, compact: true)
-                PhotosPicker(selection: $photo, matching: .images) {
-                    Label("Choisir une photo", systemImage: "photo")
+                NavigationLink { CoverStudio(event:$event) } label: {
+                    VStack(alignment:.leading,spacing:10) {
+                        EventHero(event:event,compact:true,preview:true)
+                        Label("36 illustrations ou ma photo",systemImage:"photo.stack").foregroundStyle(Color.ice)
+                    }
                 }
-                if loading { ProgressView("Préparation…") }
-                if !event.cover.isEmpty {
-                    Button("Rétablir le paysage",role:.destructive) { photo = nil; event.cover = "" }
-                }
-                if let problem { Text(problem).foregroundStyle(.orange) }
-                Text("La couverture sera visible par toute personne disposant du lien.").font(.footnote)
             }
             Section("Présentation") {
                 field("Mot d’accueil", $event.intro, limit: 1200)
@@ -33,26 +26,6 @@ struct SiteEditor: View {
             }
             Text("Revenez à l’événement et enregistrez pour appliquer les changements.")
         }.navigationTitle("Site des invités").navigationBarTitleDisplayMode(.inline)
-        .task(id:photo) {
-            guard let photo else { return }
-            loading = true
-            problem = nil
-            defer { loading = false }
-            do {
-                guard let data = try await photo.loadTransferable(type: Data.self),
-                      let image = UIImage(data:data),
-                      let thumb = await image.byPreparingThumbnail(ofSize:CGSize(width:960,height:960))
-                else { throw Failure("Image illisible.") }
-                try Task.checkCancellation()
-                for quality in [0.8,0.6,0.42,0.28] {
-                    if let jpeg = thumb.jpegData(compressionQuality: quality), jpeg.count <= 120000 {
-                        event.cover = jpeg.base64EncodedString()
-                        return
-                    }
-                }
-                problem = "Essayez une photo moins détaillée."
-            } catch { if !Task.isCancelled { problem = "Photo indisponible. Réessayez." } }
-        }
     }
 
     private func field(_ label: String, _ value: Binding<String>, limit: Int) -> some View {

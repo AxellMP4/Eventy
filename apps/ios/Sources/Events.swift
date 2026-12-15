@@ -12,6 +12,38 @@ struct EmptyEvents: View {
     }
 }
 
+private struct CleanupReminders: View {
+    @Environment(Desk.self) private var desk
+
+    var body: some View {
+        TimelineView(.periodic(from:.now, by:60)) { context in
+            let reminders = desk.data.cleanupEvents(at:context.date)
+            if !reminders.isEmpty {
+                VStack(alignment:.leading,spacing:8) {
+                    Label("Conservation des fiches",systemImage:"bell.badge").font(.headline)
+                    Text("Suppression manuelle prévue 30 jours après la fin. L’archivage conserve les fiches.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    ForEach(reminders) { event in
+                        Button {
+                            desk.select(event.id,tab:2)
+                        } label: {
+                            HStack {
+                                VStack(alignment:.leading,spacing:4) {
+                                    Text(event.name).font(.subheadline.bold()).foregroundStyle(.white)
+                                    Text(event.cleanupAt <= context.date ? "Échéance atteinte le " + event.cleanupDate : "À nettoyer le " + event.cleanupDate)
+                                        .font(.caption.bold()).foregroundStyle(event.cleanupAt <= context.date ? Color.orange : Color.ice)
+                                }
+                                Spacer()
+                                Image(systemName:"chevron.right").accessibilityHidden(true)
+                            }.frame(minHeight:44).contentShape(Rectangle())
+                        }.accessibilityHint("Voir les fiches de cet événement")
+                    }
+                }.padding(16).panel()
+            }
+        }
+    }
+}
+
 struct Home: View {
     @Environment(Desk.self) private var desk
     @Environment(\.dynamicTypeSize) private var type
@@ -40,6 +72,7 @@ struct Home: View {
                             desk.tab = 4
                         }
                     }
+                    CleanupReminders()
                     InvitationSite(event: e) { edit = e }.id(e.id)
                     overview(e)
                     Trend(people:desk.people).id(e.id)
@@ -302,6 +335,14 @@ struct EventEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink { CoverStudio(event:$event) } label: {
+                        VStack(alignment:.leading,spacing:8) {
+                            EventHero(event:event,compact:true,preview:true)
+                            Label("Choisir la couverture",systemImage:"photo.stack").font(.subheadline.bold()).foregroundStyle(Color.ice)
+                        }
+                    }.accessibilityIdentifier("cover-editor")
+                }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 Section("Informations") {
                     TextField("Nom de l’événement",text:$event.name)
                     TextField("Lieu",text:$event.venue)
@@ -319,6 +360,10 @@ struct EventEditor: View {
                         DatePicker("Clôture",selection:Binding(get:{event.deadline ?? event.startsAt},set:{event.deadline = $0}))
                     } else { Text("Clôture au début de l’événement.").font(.caption) }
                 }.disabled(event.archived)
+                Section("Conservation des fiches") {
+                    Label("Échéance le " + event.cleanupDate,systemImage:"calendar.badge.clock")
+                    Text("Suppression manuelle 30 jours après la fin. Un rappel apparaît sur l’accueil une semaine avant cette date, y compris pour les archives.").font(.footnote).foregroundStyle(.secondary)
+                }
                 if !new {
                     Section {
                         Toggle("Archiver et fermer",isOn:$event.archived)

@@ -19,6 +19,9 @@ struct Event: Identifiable, Codable, Hashable {
     var askEmail = false
     var rsvp = false
     var maxExtra = 0
+    var art = -1
+    var hue = 0
+    var motion = 0
 
     func draftCopy(now: Date = .now) -> Event {
         let start = startsAt > now ? startsAt : now.addingTimeInterval(86400)
@@ -26,7 +29,22 @@ struct Event: Identifiable, Codable, Hashable {
         return Event(name: String(name.prefix(92)) + " (copie)", venue: venue,
                      startsAt: start, endsAt: start.addingTimeInterval(duration),
                      capacity: capacity, intro: intro, practical: practical, cover: cover,
-                     question: question, askEmail: askEmail, rsvp: rsvp, maxExtra: maxExtra)
+                     question: question, askEmail: askEmail, rsvp: rsvp, maxExtra: maxExtra,
+                     art:art, hue:hue, motion:motion)
+    }
+
+    // Calendrier de l’événement, même lorsque l’iPhone change de fuseau.
+    private static var paris: Calendar {
+        var calendar = Calendar(identifier:.gregorian)
+        calendar.timeZone = TimeZone(identifier:"Europe/Paris") ?? .current
+        return calendar
+    }
+    var cleanupAt: Date { Self.paris.date(byAdding:.day,value:30,to:endsAt) ?? endsAt }
+    var cleanupDate: String {
+        cleanupAt.formatted(Date.FormatStyle(date:.long,time:.omitted,locale:Locale(identifier:"fr_FR"),timeZone:Self.paris.timeZone))
+    }
+    func needsReminder(at now:Date) -> Bool {
+        now >= (Self.paris.date(byAdding:.day,value:-7,to:cleanupAt) ?? cleanupAt)
     }
 
     var canScan: Bool { published && !archived && endsAt > .now }
@@ -74,6 +92,9 @@ struct Guest: Identifiable, Codable {
     var answer: String?
     var companions = 0
     var absent = false
+    var badge = ""
+    var tint = 0
+    var shimmer = true
     var previousTickets: [OldTicket]?
     var seats: Int { absent ? 0 : companions + 1 }
     var statusLabel: String { absent ? "Absence signalée" : status.label }
@@ -101,6 +122,12 @@ struct Snapshot: Codable {
     var events: [Event] = []
     var guests: [Guest] = []
     var activity: [Activity] = []
+
+    func cleanupEvents(at now:Date) -> [Event] {
+        let occupied = Set(guests.map(\.eventId))
+        return events.filter { occupied.contains($0.id) && $0.needsReminder(at:now) }
+            .sorted { $0.cleanupAt < $1.cleanupAt }
+    }
 }
 
 struct Entry: Codable {

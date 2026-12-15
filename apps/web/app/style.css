@@ -40,7 +40,8 @@ article {
   box-shadow: 0 24px 80px #0006;
 }
 .cover {
-  background: #101f44 url(/nuit.svg) center 48% / cover;
+  background: #101f44;
+  overflow: hidden;
   min-height: 540px;
 }
 .content {
@@ -55,8 +56,7 @@ dt {
   text-transform: uppercase;
   color: #b1d5ff;
 }
-header span {
-  font-size: 1.2rem;
+header svg {
   vertical-align: middle;
   margin-right: 6px;
 }
@@ -263,5 +263,67 @@ dd small {
   }
   h1 {
     font-size: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cover:not([data-motion="0"])::after {
+    content: "";
+    position: absolute;
+    inset: -100px -20px;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 68% 46%, #fff8, transparent 39%);
+    animation: breathe 5s ease-in-out alternate infinite;
+  }
+  .cover[data-motion="2"]::after {
+    background:
+      radial-gradient(
+          circle at 23% 15%,
+          #fffaae 1px,
+          #f8ed743f 3px,
+          transparent 6px
+        )
+        0 0/97px 116px,
+      radial-gradient(circle at 63% 78%, #fff 1px, transparent 2px) 0 0/84px
+        79px;
+    animation: float 6s ease-in-out alternate infinite;
+  }
+  .cover[data-motion="3"]::after {
+    background:
+      radial-gradient(circle at 37% 42%, #fffd 1px, transparent 2px) 0 0/55px
+        85px,
+      radial-gradient(circle at 14% 75%, #fffa 1.5px, transparent 2px) 0 0/87px
+        170px,
+      radial-gradient(circle at 81% 25%, #fff9 1px, transparent 1.5px) 0 0/63px
+        34px;
+    animation: snow 6s linear infinite;
+  }
+  @keyframes breathe {
+    from {
+      opacity: 0.24;
+      transform: scale(0.88);
+    }
+    to {
+      opacity: 0.84;
+      transform: scale(1.1);
+    }
+  }
+  @keyframes float {
+    from {
+      transform: translate(-9px, 35px);
+      opacity: 0.28;
+    }
+    to {
+      transform: translate(12px, -38px);
+      opacity: 0.92;
+    }
+  }
+  @keyframes snow {
+    from {
+      transform: translateY(-85px);
+    }
+    to {
+      transform: translateY(85px);
+    }
   }
 }

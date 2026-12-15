@@ -21,11 +21,30 @@ Dans **Réglages → Interactions**, désactivez toutes les vibrations ajoutées
 
 <img src="iphone/raccourcis.png" width="300" alt="Aperçu de la carte Nuit Bleue et actions accessibles par appui prolongé">
 
+## Choisir une couverture
+
+<p>
+  <img src="iphone/couvertures.jpg" width="39%" alt="La collection Cosmos et le réglage de la teinte">
+  <img src="iphone/profil.jpg" width="39%" alt="Profil de démonstration et badge VIP menthe">
+</p>
+
+Dans **Événements → Créer** ou **Modifier**, ouvrez **Choisir la couverture**. Parcourez les six collections ou touchez **Mes photos**. La photo est redimensionnée sur l’iPhone. Choisissez une teinte et un effet, revenez à la fiche et enregistrez. Une fois publié, le visuel est visible par toute personne qui possède le lien. **Rétablir le paysage d’origine** retire la photo ou l’illustration et remet les réglages à zéro.
+
+![Reliefs, rivages, villes, cosmos, terres et poésie](iphone/galerie.jpg)
+
+## Ajouter un invité
+
+Dans **Invités → Ajouter**, le prénom, le nom et un numéro valide complètent la carte. Pour le badge, touchez une suggestion ou saisissez jusqu’à 24 caractères. Les huit pastilles changent sa couleur. **Reflet animé** est facultatif. La recherche retrouve aussi le libellé du badge. **Enregistrer** crée une demande en attente. L’acceptation et la création du billet restent séparées.
+
+## Nettoyer les fiches après l’événement
+
+Dans **Modifier → Conservation des fiches**, la date prévue correspond à 30 jours après la fin, en heure de Paris. Une semaine avant cette date, le rappel apparaît sur **Accueil**, même pour un événement archivé. Touchez son nom pour ouvrir la liste concernée. Le rappel reste visible tant que des fiches sont présentes. La suppression reste manuelle. Archiver ne supprime aucune fiche.
+
 ## Partager le site d’un événement
 
 Choisissez l’événement dans le calendrier, puis touchez **Site des invités → Copier le lien** sur l’accueil. L’adresse complète ouvre le site dans le navigateur. **Partager** ouvre la feuille de partage iOS. Le QR à droite permet de faire lire le lien à proximité. Un appui prolongé sur une carte publiée donne aussi accès au lien. L’adresse de base dans Réglages est commune à tous les événements et n’affiche aucun annuaire.
 
-Dans **Modifier → Site des invités → Personnaliser le site et le formulaire**, ajoutez une photo, un mot d’accueil, des informations pratiques et une question facultative. Activez les réponses d’absence et la saisie de l’e-mail au besoin. Revenez en arrière et enregistrez. Le lien ne change pas. Une copie reçoit une adresse distincte.
+Dans **Modifier → Site des invités → Personnaliser le site et le formulaire**, ajoutez un mot d’accueil, des informations pratiques et une question facultative. Activez les réponses d’absence et la saisie de l’e-mail au besoin. Revenez en arrière et enregistrez. Le lien ne change pas. Une copie reçoit une adresse distincte.
 
 <img src="iphone/site-invites.jpg" width="300" alt="Personnalisation du site et de son formulaire dans Eventy">
 

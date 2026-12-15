@@ -122,6 +122,61 @@ final class EntryTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Aucune fiche"].waitForExistence(timeout:12))
     }
 
+    @MainActor func testStudio() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        let tab = app.tabBars.buttons["Événements"]
+        XCTAssertTrue(tab.waitForExistence(timeout:30))
+        tab.tap()
+        app.buttons["Créer"].firstMatch.tap()
+        let link = app.buttons["cover-editor"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout:12))
+        link.tap()
+        app.buttons["Cosmos"].firstMatch.tap()
+        let saturn = app.buttons["Saturne"].firstMatch
+        saturn.tap()
+        XCTAssertTrue(saturn.isSelected)
+        capture("Couvertures")
+        app.swipeUp()
+        let lights = app.buttons["Lucioles"].firstMatch
+        lights.tap()
+        XCTAssertTrue(lights.isSelected)
+        app.navigationBars.buttons.firstMatch.tap()
+        link.tap()
+        XCTAssertTrue(saturn.waitForExistence(timeout:8))
+        XCTAssertTrue(saturn.isSelected)
+    }
+
+    @MainActor func testProfile() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        let tab = app.tabBars.buttons["Invités"]
+        XCTAssertTrue(tab.waitForExistence(timeout:30))
+        tab.tap()
+        app.buttons["Ajouter"].firstMatch.tap()
+        for (field, value) in [("Prénom","Lina"),("Nom","Rivage"),("Téléphone","0600000091")] {
+            let input = app.textFields[field].firstMatch
+            XCTAssertTrue(input.waitForExistence(timeout:10))
+            input.tap()
+            input.typeText(value)
+        }
+        app.buttons["Terminé"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Lina Rivage"].firstMatch.waitForExistence(timeout:5))
+        app.buttons["VIP"].firstMatch.tap()
+        app.buttons["Menthe"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Menthe"].firstMatch.isSelected)
+        capture("Profil")
+        app.navigationBars.buttons["Enregistrer"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["Prénom"].firstMatch.waitForNonExistence(timeout:8))
+        XCTAssertTrue(app.staticTexts["Lina Rivage"].firstMatch.waitForExistence(timeout:8))
+        app.staticTexts["Lina Rivage"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Badge VIP"].firstMatch.waitForExistence(timeout:8))
+    }
+
     @MainActor func testEntry() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -152,6 +207,9 @@ final class EntryTests: XCTestCase {
         capture("Billet")
         app.buttons["Agrandir le QR"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Augmenter la luminosité"].firstMatch.waitForExistence(timeout:10))
+        app.buttons["Augmenter la luminosité"].firstMatch.tap()
+        app.buttons["Rétablir la luminosité"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Augmenter la luminosité"].firstMatch.exists)
         app.buttons["Fermer"].firstMatch.tap()
         scanner.tap()
         let demo = app.buttons["simulate-Camille"].firstMatch
