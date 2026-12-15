@@ -44,7 +44,7 @@ Dans **Invités**, combinez le statut et les filtres **À envoyer**, **Envoi sig
 
 Dans **Réglages → SMS des billets**, personnalisez le texte placé avant le lien. Depuis une fiche acceptée, **Envoyer le billet par SMS** ouvre Messages. L’envoi demande toujours votre intervention. Un envoi signalé ne prouve pas la livraison.
 
-Sur le site et le billet, **Ajouter au calendrier** crée un rappel sans QR ni coordonnées de l’invité. **Itinéraire** transmet le lieu à Google Maps au toucher. Touchez le QR du billet pour l’agrandir ou le réduire.
+Sur le site et le billet, **Ajouter au calendrier** crée un rappel sans QR ni coordonnées de l’invité. **Itinéraire** transmet le lieu à Google Maps au toucher. Touchez le QR du billet pour l’agrandir ou le réduire. La rubrique **Consignes de l’organisateur** apparaît si elle a été renseignée. Le billet se vérifie automatiquement toutes les 45 secondes quand il est visible. Après une coupure, le QR reste masqué jusqu’à une nouvelle vérification.
 
 ## Transférer et contrôler un billet
 

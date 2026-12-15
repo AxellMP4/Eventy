@@ -48,8 +48,8 @@ Pour filtrer les travaux par phase et par état, ouvrir [le tableau de suivi](do
 
 | État | Périmètre |
 |---|---|
-| Fait | Installation iPhone, brouillon privé, duplication, tri, synthèse globale, halo pastel, introduction, site par événement, formulaire configurable, validation groupée, synchronisation en direct et déploiement HTTPS manuel. Verrouillage facultatif, vibrations, export, SMS et journal local intégrés. |
-| En cours | Publication de la révision web et liaison limitée au dépôt Eventy avec Netlify. |
+| Fait | Installation iPhone, brouillon privé, duplication, tri, synthèse globale, halo pastel, introduction, site par événement, formulaire configurable, validation groupée, synchronisation en direct et déploiement GitHub sur Netlify Free. Verrouillage facultatif, vibrations, export, SMS et journal local intégrés. |
+| En ligne | Billets avec consignes, calendrier complet et actualisation automatique. Conservation du journal des événements après nettoyage manuel. |
 | Option payante | Protection des mots de passe compromis de Supabase désactivée sur le forfait gratuit. |
 | À valider | Restauration hébergée, accessibilité, scanner, luminosité et parcours sur deux appareils. |
 

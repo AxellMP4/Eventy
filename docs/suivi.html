@@ -81,14 +81,15 @@ footer{padding-top:22px;color:var(--muted);font-size:14px}
 </details>
 <aside><h2>Les 10 derniers points</h2>
 <p>Sur iPhone, ouvrez une fiche acceptée puis choisissez <strong>Ouvrir sur un autre téléphone</strong>. L’invité scanne ce lien avec son appareil photo. Le scanner d’entrée attend le QR du billet.</p>
-<p>Le lot ajoute la pause du scanner, la reprise après une coupure, le retour automatique de luminosité, les grandes polices et des confirmations avec Face ID ou le code. Le portail mis à jour est compilé et attend sa mise en ligne. L’ajout des consignes au billet attend la disponibilité de Supabase.</p>
+<p>Le lot ajoute la pause du scanner, la reprise après une coupure, le retour automatique de luminosité, les grandes polices et des confirmations avec Face ID ou le code. Le portail a été publié depuis GitHub sur Netlify Free. Les billets actifs affichent les consignes renseignées et incluent la fin de l’événement dans le calendrier.</p>
+<p>La publication est terminée. Huit validations sur appareil ou sur sauvegarde restent ouvertes. La protection des mots de passe compromis nécessite le forfait Pro de Supabase et reste désactivée.</p>
 <a href="#dix" id="openTen">Afficher uniquement ces 10 points</a></aside>
 <div class="scope"><label><input id="resume" type="checkbox"> Suivre uniquement les 22 points repris</label><label><input id="finish" type="checkbox"> Suivre les 15 derniers points</label><label><input id="last" type="checkbox"> Suivre les 13 points restants au début du lot</label><label><input id="ten" type="checkbox"> Suivre les 10 derniers points</label><p id="balance" aria-live="polite"></p></div>
 <nav aria-label="Filtrer les travaux"><select id="phase" aria-label="Phase"><option value="-1">Toutes les phases</option></select></nav>
 <p id="caption" aria-live="polite"></p>
 <div id="items"></div>
 <aside>
-<h2>Les cinq scénarios de validation</h2><p>« À valider » désigne les fonctions déjà intégrées qui attendent une confirmation sur appareil ou sur l’hébergement. Les résultats ci-dessous concernent les versions précédentes. Les mises à jour du lot des dix points ont été compilées sans nouvelle campagne de tests.</p>
+<h2>Les cinq scénarios de validation</h2><p>« À valider » désigne les fonctions déjà intégrées qui attendent une confirmation sur appareil ou sur l’hébergement. Les résultats des essais ci-dessous concernent les versions précédentes. Les mises à jour du lot des dix points ont été compilées sans nouvelle campagne de tests.</p>
 <p>Ces vérifications combinent une base PostgreSQL 17 isolée, Chrome et le simulateur iOS. Le portail hébergé affiche sa page privée et renvoie une erreur 404 pour une invitation ou un billet inconnu. Le formulaire hébergé a été utilisé avec une identité fictive, suivie d’une acceptation côté organisateur. La validation sur deux téléphones reste à faire.</p>
 <div id="cases"></div>
 </aside>
@@ -111,7 +112,7 @@ footer{padding-top:22px;color:var(--muted);font-size:14px}
 <p>Le site utilise <a href="https://www.netlify.com/pricing/">Netlify Free</a>. Les crédits sont partagés avec les autres projets de l’équipe. <a href="https://docs.netlify.com/manage/billing/resume-paused-projects/">À épuisement du quota</a>, les sites peuvent être suspendus jusqu’au renouvellement mensuel. Contrôler le solde avant un événement.</p>
 <p>Dans les réglages de l’iPhone, vérifier l’adresse du portail. Valider les cinq scénarios sur deux téléphones avec des données fictives. Prévoir le nettoyage manuel à 30 jours et vérifier une sauvegarde de l’hébergement avant d’utiliser de vraies coordonnées.</p>
 <p>Les deux tables internes de désignation et de limitation restent fermées aux clients par conception. <a href="https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy">Note Supabase sur les tables sans politique de lecture</a>.</p>
-<p><a href="https://github.com/AxellMP4/Eventy">Dépôt GitHub</a> · <a href="https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection">Alerte Supabase sur les mots de passe compromis</a></p>
+<p><a href="https://app.netlify.com/projects/eventy-axellmp4/deploys/6b214bd75f9d9f97ac731fda">Déploiement Git du portail</a> · <a href="https://github.com/AxellMP4/Eventy">Dépôt GitHub</a> · <a href="https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection">Alerte Supabase sur les mots de passe compromis</a></p>
 </aside>
 <footer>État au 15 décembre 2026 · Suivi manuel par fonctionnalité. Les compteurs indiquent le nombre de lignes, sans pondération par charge de travail. Les images montrent des données fictives. <a href="iphone/evenements.png">Cartes d’événements</a> · <a href="iphone/raccourcis.png">Menu par appui prolongé</a>.</footer>
 </main>
@@ -212,7 +213,7 @@ const phases = [
 [0,"Parcours web local","Invitation, formulaire et confirmation sans billet testés avec Chrome. Les pages de démonstration ont été contrôlées à 375 et 1 280 pixels."],
 [0,"Demandes en attente","Validation serveur, normalisation du téléphone et doublons discrets vérifiés. Une demande seule ne génère aucun billet."],
 [0,"Protection contre les abus","Champ piège et compteur par événement en base. Sur les invitations, Netlify limite chaque adresse IP à 60 requêtes par minute par domaine. Règle vérifiée dans le déploiement, sans saturation du site public."],
-[1,"Hébergement","Site actuel en ligne sur Netlify Free. Publication automatique limitée à Eventy en attente de la connexion à l’équipe propriétaire. Aucun changement de domaine."],
+[0,"Hébergement","AxellMP4/Eventy relié sur Netlify Free. Branche main, dossier apps/web. Premier déploiement Git publié depuis ba36965 sur le domaine existant."],
 [0,"Formulaire personnalisable","E-mail facultatif, présence ou absence, question et limite de 0 à 10 accompagnants. Un numéro peut répondre à plusieurs événements. Parcours distincts vérifiés à 320 pixels."]]],
 ["Invités et décisions",[
 [0,"Gestion des fiches","Ajout manuel, recherche transversale, tri par date, nom ou statut. Filtres par envoi, entrée et absence. Export CSV des fiches visibles avec coordonnées en option, sans jeton ni réponse privée. Édition et suppression confirmée."],
@@ -243,7 +244,7 @@ const phases = [
 [3,"Accessibilité et fluidité","Les noms, numéros et badges peuvent occuper plusieurs lignes. Sélection des badges annoncée, cibles agrandies et navigation au clavier sur le formulaire web. VoiceOver et très grandes polices à confirmer sur appareil."],
 [3,"Robustesse","Le portail surveille la connexion et conserve la saisie tant que la page reste ouverte. Le QR se masque à la déconnexion et le serveur revalide le billet toutes les 45 secondes quand il est affiché. Chrome sur Android réel à confirmer."],
 [3,"Confidentialité et continuité","Rappel à J+23, nettoyage manuel à J+30 avec conservation du journal de l’événement. Correctif appliqué sur Supabase. Outil d’archive chiffrée et de reprise locale ajouté, sans export réel ni restauration de la base hébergée."],
-[3,"Livraison publique","Nouvelle version installée sur iPhone et sur le simulateur du Mac. Portail compilé, publication de cette révision en attente. Les cinq parcours sur deux appareils restent à confirmer."]]]
+[3,"Livraison publique","Nouvelle version installée sur iPhone et sur le simulateur du Mac. Portail publié depuis GitHub. Les deux migrations Supabase sont en place. Les cinq parcours sur deux appareils restent à confirmer."]]]
 ];
 const finishing=new Set(["Sécurité du projet hébergé", "Verrouillage facultatif", "Protection contre les abus", "Hébergement", "Diffusion du billet", "Options du billet", "Lecture sur le terrain", "Retour de contrôle", "Messages", "Historique des SMS", "Raccourcis et vibrations", "Accessibilité et fluidité", "Robustesse", "Confidentialité et continuité", "Livraison publique"]);
 const resumed=new Set(["Sécurité du projet hébergé","Verrouillage facultatif","Lien d’invitation","Présentation personnalisée","Protection contre les abus","Hébergement","Formulaire personnalisable","Synchronisation","Traitement groupé","Fiche enrichie","Diffusion du billet","Options du billet","Lecture sur le terrain","Retour de contrôle","Messages","Historique des SMS","Notifications facultatives","Raccourcis et vibrations","Accessibilité et fluidité","Robustesse","Confidentialité et continuité","Livraison publique"]);

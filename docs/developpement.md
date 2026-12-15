@@ -106,7 +106,7 @@ Le scanner iOS nécessite une caméra autorisée et un appareil compatible avec 
 
 ## Portail Netlify
 
-Le projet utilise le dépôt à sa racine et le répertoire de paquet `apps/web`. La commande de compilation et le répertoire publié sont déclarés dans `netlify.toml`. Pour déployer depuis un poste Netlify déjà relié, utiliser `netlify deploy --prod --filter @eventy/web`. Vérifier les crédits disponibles avant de déployer. Le filtre Git ne concerne que les déploiements continus, une fois le dépôt relié.
+Le projet utilise le dépôt à sa racine et le répertoire de paquet `apps/web`. La commande de compilation et le répertoire publié sont déclarés dans `netlify.toml`. Pour déployer depuis un poste Netlify déjà relié, utiliser `netlify deploy --prod --filter @eventy/web`. Vérifier les crédits disponibles avant de déployer. La branche `main` du seul dépôt `AxellMP4/Eventy` est reliée au portail. Le [premier déploiement Git](https://app.netlify.com/projects/eventy-axellmp4/deploys/6b214bd75f9d9f97ac731fda) a publié le commit `ba36965`. Le filtre `ignore` dans `netlify.toml` exclut les modifications limitées à la documentation ou à iOS des prochains déploiements continus.
 
 Le contexte de production doit contenir `DEMO_MODE=false` et le secret `PORTAL_DATABASE_URL` du compte limité. Aucune variable de connexion ne doit porter le préfixe `NEXT_PUBLIC_`. Pour les hôtes du pool Supabase, le serveur vérifie le nom et la chaîne TLS à partir du [certificat public Supabase](https://supabase.com/docs/guides/platform/ssl-enforcement) dans `apps/web/app/supabase-ca.json`. Vérifier son renouvellement avant le 26 avril 2031. Ne pas désactiver le contrôle du certificat.
 
@@ -131,7 +131,7 @@ Sur Netlify, la fonction de périphérie `invitations` applique une [limite par 
 
 ## Galerie et profils
 
-Appliquer les migrations `20261215121959_cover_and_profile.sql`, `20261215135537_studio_extended.sql` et `20261215140240_preserve_event_activity.sql` avant les clients. La commande `npm run build` produit les 72 SVG à partir de `apps/web/landscapes.mjs`. Après avoir modifié les dessins, exécuter `node apps/web/landscapes.mjs --ios` depuis la racine pour mettre à jour les deux planches JPEG et les noms intégrés à l’app. Conserver les indices déjà publiés. Le client utilise les ressources locales pour les illustrations. Les photos personnelles restent dans les données de l’événement.
+Appliquer les migrations `20261215121959_cover_and_profile.sql`, `20261215135537_studio_extended.sql` et `20261215140647_preserve_event_activity.sql` avant les clients. La commande `npm run build` produit les 72 SVG à partir de `apps/web/landscapes.mjs`. Après avoir modifié les dessins, exécuter `node apps/web/landscapes.mjs --ios` depuis la racine pour mettre à jour les deux planches JPEG et les noms intégrés à l’app. Conserver les indices déjà publiés. Le client utilise les ressources locales pour les illustrations. Les photos personnelles restent dans les données de l’événement.
 
 Le portail consulte `site_art` avec le même identifiant que `invitation_site`. L’API organisateur `save_profile` enregistre les attributs privés dans la même transaction que les coordonnées. L’appel `eventy_changes` ne renvoie que la version si rien n’a changé. Toute nouvelle écriture doit aussi créer une entrée dans le journal d’activité, sauf la suppression d’un événement qui modifie déjà la liste des identifiants.
 
@@ -143,7 +143,7 @@ Le test de reprise de `tests/access.test.mjs` utilise exclusivement des événem
 
 ## Billets personnels
 
-La migration `20261215141230_ticket_practical_details.sql` ajoute la fin de l’événement et les consignes déjà publiques à la réponse d’un billet actif. Le portail accepte les deux formats de réponse pendant la mise à jour. La vérification automatique s’effectue toutes les 45 secondes tant que le billet actif reste visible. Une coupure, un changement de lien ou la perte de visibilité masque le QR. Seul le contrôle côté base enregistre l’entrée.
+La migration `20261215141802_ticket_practical_details.sql` ajoute la fin de l’événement et les consignes déjà publiques à la réponse d’un billet actif. Le portail accepte les deux formats de réponse pendant la mise à jour. La vérification automatique s’effectue toutes les 45 secondes tant que le billet actif reste visible. Une coupure, un changement de lien ou la perte de visibilité masque le QR. Seul le contrôle côté base enregistre l’entrée.
 
 ## Archives chiffrées
 
