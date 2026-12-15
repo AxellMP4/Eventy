@@ -1,6 +1,23 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { Layers } from "./Pulse";
 export type Look = {
+  pulse?: {
+    font: string;
+    tint: number;
+    sparks: boolean;
+    dress: string;
+    video: string;
+    thanks: string;
+    zones: string;
+    layers: {
+      text: string;
+      x: number;
+      y: number;
+      scale: number;
+      angle: number;
+    }[];
+  };
   theme: string;
   material: string;
   typeface: string;
@@ -112,6 +129,7 @@ export function Atmosphere({
           objectPosition: photo ? "center" : "76% 50%",
         }}
       />
+      <Layers look={look} />
       {look && (
         <div
           className="insignia"

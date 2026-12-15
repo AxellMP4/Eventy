@@ -1,4 +1,5 @@
 "use client";
+import { Story } from "../Pulse";
 import { useEffect, useRef, useState } from "react";
 import "./community.css";
 type Item = {
@@ -21,6 +22,10 @@ const labels: Record<string, string> = {
   poll: "Sondages",
   gift: "Cadeaux",
   news: "Annonces",
+  friend: "Entre amis",
+  rating: "Mon avis",
+  seat: "Ma place",
+  award: "Awards",
 };
 async function photo(file: File) {
   if (!file.type.startsWith("image/") || file.size > 15000000) throw Error();
@@ -169,6 +174,7 @@ export function Community({
   const revision = useRef("");
   const [eventTitle, setTitle] = useState(title);
   const [finished, setFinished] = useState(ended);
+  const [thanks, thank] = useState("");
   const [expiry, expires] = useState("");
   const version = useRef(0),
     pending = useRef(false);
@@ -194,6 +200,7 @@ export function Community({
       if (stamp !== version.current || token !== location.hash.slice(1)) return;
       if (feed.entries) set(feed.entries);
       setTitle(feed.title);
+      thank(feed.thanks || "");
       if (feed.ended && !revision.current) select("memories");
       setFinished(feed.ended);
       expires(new Date(feed.deadline).toLocaleDateString("fr-FR"));
@@ -238,12 +245,20 @@ export function Community({
     setImage("");
   }
   const options = finished
-    ? ["memories", "photo", "note", "news"]
-    : Object.keys(labels).concat("memories");
+    ? ["memories", "photo", "note", "news", "award", "song", "rating"]
+    : Object.keys(labels)
+        .filter((k) => k !== "rating")
+        .concat("memories");
   const entries = posts.filter((p) => p.kind === tab);
+  if (["award", "song"].includes(tab)) entries.sort((a, b) => b.yes - a.yes);
   return (
     <section className="community">
-      <h2>Entre invités</h2>
+      <h2>{finished ? thanks || "Merci d’avoir été là" : "Entre invités"}</h2>
+      {!finished && posts.find((p) => p.kind === "seat") && (
+        <p className="bulletin">
+          Placement · {posts.find((p) => p.kind === "seat")?.body}
+        </p>
+      )}
       {expiry && (
         <small>Accès prévu jusqu’au {expiry}, sauf fermeture anticipée.</small>
       )}
@@ -264,96 +279,127 @@ export function Community({
       </nav>
       {error && <p role="status">{error}</p>}
       {tab === "memories" ? (
-        <Memories title={eventTitle} posts={posts} />
+        <>
+          <Memories title={eventTitle} posts={posts} />
+          <Story title={eventTitle} posts={posts} />
+        </>
       ) : (
         <>
-          {["note", "photo", "meal", "ride", "song"].includes(tab) && (
-            <form
-              key={tab}
-              onSubmit={(e) => {
-                e.preventDefault();
-                void run("add", { kind: tab, body, picture: image, consent });
-              }}
-            >
-              <textarea
-                required
-                maxLength={420}
-                value={body}
-                onChange={(e) => write(e.target.value)}
-                aria-label={labels[tab]}
-                placeholder={
-                  {
-                    note: "Un mot pour la soirée…",
-                    song: "Artiste et titre",
-                    ride: "Départ, horaire et moyen de contact à partager",
-                    photo: "Légende de la photo",
-                    meal: "Préférences ou allergies à signaler",
-                  }[tab as "note"]
-                }
-              />
-              {tab === "photo" && (
-                <>
-                  <input
-                    aria-label="Photo de la soirée"
-                    type="file"
-                    accept="image/*"
-                    disabled={busy}
-                    onChange={async (e) => {
-                      const f = e.currentTarget.files?.[0];
-                      setImage("");
-                      if (!f) return;
-                      lock(true);
-                      try {
-                        setImage(await photo(f));
-                        fail("");
-                      } catch {
-                        fail("Sélectionnez une image plus petite.");
-                      } finally {
-                        lock(false);
-                      }
-                    }}
-                  />
-                  {image && (
-                    <img
-                      alt="Avant envoi"
-                      src={"data:image/jpeg;base64," + image}
-                    />
-                  )}
-                </>
-              )}
-              <label>
-                <input
-                  required
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => agree(e.target.checked)}
-                />
-                {tab === "meal"
-                  ? "Je choisis de communiquer ces informations au propriétaire de l’événement uniquement."
-                  : "J’autorise le partage avec les invités après modération" +
-                    (["note", "photo"].includes(tab)
-                      ? ", y compris sur le mur et les cartes souvenir partageables. J’ai l’accord des personnes concernées."
-                      : ".")}
-              </label>
-              <small>
-                Retrait possible ici pendant l’ouverture de l’espace. Nettoyage
-                manuel prévu à J+30. Les copies déjà téléchargées restent chez
-                leurs destinataires.
-              </small>
-              <button
-                disabled={
-                  busy ||
-                  !consent ||
-                  !body.trim() ||
-                  (tab === "photo" && !image)
-                }
+          {(!finished || !["song", "ride", "friend", "meal"].includes(tab)) &&
+            [
+              "note",
+              "photo",
+              "meal",
+              "ride",
+              "song",
+              "friend",
+              "rating",
+            ].includes(tab) && (
+              <form
+                key={tab}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void run("add", { kind: tab, body, picture: image, consent });
+                }}
               >
-                {tab === "meal"
-                  ? "Enregistrer mes préférences"
-                  : "Soumettre à l’équipe"}
-              </button>
-            </form>
-          )}
+                {tab === "rating" ? (
+                  <select
+                    aria-label="Note sur cinq"
+                    required
+                    value={body}
+                    onChange={(e) => write(e.target.value)}
+                  >
+                    <option value="">Votre note</option>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {n} / 5
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <textarea
+                    required
+                    maxLength={420}
+                    value={body}
+                    onChange={(e) => write(e.target.value)}
+                    aria-label={labels[tab]}
+                    placeholder={
+                      {
+                        friend: "Mon pseudo et mon point de rendez-vous",
+                        note: "Un mot pour la soirée…",
+                        song: "Artiste et titre",
+                        ride: "Départ, horaire et moyen de contact à partager",
+                        photo: "Légende de la photo",
+                        meal: "Préférences ou allergies à signaler",
+                      }[tab as "note"]
+                    }
+                  />
+                )}
+                {tab === "photo" && (
+                  <>
+                    <input
+                      aria-label="Photo de la soirée"
+                      type="file"
+                      accept="image/*"
+                      disabled={busy}
+                      onChange={async (e) => {
+                        const f = e.currentTarget.files?.[0];
+                        setImage("");
+                        if (!f) return;
+                        lock(true);
+                        try {
+                          setImage(await photo(f));
+                          fail("");
+                        } catch {
+                          fail("Sélectionnez une image plus petite.");
+                        } finally {
+                          lock(false);
+                        }
+                      }}
+                    />
+                    {image && (
+                      <img
+                        alt="Avant envoi"
+                        src={"data:image/jpeg;base64," + image}
+                      />
+                    )}
+                  </>
+                )}
+                <label>
+                  <input
+                    required
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => agree(e.target.checked)}
+                  />
+                  {tab === "rating"
+                    ? "Je partage ma note avec l’équipe organisatrice."
+                    : tab === "meal"
+                      ? "Je choisis de communiquer ces informations au propriétaire de l’événement uniquement."
+                      : "J’autorise le partage avec les invités après modération" +
+                        (["note", "photo"].includes(tab)
+                          ? ", y compris sur le mur et les cartes souvenir partageables. J’ai l’accord des personnes concernées."
+                          : ".")}
+                </label>
+                <small>
+                  Retrait possible ici pendant l’ouverture de l’espace.
+                  Nettoyage manuel prévu à J+30. Les copies déjà téléchargées
+                  restent chez leurs destinataires.
+                </small>
+                <button
+                  disabled={
+                    busy ||
+                    !consent ||
+                    !body.trim() ||
+                    (tab === "photo" && !image)
+                  }
+                >
+                  {tab === "meal"
+                    ? "Enregistrer mes préférences"
+                    : "Soumettre à l’équipe"}
+                </button>
+              </form>
+            )}
           {!entries.length && <p>Aucune publication pour le moment.</p>}
           {entries.map((p) => (
             <article key={p.id}>
@@ -361,7 +407,7 @@ export function Community({
                 <img src={"data:image/jpeg;base64," + p.picture} alt="" />
               )}
               <p>{p.body}</p>
-              {p.mine && !p.visible && (
+              {p.mine && !p.visible && !["seat", "rating"].includes(p.kind) && (
                 <small>
                   {p.kind === "meal"
                     ? "Privé · propriétaire uniquement"
@@ -369,7 +415,8 @@ export function Community({
                 </small>
               )}
               {p.visible &&
-                ["song", "poll"].includes(tab) &&
+                !finished &&
+                ["song", "poll", "award"].includes(tab) &&
                 [true, false].map((choice) => (
                   <button
                     key={String(choice)}
@@ -388,7 +435,10 @@ export function Community({
                   {p.vote ? "Libérer" : p.yes ? "Réservé" : "Je m’en charge"}
                 </button>
               )}
-              {p.mine && (
+              {finished && ["song", "award"].includes(tab) && p.visible && (
+                <small>★ {p.yes} votes favorables</small>
+              )}
+              {p.mine && p.kind !== "seat" && (
                 <button
                   disabled={busy}
                   onClick={() => run("delete", { id: p.id })}

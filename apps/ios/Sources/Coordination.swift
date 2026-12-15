@@ -81,7 +81,7 @@ struct Post:Codable,Identifiable {
     var picture:String?
     var person:UUID?
     var author:String?
-    static let titles=["task":"Tâche","budget":"Budget prévu","income":"Participation","cost":"Dépense","table":"Table","seat":"Placement","news":"Annonce","gift":"Cadeau","poll":"Sondage","song":"Musique","ride":"Trajet","note":"Livre d’or","meal":"Repas","photo":"Photo"]
+    static let titles=["task":"Tâche","budget":"Budget prévu","income":"Participation","cost":"Dépense","table":"Table","seat":"Placement","news":"Annonce","gift":"Cadeau","poll":"Sondage","song":"Musique","ride":"Trajet","note":"Livre d’or","meal":"Repas","photo":"Photo","rating":"Avis sur 5","friend":"Entre amis","award":"Awards"]
     var label:String {Self.titles[kind] ?? kind}
     var image:UIImage? {
         guard let picture,let data=Data(base64Encoded:picture) else{return nil}
@@ -172,11 +172,11 @@ struct Coordination:View {
         case "Préparation": ["task","budget","cost","income"]
         case "Tables": ["table"]
         case "Direct": ["news"]
-        default: ["poll","gift","song"]
+        default: ["poll","gift","song","award"]
         }
     }
     private var relevant:[Post] {
-        plan.data.posts.filter{ mode=="Invités" ? ["poll","gift","song","photo","note","ride","meal"].contains($0.kind) : current.contains($0.kind) && $0.kind != "table" }
+        plan.data.posts.filter{ mode=="Invités" ? ["poll","gift","song","photo","note","ride","meal","rating","friend","award"].contains($0.kind) : current.contains($0.kind) && $0.kind != "table" }
     }
     var body:some View {
         List {
@@ -292,9 +292,9 @@ struct Coordination:View {
             if let name=post.author {Text(name).font(.headline)}
             Text(post.body).strikethrough(post.done)
             if post.amount>0 {Text(euros(post.amount)).monospacedDigit()}
-            if ["poll","song","gift"].contains(post.kind) { Text(post.kind=="gift" ? (post.yes>0 ? "Réservé" : "Libre") : "\(post.yes) oui · \(post.no) non").font(.caption) }
+            if ["poll","song","gift","award"].contains(post.kind) { Text(post.kind=="gift" ? (post.yes>0 ? "Réservé" : "Libre") : "\(post.yes) oui · \(post.no) non").font(.caption) }
             HStack {
-                if !post.visible && ["song","ride","note","photo"].contains(post.kind) {
+                if !post.visible && ["song","ride","note","photo","friend"].contains(post.kind) {
                     Button("Approuver"){action("approve",post)}
                 }
                 if post.kind=="task" {Button(post.done ? "Rouvrir" : "Terminer"){action("done",post)}}

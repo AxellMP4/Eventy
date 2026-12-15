@@ -159,7 +159,7 @@ struct Home: View {
     @ViewBuilder
     private func overview(_ event: Event) -> some View {
         let accepted = desk.people.filter { $0.status == .accepted }.reduce(0) { $0 + $1.seats }
-        let entries = desk.people.filter { $0.usedAt != nil }.reduce(0) { $0 + $1.seats }
+        let entries = desk.people.filter { $0.usedAt != nil }.reduce(0) { $0 + $1.arrived }
         let layout = type.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 16))
@@ -457,6 +457,9 @@ struct EventEditor: View {
         }.interactiveDismissDisabled(desk.busy)
     }
     private func commit() {
+        if let look=event.look,((try? JSONEncoder().encode(look).count) ?? 200000)>192000 {
+            error="Identité trop lourde. Retirez la police ou réduisez une image.";return
+        }
         guard event.program.unicodeScalars.count <= 1600 else { error = "Programme limité à 1 600 caractères."; return }
         event.name = event.name.clean
         event.venue = event.venue.clean

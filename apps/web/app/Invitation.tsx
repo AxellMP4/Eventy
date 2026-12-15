@@ -1,3 +1,4 @@
+import { Visit } from "./Pulse";
 import { Atmosphere, Dock, type Look } from "./Atmosphere";
 import Practical from "./Practical";
 import Form from "./Form";
@@ -151,6 +152,12 @@ export default function Invitation({
             src={"data:image/jpeg;base64," + look.location}
           />
         )}
+        <Visit
+          look={look}
+          start={event.starts_at.toISOString()}
+          venue={event.venue}
+          pin={event.map_pin}
+        />
         <Program
           text={event.program}
           pin={event.map_pin}

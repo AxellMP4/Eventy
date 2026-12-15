@@ -3,6 +3,7 @@ import PhotosUI
 import CoreImage
 
 struct Identity:Codable,Hashable {
+    var pulse:Composition?
     var theme = "Midnight"
     var material = "Original"
     var typeface = "Arrondie"
@@ -43,6 +44,7 @@ struct BrandMark: View {
     let identity:Identity
     var body:some View {
         GeometryReader { geo in
+            if let pulse=identity.pulse {PulseArtwork(model:pulse)}
             HStack(spacing:4) {
                 if let data = Data(base64Encoded:identity.logo),let image=UIImage(data:data) {
                     Image(uiImage:image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:6))
@@ -181,6 +183,7 @@ struct IdentityStudio: View {
                 Button("Garder") {
                     var all=library;var copy=event.appearance
                     copy.location="";copy.music="";copy.categories=false
+                    copy.pulse?.dress="";copy.pulse?.video="";copy.pulse?.zones="";copy.pulse?.thanks=""
                     all[title.clean]=copy;saved=(try? JSONEncoder().encode(all)) ?? saved;title=""
                 }.disabled(title.clean.isEmpty || library.count >= 12)
             }

@@ -36,7 +36,7 @@ struct PeopleView: View {
                 guard let id = guest.ticketId else { return false }
                 return guest.usedAt == nil && guest.status == .accepted && !sent.contains(id)
             case "Envoi signalé": return guest.ticketId.map { sent.contains($0) } ?? false
-            case "À accueillir": return guest.status == .accepted && guest.usedAt == nil && guest.ticketId != nil
+            case "À accueillir": return guest.status == .accepted && guest.remaining>0 && guest.ticketId != nil
             case "Entrés": return guest.usedAt != nil
             case "Absents": return guest.absent
             default: return true
@@ -160,7 +160,7 @@ private struct GuestRow: View {
                     .font(.caption).foregroundStyle(latest?.status == .sent ? Color.mint : Color.secondary)
             }
             layout {
-                Label(guest.usedAt != nil ? "Entré" : guest.statusLabel,
+                Label(guest.outside==true ? "Sorti" : guest.arrived>0 && guest.remaining>0 ? "Entrée partielle" : guest.usedAt != nil ? "Entré" : guest.statusLabel,
                       systemImage:guest.ticketId == nil ? "person" : "ticket")
                     .foregroundStyle(guest.status.color)
                 Spacer()
@@ -212,11 +212,11 @@ struct GuestView: View {
                         Button("Refuser",role:.destructive) { confirm = "declined" }
                     }
                 }
-                if let stamp = g.usedAt {
+                if let stamp = g.usedAt,g.remaining==0 {
                     Section("Billet souvenir") { Keepsake(event:e,time:stamp).listRowInsets(EdgeInsets()) }
                 }
                 if g.status == .accepted {
-                    if !closed && g.usedAt == nil && e.canScan {
+                    if !closed && g.remaining > 0 && e.canScan {
                         ticket(g,event:e)
                     }
                     Section {
@@ -285,8 +285,8 @@ struct GuestView: View {
             }
             .sheet(item:$edit) { GuestEditor(guest:$0,new:false) }
             .sheet(isPresented:Binding(get:{zoom != nil},set:{if !$0 { zoom = nil }})) {
-                if !desk.stale, let zoom, desk.source.token(for:g) == zoom, g.usedAt == nil, g.status == .accepted, e.canScan {
-                    TicketDisplay(name:g.name, event:e.name, token:zoom, seats:g.seats, endsAt:e.endsAt, details:e.pass(for:g)).expand(ticketOrigin)
+                if !desk.stale, let zoom, desk.source.token(for:g) == zoom, g.remaining > 0, g.status == .accepted, e.canScan {
+                    TicketDisplay(name:g.name, event:e.name, token:zoom, seats:g.remaining, endsAt:e.endsAt, details:e.pass(for:g)).expand(ticketOrigin)
                 } else {
                     ContentUnavailableView("Billet indisponible", systemImage:"ticket")
                 }
@@ -301,7 +301,7 @@ struct GuestView: View {
                 Button("Actualiser") { Task { await desk.refresh() } }
             } else if let code = desk.source.token(for:guest) {
                 Button { zoom = code } label: {
-                    AdmissionPass(event:event.pass(for:guest),name:guest.name,seats:guest.seats,token:code,still:true)
+                    AdmissionPass(event:event.pass(for:guest),name:guest.name,seats:guest.remaining,token:code,still:true)
                         .allowsHitTesting(false)
                 }.buttonStyle(.plain).contentShape(Rectangle()).origin(ticketOrigin)
                  .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
@@ -321,7 +321,7 @@ struct GuestView: View {
                     .sheet(isPresented:$transfer) {
                         NavigationStack {
                             if !desk.stale, let current = desk.data.guests.first(where: { $0.id == id }),
-                               current.status == .accepted, current.usedAt == nil,
+                               current.status == .accepted, current.remaining > 0,
                                desk.source.token(for:current) == code,
                                let active = desk.data.events.first(where: { $0.id == current.eventId && $0.canScan }) {
                                 TicketTransfer(url:url,guest:current.name,endsAt:active.endsAt)

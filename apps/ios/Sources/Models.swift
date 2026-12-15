@@ -109,6 +109,10 @@ struct Guest: Identifiable, Codable {
     var badge = ""
     var tint = 0
     var shimmer = true
+    var admitted,peak:Int?
+    var outside:Bool?
+    var arrived:Int {usedAt==nil ? 0:(peak ?? seats)}
+    var remaining:Int {outside==true || usedAt==nil ? seats:max(0,seats-(admitted ?? seats))}
     var previousTickets: [OldTicket]?
     var seats: Int { absent ? 0 : companions + 1 }
     var statusLabel: String { absent ? "Absence signalée" : status.label }

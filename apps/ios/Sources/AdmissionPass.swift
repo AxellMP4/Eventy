@@ -76,6 +76,10 @@ struct AdmissionPass: View {
                     let split = w*0.74
                     ZStack(alignment:.topLeading) {
                         TicketArt(event:event,stationary:still).frame(width:split,height:height)
+                            .overlay {if let model=event.appearance.pulse {PulseArtwork(model:model)}}
+                            .overlay(alignment:.bottom) {
+                                Text(String(repeating:"EVENTY  ·  "+reference+"  ✦  ",count:10)).font(.system(size:5*unit,design:.monospaced)).tracking(unit).lineLimit(1).foregroundStyle(.white.opacity(0.35)).padding(.bottom,5*unit)
+                            }
                             .overlay { face(unit).allowsHitTesting(false) }
                         stub(unit)
                             .frame(width:w-split,height:height)
@@ -88,6 +92,8 @@ struct AdmissionPass: View {
                     }.frame(width:w,height:height,alignment:.topLeading)
                      .background(Color(ticketRGB:event.stubBase))
                      .clipShape(PassCut(radius:CGFloat(event.ticketRadius)*unit))
+                     .shadow(color:event.passInk.opacity(0.4),radius:0,y:2*unit)
+                     .shadow(color:.black.opacity(0.4),radius:9*unit,y:9*unit)
                      .foregroundStyle(.white)
                      .multilineTextAlignment(.leading)
                 }
@@ -104,6 +110,8 @@ struct AdmissionPass: View {
                 .foregroundStyle(event.passInk)
             Text((event.name.isEmpty ? "Votre événement" : event.name).uppercased())
                 .font(.system(size:61*u,weight:.bold).width(.compressed))
+                .foregroundStyle(LinearGradient(colors:event.ticketFoil ? [.white,.white,event.passInk]:[.white,.white],startPoint:.topLeading,endPoint:.bottomTrailing))
+                .shadow(color:.black.opacity(0.7),radius:0,y:1.6*u)
                 .tracking(-1.6*u).lineLimit(1).minimumScaleFactor(0.33)
                 .frame(width:350*u,height:77*u,alignment:.leading)
             Text(event.passDate).font(.system(size:18.5*u,weight:.bold))

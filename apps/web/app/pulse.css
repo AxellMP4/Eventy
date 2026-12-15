@@ -1,0 +1,124 @@
+.ev-layers {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+  overflow: hidden;
+  color: white;
+  font: 700 1em system-ui;
+  z-index: 1;
+}
+.ev-layers span {
+  position: absolute;
+  white-space: nowrap;
+  text-shadow: 0 2px 6px #0008;
+}
+.ev-layers i {
+  display: block;
+  position: absolute;
+  inset: -12px;
+  background:
+    radial-gradient(circle, #fff9 1px, transparent 1.5px) 7px 5px / 89px 53px,
+    radial-gradient(circle, #fffb 1px, transparent 1.4px) 0 0/61px 97px;
+}
+.concert-type,
+.concert .seal {
+  z-index: 2;
+}
+.concert-face .micro {
+  position: absolute;
+  bottom: 1%;
+  font: 0.72cqw monospace;
+  letter-spacing: 0.14cqw;
+  opacity: 0.46;
+  white-space: nowrap;
+  left: 5%;
+}
+.concert-shell {
+  filter: drop-shadow(0 2px 0 #ada5e460) drop-shadow(0 12px 20px #0005);
+}
+.ticket.personal .concert-type h1 {
+  text-shadow: 0 0.25cqw 0.15cqw #07071880;
+}
+.visit {
+  margin: 1rem 0;
+  border: 1px solid #ffffff24;
+  background: linear-gradient(140deg, #aeb8ff16, #eee2ff06);
+  border-radius: 1.35rem;
+  padding: 1rem;
+  text-align: left;
+}
+.visit summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.visit a,
+.visit button,
+.story a {
+  display: block;
+  margin: 0.8rem auto;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+.visit ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+  gap: 0.5em;
+  list-style-position: inside;
+  padding: 0;
+}
+.visit li {
+  background: #98b3ff1c;
+  border-radius: 1em;
+  padding: 0.7em;
+}
+.story > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 12px auto;
+}
+.story > div img {
+  object-fit: cover;
+  width: 100%;
+  height: 145px;
+  border-radius: 16px;
+}
+.story > div img:nth-child(3n + 1) {
+  grid-column: span 2;
+  height: 240px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ev-layers i {
+    animation: sparks 4s ease-in-out infinite alternate;
+  }
+  .dock :is(button, a),
+  .community button {
+    transition:
+      scale 0.18s ease,
+      background 0.22s;
+  }
+  .dock :is(button, a):active,
+  .community button:active {
+    scale: 0.93;
+  }
+  .visit[open] > :not(summary) {
+    animation: unfold 0.25s ease-out;
+  }
+  @keyframes sparks {
+    from {
+      opacity: 0.42;
+      translate: 0 7px;
+    }
+    to {
+      opacity: 0.92;
+      translate: 5px -5px;
+    }
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      translate: 0 -6px;
+    }
+  }
+}

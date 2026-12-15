@@ -21,7 +21,7 @@ struct Overview: View {
                         row("Demandes en attente", people.filter { $0.status == .pending }.count, "clock", .orange)
                         row("Absences signalées", people.filter { $0.absent }.count, "person.slash", .secondary)
                         row("Refus", people.filter { $0.status == .declined && !$0.absent }.count, "person.crop.circle.badge.xmark", .red)
-                        row("Entrées enregistrées", people.filter { $0.usedAt != nil }.reduce(0) { $0 + $1.seats }, "qrcode", .ice)
+                        row("Entrées enregistrées", people.filter { $0.usedAt != nil }.reduce(0) { $0 + $1.arrived }, "qrcode", .ice)
                     }.padding(18).panel()
                     Button { creating = true } label: {
                         Label("Créer un événement", systemImage: "plus").frame(maxWidth: .infinity)

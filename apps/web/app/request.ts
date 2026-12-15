@@ -103,3 +103,22 @@ export async function responseState(key: string) {
     "En attente ou suivi indisponible. En cas de doublon, contactez l’organisateur."
   );
 }
+export async function amend(slug: string, key: string, choice: number) {
+  if (
+    typeof slug !== "string" ||
+    !isSlug(slug) ||
+    typeof key !== "string" ||
+    !/^[a-f0-9]{64}$/.test(key) ||
+    !Number.isInteger(choice) ||
+    choice < -1 ||
+    choice > 100
+  )
+    return "Réponse incorrecte.";
+  const { rows } = await portal().query(
+    "select public.amend_response($1,$2,$3,$4) as ok",
+    [key, slug, Math.max(0, choice), choice === -1],
+  );
+  return rows[0].ok
+    ? "Réponse modifiée."
+    : "Réponse inchangée ou déjà traitée. Contactez l’organisateur si nécessaire.";
+}

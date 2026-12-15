@@ -21,7 +21,16 @@ struct TicketDisplay: View {
         ScrollView {
         VStack(spacing: 12) {
             if vertical != .compact && !zoomed && details != nil {
-                Text("Billet personnel").font(.headline).padding(.bottom,8)
+                if let details {
+                    TimelineView(.periodic(from:.now,by:60)){ clock in
+                        HStack{
+                            if clock.date<details.startsAt {
+                                Text("Ouverture");Text(details.startsAt,style:.relative)
+                            } else if clock.date<details.endsAt {Label("Jour J · Présentez le QR",systemImage:"ticket.fill")}
+                            else {Text("Événement terminé")}
+                        }.font(.subheadline.bold()).monospacedDigit().padding(12).liquid()
+                    }
+                }
             }
             if !zoomed, let details {
                 DesignedTicket(event:details, name:name, seats:seats, token:token) { zoomed = true }

@@ -44,7 +44,9 @@ export async function POST(request: Request) {
     if (op === "vote" && typeof choice !== "boolean") return reply(null, 400);
     if (
       op === "add" &&
-      (!["photo", "meal", "song", "ride", "note"].includes(kind) ||
+      (!["photo", "meal", "song", "ride", "note", "friend", "rating"].includes(
+        kind,
+      ) ||
         typeof body !== "string" ||
         !body.trim() ||
         body.length > 420 ||

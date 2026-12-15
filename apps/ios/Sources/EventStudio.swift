@@ -42,6 +42,9 @@ struct EventStudio: View {
                         }.frame(maxWidth:.infinity,alignment:.leading).padding().panel(CGFloat(event.ticketRadius))
                     }
                 }.animation(reduced ? nil : .smooth(duration:0.25),value:surface)
+                NavigationLink {LayerStudio(event:$event)} label:{
+                    HStack {Label("Composition et calques",systemImage:"square.3.layers.3d");Spacer();Image(systemName:"chevron.right")}.padding().liquid()
+                }
                 IdentityStudio(event:$event)
                 Text("Ambiances coordonnées").font(.headline)
                 ScrollView(.horizontal,showsIndicators:false) {

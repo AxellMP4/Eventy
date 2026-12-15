@@ -1,4 +1,5 @@
 "use client";
+import { Layers } from "../Pulse";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { type ActiveTicket, design } from "./design";
 import "./ticket.css";
@@ -212,6 +213,10 @@ export default function TicketArt({
                 </div>
               </>
             )}
+            <Layers look={ticket.look} />
+            <span className="micro" aria-hidden="true">
+              {("EVENTY  ·  " + (ticket.reference || "") + "  ✦  ").repeat(12)}
+            </span>
             <div className="concert-type">
               <div className="eyebrow">EVENTY / LIVE {d.year}</div>
               <h1

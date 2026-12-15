@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { requestSeat, responseState } from "./request";
+import { requestSeat, responseState, amend } from "./request";
 
 export default function Form({
   slug,
@@ -24,7 +24,8 @@ export default function Form({
   useEffect(() => {
     if (slug)
       try {
-        setReceipt(sessionStorage.getItem(receiptKey) ?? "");
+        const link = location.hash.match(/^#suivi=([a-f0-9]{64})$/);
+        setReceipt(link?.[1] ?? sessionStorage.getItem(receiptKey) ?? "");
       } catch {}
   }, [slug, receiptKey]);
   const tracker = receipt && (
@@ -42,6 +43,62 @@ export default function Form({
       >
         Suivre ma demande
       </button>
+      <details>
+        <summary>Mon lien privé et ma réponse</summary>
+        <p>
+          Ce lien permet de modifier la réponse avant acceptation. Gardez-le
+          pour vous.
+        </p>
+        <button
+          type="button"
+          className="back"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(
+                location.origin + location.pathname + "#suivi=" + receipt,
+              );
+              setProgress("Lien privé copié.");
+            } catch {
+              setProgress("Copie indisponible.");
+            }
+          }}
+        >
+          Copier mon lien
+        </button>
+        {slug && (rsvp || maxExtra > 0) && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const choice = Number(
+                new FormData(e.currentTarget).get("choice"),
+              );
+              try {
+                setProgress(await amend(slug, receipt, choice));
+              } catch {
+                setProgress("Modification indisponible.");
+              }
+            }}
+          >
+            <select
+              aria-label="Ma réponse"
+              name="choice"
+              required
+              defaultValue=""
+            >
+              <option value="" disabled>
+                Modifier ma réponse
+              </option>
+              {Array.from({ length: maxExtra + 1 }, (_, i) => (
+                <option key={i} value={i}>
+                  Présent · {i + 1} place(s)
+                </option>
+              ))}
+              {rsvp && <option value="-1">Absent</option>}
+            </select>
+            <button>Confirmer ma réponse</button>
+          </form>
+        )}
+      </details>
       <p role="status">{progress}</p>
     </div>
   );

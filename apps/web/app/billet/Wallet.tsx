@@ -42,7 +42,7 @@ export default function Wallet({ current }: { current?: MemoryTicket }) {
   }
   return (
     <details className="collection">
-      <summary>Mes billets souvenirs · {saved.length}</summary>
+      <summary>Passeport Eventy · {saved.length} tampons</summary>
       <p className="note">
         Sur ce navigateur uniquement. Jusqu’à 40 souvenirs sans noms d’invités,
         liens ni QR. Sur un appareil partagé, les autres utilisateurs pourront
@@ -55,6 +55,10 @@ export default function Wallet({ current }: { current?: MemoryTicket }) {
       {error && <p>Enregistrement local indisponible.</p>}
       {saved.map((t, i) => (
         <div key={t.stamp + "-" + i}>
+          <p>
+            🦅 · COLLECTION {String(saved.length - i).padStart(2, "0")} ·{" "}
+            {new Date(t.stamp!).toLocaleDateString("fr-FR")}
+          </p>
           <Souvenir ticket={t} />
           <button
             className="back"

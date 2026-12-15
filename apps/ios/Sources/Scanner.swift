@@ -448,8 +448,8 @@ private struct AdmissionSummary: View {
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        let entered = guests.reduce(0) { $0 + ($1.usedAt == nil ? 0 : $1.seats) }
-        let waiting = guests.reduce(0) { $0 + ($1.status == .accepted && $1.usedAt == nil ? $1.seats : 0) }
+        let entered = guests.reduce(0) { $0 + $1.arrived }
+        let waiting = guests.reduce(0) { $0 + ($1.status == .accepted ? $1.remaining : 0) }
         let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading)) : AnyLayout(HStackLayout(spacing:12))
         layout {
             VStack(alignment:.leading,spacing:4) {

@@ -24,16 +24,19 @@ extension View {
 struct SearchBar: View {
     @Binding var query: String
     let placeholder: String
+    @FocusState private var active:Bool
+    @Environment(\.accessibilityReduceMotion) private var reduced
     var body: some View {
         HStack(spacing:10) {
-            Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
-            TextField(placeholder,text:$query).autocorrectionDisabled().submitLabel(.search)
+            Button {active.toggle()} label:{Image(systemName:"magnifyingglass").foregroundStyle(active ? Color.ice:.secondary).scaleEffect(active ? 1.15:1).frame(height:44)}.accessibilityLabel("Rechercher")
+            TextField(placeholder,text:$query).focused($active).autocorrectionDisabled().submitLabel(.search)
             if !query.isEmpty {
                 Button { query = "" } label: {
                     Image(systemName:"xmark.circle.fill").frame(width:38,height:44)
                 }.accessibilityLabel("Effacer la recherche")
             }
-        }.padding(.horizontal,16).frame(minHeight:48).panel(16)
+        }.padding(.horizontal,16).frame(minHeight:48).liquid(active ? Color.ice.opacity(0.1):.clear)
+            .padding(.horizontal,active ? 0:4).animation(reduced ? nil:.smooth(duration:0.22),value:active)
     }
 }
 

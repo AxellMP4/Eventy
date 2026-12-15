@@ -1,4 +1,5 @@
 "use client";
+import { Visit } from "../Pulse";
 import { Dock } from "../Atmosphere";
 import { Countdown, Program } from "../GuestExperience";
 import "../guest.css";
@@ -90,7 +91,11 @@ export default function TicketPage() {
           return;
         const data: Ticket =
           result?.status === "active" && result.summary === true && previous
-            ? { ...previous, end: result.end }
+            ? {
+                ...previous,
+                seats: result.seats ?? previous.seats,
+                end: result.end,
+              }
             : result;
         if (
           !data ||
@@ -225,6 +230,14 @@ export default function TicketPage() {
               />
               <span>Réduire le QR</span>
             </button>
+          )}
+          {!large && (
+            <Visit
+              look={ticket.look}
+              start={ticket.start}
+              venue={ticket.venue}
+              pin={ticket.map_pin}
+            />
           )}
           {!large && <Community title={ticket.event} />}
           <OfflineTicket

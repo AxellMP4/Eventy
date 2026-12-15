@@ -6,7 +6,7 @@ import ActivityKit
 
     static func content(for desk:Desk,event:Event) -> ActivityContent<DoorAttributes.ContentState> {
         let guests = desk.data.guests.filter { $0.eventId == event.id && $0.status == .accepted }
-        let count = guests.filter { $0.usedAt != nil }.reduce(0) { $0+$1.seats }
+        let count = guests.filter { $0.usedAt != nil }.reduce(0) { $0+$1.arrived }
         let total = guests.reduce(0) { $0+$1.seats }
         let time = desk.synced ?? Date.now
         return ActivityContent(state:.init(entered:count,expected:total,updated:time),staleDate:min(time.addingTimeInterval(60),event.endsAt))
