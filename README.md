@@ -4,7 +4,13 @@
 
 **Une invitation partageable, une décision privée.** Le visiteur fait sa demande sur le web. L’organisateur garde la main sur chaque billet depuis son iPhone.
 
-[Scénario Nuit Bleue](docs/nuit-bleue.md) · [Installation](docs/developpement.md) · [Sécurité](SECURITY.md)
+[Galerie iPhone](docs/iphone.md) · [Scénario Nuit Bleue](docs/nuit-bleue.md) · [Installation](docs/developpement.md) · [Sécurité](SECURITY.md)
+
+<p>
+  <img src="docs/iphone/accueil.png" width="31%" alt="Vue d’ensemble et jauges">
+  <img src="docs/iphone/evenements.png" width="31%" alt="Événements">
+  <img src="docs/iphone/invites.png" width="31%" alt="Gestion des invités">
+</p>
 
 ## Essayer l’app iPhone
 
@@ -20,7 +26,7 @@ Choisir le schéma **Eventy**, un simulateur iPhone et **Run**. En configuration
 
 | Onglet | Fonctions disponibles |
 |---|---|
-| Accueil | Événement actif, places libres, demandes, entrées et activité récente |
+| Accueil | Bandeau illustré, jauges animées, graphique interactif sur sept jours et activité récente |
 | Événements | Création, modification, brouillon, publication, clôture, archives et suppression |
 | Invités | Recherche, filtres, ajout manuel, décision, QR, renouvellement, révocation et préparation d’un SMS |
 | Scanner | Lecture QR avec VisionKit, saisie du lien en secours, validation atomique et refus d’un second passage |
