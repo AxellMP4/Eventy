@@ -150,3 +150,33 @@ Le simulateur fournit le même code deux fois. L’app affiche le premier passag
 | Premier passage | Seconde lecture |
 |---|---|
 | <img src="iphone/entree.png" width="320" alt="Accès autorisé"> | <img src="iphone/doublon.png" width="320" alt="Déjà utilisé"> |
+
+## Organisation et équipe
+
+Depuis l’accueil, ouvrez **Organisation et équipe**. Sur un compte réel, les listes se synchronisent. Dans la démo, les modifications de cette page disparaissent en la quittant.
+
+1. Un membre de l’équipe crée son compte depuis l’écran de connexion et confirme son adresse si nécessaire. Le propriétaire choisit **Équipe → Gérer les accès**, vérifie l’adresse et accorde un rôle pour cet événement. Aucune invitation automatique n’est envoyée par l’organisateur.
+2. **Scanner** ouvre le contrôle des billets, sans téléchargement du carnet. **Coorganisateur** ajoute les tâches, les finances, les annonces et la modération. Le propriétaire conserve les décisions, les placements, les préférences de repas et la gestion des droits. Un accès peut être retiré dans la même rubrique.
+3. **Attente** propose le plus ancien groupe qui tient dans les places restantes. Ouvrez la fiche pour accepter et transmettre le billet. La suggestion ne réserve rien.
+4. **Préparation** additionne les enveloppes et participations, puis soustrait les dépenses en euros. Les montants sont déclaratifs. **Tables** permet de nommer des tables puis de déposer des groupes ou d’utiliser le menu de chaque invité. Les groupes restent ensemble. Donnez un nom distinct à chaque table.
+5. Pour compter les passages par porte, saisissez son nom sur le scanner. Le mode Sortie concerne le groupe entier. Le propriétaire peut aussi confirmer la sortie dans **Direct → Sorties et retours**. L’invité actualise alors son billet pour afficher à nouveau le QR. Le total sur place déduit les sorties. Les statistiques d’entrée historiques conservent le premier passage.
+6. **Direct** publie des annonces et ouvre le mur en plein écran. Pour un téléviseur, utilisez la recopie d’écran. Le mur affiche les photos approuvées, la dernière annonce et le nombre de personnes présentes. Le rafraîchissement dépend du réseau. Les chiffres évoluent par actualisations successives.
+
+### Espace privé et partage
+
+Le suivi de la demande utilise un reçu conservé dans la session de l’onglet qui a soumis la première réponse. Aucun billet n’est délivré par ce suivi. Après acceptation, le lien du billet personnel ouvre **Entre invités**. Gardez-le confidentiel, y compris après un passage. Les accompagnants partagent le même accès et le même vote.
+
+Le propriétaire et ses coorganisateurs approuvent les photos, les messages du livre d’or, les suggestions musicales et les trajets dans **Invités**. Une approbation les rend visibles aux détenteurs d’un billet de cet événement. Les sondages utilisent des votes oui ou non. Les cadeaux sont réservables et libérables. Le formulaire de repas est facultatif et accessible au titulaire du billet et au propriétaire. Les personnes peuvent retirer leurs contributions pendant la période d’accès.
+
+L’album accepte jusqu’à 30 photos compressées par événement, dans la limite de 24 contributions par groupe et de 300 au total. Les images sont réencodées sur le navigateur. Les photos et messages approuvés peuvent être repris dans les souvenirs. L’accès à l’espace se ferme à J+30 au plus tard, plus tôt si le billet est révoqué ou l’événement archivé. L’effacement des fiches reste manuel. Il retire aussi les contributions liées et leurs votes. Les tâches, budgets et annonces sont attachés à l’événement.
+
+### Souvenirs
+
+**Direct → Eventy Memories** permet de choisir les photos et messages approuvés, puis de générer un fichier HTML indépendant à partager. Ouvrez-le dans un navigateur et faites défiler les cartes. Les animations dépendent du navigateur. Les copies déjà exportées ne sont pas retirées à distance. Le fichier ne contient ni QR, ni lien d’accès, ni liste des invités. Relisez le contenu libre et les images avant de partager.
+
+Sur le site, **Memories** propose un diaporama et une carte PNG. **Mes billets souvenirs** garde sur demande jusqu’à 40 souvenirs sans QR dans le navigateur. La collection n’est pas synchronisée avec un compte. Le portrait choisi dans les informations du billet reste temporaire et n’est pas ajouté au PNG.
+
+### Studio et personnalisation
+
+Le menu **+** de l’accueil réorganise les cartes, prépare une copie ou ajoute un invité. Dans **Studio de l’événement**, choisissez une direction artistique et une matière. Déplacez le bloc de texte court et le logo sur le paysage. Les titres, horaires et le QR ont des zones réservées. Le logo, la photo du lieu et l’adresse HTTPS de la musique peuvent être visibles aux visiteurs de l’invitation. La lecture audio est volontaire. Le studio conserve 12 thèmes locaux sans photo du lieu, musique ni option de catégorie. L’historique d’annulation de la direction artistique reste dans l’éditeur.
+

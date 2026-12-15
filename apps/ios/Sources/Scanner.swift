@@ -17,6 +17,8 @@ struct ScannerView: View {
     @Environment(Desk.self) private var desk
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
+    @AppStorage("gateName") private var door="Entrée principale"
+    @State private var leaving=false
     @State private var camera = false
     @State private var paused = false
     @State private var online = true
@@ -49,6 +51,13 @@ struct ScannerView: View {
                         }
                     } else { EventPicker().disabled(checking || reading) }
                     if event.canScan && !desk.demo {
+                        HStack {
+                            TextField("Porte",text:$door).textFieldStyle(.roundedBorder)
+                            Toggle("Sortie",isOn:$leaving).fixedSize().tint(.orange)
+                        }.disabled(checking || entry != nil || imported != nil)
+                        if leaving { Text("Sortie du groupe · un nouveau passage sera autorisé").font(.caption.bold()).foregroundStyle(.orange) }
+                    }
+                    if event.canScan && !desk.demo && event.delegation == nil {
                         AdmissionSummary(guests:desk.people,capacity:event.capacity,stale:desk.stale || !online)
                     }
                     if !online && !desk.demo {
@@ -63,8 +72,8 @@ struct ScannerView: View {
                     } else if let code = imported {
                         VStack(spacing:16) {
                             Label("Un QR de billet détecté",systemImage:"photo.badge.checkmark").font(.headline)
-                            Text("Enregistrer une entrée pour " + event.name + " si le billet est valide ?")
-                            Button("Contrôler et enregistrer l’entrée") {
+                            Text((leaving ? "Enregistrer une sortie pour " : "Enregistrer une entrée pour ") + event.name + " si le billet est valide ?")
+                            Button(leaving ? "Enregistrer la sortie" : "Contrôler et enregistrer l’entrée") {
                                 imported = nil
                                 verify(code,event)
                             }.buttonStyle(.borderedProminent).controlSize(.large).disabled(!online)
@@ -73,7 +82,7 @@ struct ScannerView: View {
                     } else if checking {
                         ProgressView("Vérification en cours…").frame(height:240)
                     } else if let result = entry {
-                        let ok = result.result == "valid"
+                        let ok = result.result == "valid" || result.result == "exit"
                         let failed = result.result == "network"
                         let duplicate = result.result == "already_used"
                         let transfer = result.result == "transfer"
@@ -83,7 +92,7 @@ struct ScannerView: View {
                             Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center)
                                 .accessibilityAddTraits(.isHeader).accessibilityFocused($resultFocus)
                                 .accessibilityValue(result.seats.map { $0 == 1 ? "Une place" : "\($0) places" } ?? "")
-                            if ok { Text("Entrée enregistrée").font(.headline) }
+                            if result.result == "valid" { Text("Entrée enregistrée").font(.headline) }
                             if transfer { Text("Demandez à l’invité d’ouvrir le lien sur son téléphone, puis scannez le QR du billet. Aucune entrée enregistrée.") }
                             if duplicate { Text("Ce billet a déjà servi. Ne laissez pas entrer une deuxième fois.") }
                             if !privacy && !desk.evening, let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
@@ -244,7 +253,9 @@ struct ScannerView: View {
         Task {
             defer { if cycle == request { checking = false } }
             do {
-                let result = try await desk.source.check(code,event:event.id)
+                let result:Entry
+                if let client=desk.source as? Supabase { result=try await client.gate(code,event:event.id,door:door,leaving:leaving) }
+                else {result=try await desk.source.check(code,event:event.id)}
                 guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
                 latency = start.duration(to:.now)
                 checking = false

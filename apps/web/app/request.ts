@@ -67,6 +67,7 @@ export async function requestSeat(slug: string, data: FormData) {
       await sourceKey(slug),
       {
         email,
+        receipt: field("receipt"),
         answer,
         prompt,
         companions: Number(extra),
@@ -83,4 +84,22 @@ export async function requestSeat(slug: string, data: FormData) {
       ? "Les demandes sont fermées."
       : "Impossible de confirmer la réception. Réessayez dans un instant.";
   }
+}
+export async function responseState(key: string) {
+  if (typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key))
+    return "Suivi indisponible.";
+  const { rows } = await portal().query(
+    "select public.response_state($1) as state",
+    [key],
+  );
+  const labels: Record<string, string> = {
+    accepted: "Acceptée · seul le billet personnel donne accès.",
+    declined: "Demande refusée.",
+    absent: "Absence enregistrée.",
+    revoked: "Billet révoqué.",
+  };
+  return (
+    labels[rows[0].state] ??
+    "En attente ou suivi indisponible. En cas de doublon, contactez l’organisateur."
+  );
 }

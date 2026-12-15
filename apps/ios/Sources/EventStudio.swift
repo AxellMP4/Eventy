@@ -6,7 +6,7 @@ struct EventStudio: View {
     @State private var surface = 0
     @Environment(\.accessibilityReduceMotion) private var reduced
     @AppStorage("haptics") private var haptics = true
-    private var accent: Color { event.ticketTheme.paper ? Color(ticketRGB:event.ticketTheme.base) : event.ticketAccent }
+    private var accent: Color {event.identityColor}
 
     var body: some View {
         ScrollView {
@@ -27,9 +27,9 @@ struct EventStudio: View {
                             if surface == 1 && event.invitationFx {
                                 Label("Invitation privée",systemImage:"envelope.open.fill").foregroundStyle(accent)
                             }
-                            Landscape(event:event).frame(height:135).clipShape(RoundedRectangle(cornerRadius:CGFloat(event.ticketRadius)))
+                            Landscape(event:event).overlay(BrandMark(identity:event.appearance)).frame(height:135).clipShape(RoundedRectangle(cornerRadius:CGFloat(event.ticketRadius)))
                             Text(event.name.isEmpty ? "Votre événement" : event.name)
-                                .font(.system(.largeTitle,design:event.ticketTheme.font,weight:.bold))
+                                .font(.system(.largeTitle,design:event.appearance.design,weight:.bold))
                             if !event.intro.isEmpty { Text(event.intro) }
                             Text(event.ticketDates).foregroundStyle(accent)
                             Label(event.venue.isEmpty ? "Lieu à préciser" : event.venue,systemImage:"mappin")
@@ -37,7 +37,7 @@ struct EventStudio: View {
                                 if !event.program.isEmpty { Text(event.program).font(.callout.monospacedDigit()) }
                                 if !event.practical.isEmpty { Text(event.practical) }
                                 Text("Répondre à l’invitation").bold().frame(maxWidth:.infinity).padding(12)
-                                    .foregroundStyle(.black).background(accent,in:Capsule())
+                                    .foregroundStyle(.black).background(accent,in:RoundedRectangle(cornerRadius:event.appearance.button == "Carré" ? 5 : event.appearance.button == "Doux" ? 16 : 40))
                             }
                         }.frame(maxWidth:.infinity,alignment:.leading).padding().panel(CGFloat(event.ticketRadius))
                     }

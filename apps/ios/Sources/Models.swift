@@ -33,6 +33,7 @@ struct Event: Identifiable, Codable, Hashable {
     var mapPin = ""
     var invitationFx = true
     var look: Identity?
+    var delegation:String?
 
     func draftCopy(now: Date = .now) -> Event {
         let start = startsAt > now ? startsAt : now.addingTimeInterval(86400)
@@ -149,7 +150,7 @@ struct Entry: Codable {
     var seats: Int?
     var usedAt: Date?
     static func label(_ value: String) -> String {
-        ["transfer":"Lien de transfert", "valid":"Accès autorisé", "already_used":"Déjà utilisé", "invalid":"Billet invalide",
+        ["exit":"Sortie enregistrée", "not_inside":"Aucune entrée en cours", "transfer":"Lien de transfert", "valid":"Accès autorisé", "already_used":"Déjà utilisé", "invalid":"Billet invalide",
          "revoked":"Billet révoqué", "wrong_event":"Mauvais événement",
          "event_closed":"Événement fermé"][value] ?? "Vérification impossible"
     }

@@ -14,6 +14,14 @@
 
 [Portail privé HTTPS](https://eventy-axellmp4.netlify.app) · [Introduction filmée](docs/iphone/introduction.mp4) · [Vue globale](docs/iphone/synthese.png)
 
+## Studio et organisation
+
+Dans **Accueil**, touchez la couverture pour l’agrandir ou le bouton **+** pour ajouter un invité, dupliquer un événement ou réorganiser les cartes. **Modifier → Studio de l’événement** réunit les dix univers du site, les matières, la signature et les outils de mise en page. Les thèmes enregistrés restent sur l’appareil.
+
+**Accueil → Organisation et équipe** donne accès aux passages en direct, à la liste d’attente, au budget, aux tables, à la modération et aux comptes d’équipe. Les visiteurs ont besoin de leur billet personnel pour participer. Le lien d’invitation seul permet de déposer une demande.
+
+[Guide de l’équipe, de l’espace privé et des souvenirs](docs/iphone.md#organisation-et-équipe) · [Suivi des dix priorités](docs/suivi.html#evolution)
+
 ## Couvertures et invités
 
 <p>
@@ -23,7 +31,7 @@
 
 [36 illustrations revisitées](docs/iphone/galerie.jpg) · [36 nouvelles illustrations](docs/iphone/galerie1.jpg) · [Suivre les 13 points du lot](docs/suivi.html#treize)
 
-À la création comme à la modification, choisissez parmi 72 illustrations dans 12 collections, retrouvez vos favoris ou importez une photo, puis ajustez la teinte et le mouvement. Les réglages apparaissent aussi sur la page des invités. La fiche de saisie affiche les initiales et la progression. Le badge reste privé et ne modifie aucun droit d’entrée.
+À la création comme à la modification, choisissez parmi 72 illustrations dans 12 collections, retrouvez vos favoris ou importez une photo, puis ajustez la teinte et le mouvement. Les réglages apparaissent aussi sur la page des invités. La fiche de saisie affiche les initiales et la progression. Le badge reste privé par défaut. Les six badges prédéfinis peuvent apparaître sur le billet avec l’option Catégories. Ils ne modifient aucun droit d’entrée.
 
 Dans **Invités**, filtrez la liste par envoi, entrée ou absence avant d’exporter les fiches visibles en CSV. Les coordonnées sont facultatives. Dans **Réglages → SMS des billets**, personnalisez le message qui précède le lien. Chaque envoi reste manuel. Le site et le billet permettent d’ajouter la date au calendrier et d’ouvrir un itinéraire. Le QR personnel peut s’agrandir.
 
@@ -48,7 +56,7 @@ Sur iPhone, ouvrez **Événements → Créer ou Modifier → Personnaliser le bi
 
 Sur le site du billet personnel, **Activer la 3D** permet de piloter le décor à l’inclinaison. Le glissement sur le paysage fonctionne aussi sans autoriser les capteurs. Le QR reste fixe. Les mouvements restent sur l’appareil.
 
-Le catalogue partagé se trouve dans `apps/web/app/billet/TicketThemes.json`. Le projet XcodeGen l’embarque comme ressource. Conservez l’ordre des modèles et des encres, dont les indices sont enregistrés avec l’événement. Appliquez dans l’ordre les migrations jusqu’à `20261215154721_immersive_studio.sql` avant les mises à jour iOS et web.
+Le catalogue partagé se trouve dans `apps/web/app/billet/TicketThemes.json`. Le projet XcodeGen l’embarque comme ressource. Conservez l’ordre des modèles et des encres, dont les indices sont enregistrés avec l’événement. Appliquez dans l’ordre les migrations jusqu’à `20261215173000_delta.sql` avant les mises à jour iOS et web.
 
 Dans **Modifier → Studio de l’événement**, les 12 ambiances coordonnent la carte, le site et le billet. La carte géographique est facultative. Le programme et le point de rendez-vous deviennent visibles à toute personne disposant de l’invitation publiée.
 

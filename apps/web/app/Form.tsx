@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { requestSeat } from "./request";
+import { requestSeat, responseState } from "./request";
 
 export default function Form({
   slug,
@@ -18,6 +18,33 @@ export default function Form({
   maxExtra?: number;
 }) {
   const [step, setStep] = useState<"intro" | "form" | "done">("intro");
+  const [receipt, setReceipt] = useState("");
+  const [progress, setProgress] = useState("");
+  const receiptKey = "eventy:receipt:" + slug;
+  useEffect(() => {
+    if (slug)
+      try {
+        setReceipt(sessionStorage.getItem(receiptKey) ?? "");
+      } catch {}
+  }, [slug, receiptKey]);
+  const tracker = receipt && (
+    <div className="receipt">
+      <button
+        type="button"
+        className="back"
+        onClick={async () => {
+          try {
+            setProgress(await responseState(receipt));
+          } catch {
+            setProgress("Suivi indisponible");
+          }
+        }}
+      >
+        Suivre ma demande
+      </button>
+      <p role="status">{progress}</p>
+    </div>
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [absent, setAbsent] = useState(false);
@@ -89,6 +116,7 @@ export default function Form({
             l’organisateur.
           </p>
         )}
+        {tracker}
         {demo && (
           <button onClick={() => setStep("intro")}>Revoir l’invitation</button>
         )}
@@ -97,6 +125,7 @@ export default function Form({
   if (step === "intro")
     return (
       <>
+        {tracker}
         <button
           ref={opener}
           className="respond"
@@ -130,9 +159,23 @@ export default function Form({
         setBusy(true);
         setError("");
         try {
+          const key = slug
+            ? Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+                b.toString(16).padStart(2, "0"),
+              ).join("")
+            : "";
+          data.set("receipt", key);
           const problem = slug ? await requestSeat(slug, data) : null;
           if (problem) setError(problem);
-          else setStep("done");
+          else {
+            if (slug && !receipt) {
+              setReceipt(key);
+              try {
+                sessionStorage.setItem(receiptKey, key);
+              } catch {}
+            }
+            setStep("done");
+          }
         } catch {
           setError("Connexion interrompue. Vérifiez le réseau et réessayez.");
         } finally {

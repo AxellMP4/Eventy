@@ -7,6 +7,8 @@ import Practical from "../Practical";
 import { useEffect, useState, useRef } from "react";
 
 import TicketArt from "./TicketArt";
+import Wallet from "./Wallet";
+import { Community } from "./Community";
 import Souvenir, { type MemoryTicket } from "./Souvenir";
 import type { ActiveTicket } from "./design";
 
@@ -113,6 +115,7 @@ export default function TicketPage() {
           }
           clear();
           setTicket(data);
+          if (data.status === "used") timer = setTimeout(verify, 45000);
           return;
         }
         previous = data;
@@ -223,6 +226,7 @@ export default function TicketPage() {
               <span>Réduire le QR</span>
             </button>
           )}
+          {!large && <Community title={ticket.event} />}
           <OfflineTicket
             key={[
               ticket.event,
@@ -266,16 +270,23 @@ export default function TicketPage() {
           </p>
         </>
       ) : ticket.status === "used" ? (
-        <Souvenir ticket={ticket} />
+        <>
+          <Souvenir ticket={ticket} />
+          <Community title={ticket.event ?? "Eventy"} />
+        </>
       ) : (
         <>
           <h2>{labels[ticket.status]}</h2>
+          {ticket.status === "closed" && <Community title="Eventy" ended />}
           <p>
             {ticket.status === "unavailable"
               ? "Connexion interrompue. Le QR reste masqué jusqu’à une nouvelle vérification."
               : "Ce billet ne permet pas d’entrer. Contactez l’organisateur."}
           </p>
         </>
+      )}
+      {!large && ticket && (
+        <Wallet current={ticket.status === "used" ? ticket : undefined} />
       )}
       {ticket && (
         <button className="back" onClick={() => setAttempt((a) => a + 1)}>

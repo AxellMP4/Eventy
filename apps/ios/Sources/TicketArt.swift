@@ -104,13 +104,14 @@ struct TicketArt: View {
     var body: some View {
         let d = displacement
         ZStack {
-            if event.usesStage {
+            Group { if event.usesStage {
                 Image("LiveAudience").resizable().hueRotation(.degrees(Double(event.ticketScene.hue)))
                     .scaleEffect(1.035).offset(x:-d.width*4,y:-d.height*3)
             } else {
                 Landscape(event:event.ticketScene,live:!mini)
                     .scaleEffect(1.05).offset(x:-d.width*4,y:-d.height*3)
             }
+            }.id(event.ticketArt).transition(.opacity)
             LinearGradient(colors:[.black.opacity(event.usesStage ? 0.41 : 0.16),.clear],startPoint:.leading,endPoint:.trailing)
             LinearGradient(colors:[.clear,Color(ticketRGB:event.stubBase).opacity(0.90)],startPoint:UnitPoint(x:0.5,y:0.57),endPoint:.bottom)
             Skin(look:event.appearance,shift:d)

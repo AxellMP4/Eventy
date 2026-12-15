@@ -1,0 +1,117 @@
+.community {
+  text-align: left;
+  padding-block: 22px;
+  border-block: 1px solid #fff2;
+  margin-block: 24px;
+}
+.community nav {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+  scrollbar-width: thin;
+  padding-block: 10px;
+}
+.community button {
+  font-size: 0.87rem;
+  font-weight: 600;
+  min-height: 44px;
+  width: auto;
+  background: #ffffff12;
+  color: white;
+  border-radius: 26px;
+  padding: 10px 15px;
+  white-space: nowrap;
+  margin: 3px;
+}
+.community button[aria-pressed="true"],
+.community form button {
+  background: #d6dcff;
+  color: #181827;
+}
+.community form,
+.community article {
+  border: 1px solid #fff1;
+  background: #171924;
+  padding: 16px;
+  border-radius: 22px;
+  margin: 12px 0;
+  white-space: pre-line;
+}
+.community .story {
+  padding: 24px;
+  background: linear-gradient(140deg, #411c80, #08142b);
+  border-radius: 24px;
+}
+.community figure {
+  margin: 18px 0;
+}
+.community textarea {
+  width: 100%;
+  padding: 14px;
+  background: #ffffff0c;
+  border: 1px solid #fff2;
+  color: white;
+  border-radius: 16px;
+  font: inherit;
+  min-height: 80px;
+}
+.community label,
+.community small {
+  display: block;
+  color: #d4d7ec;
+  font-size: 0.86rem;
+  margin: 10px 0;
+}
+.community input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  min-height: 0;
+  margin-right: 8px;
+}
+.ticket .community img {
+  width: 100%;
+  max-width: 100%;
+  max-height: 58vh;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story figure {
+    animation: pageIn 0.4s ease-out;
+  }
+  @keyframes pageIn {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+}
+
+.community article {
+  display: block;
+  box-shadow: none;
+}
+.collection {
+  padding: 18px;
+  border: 1px solid #fff2;
+  border-radius: 20px;
+  margin-block: 16px;
+  background: #111625;
+}
+.collection summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 8px;
+  color: #cbdfff;
+}
+.community .bulletin {
+  border-left: 3px solid #abdcff;
+  padding: 12px;
+  background: #ffffff0d;
+}
+.community button {
+  white-space: normal;
+}
+.community nav button {
+  white-space: nowrap;
+}

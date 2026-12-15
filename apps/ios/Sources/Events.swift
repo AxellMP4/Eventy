@@ -101,6 +101,13 @@ struct Home: View {
                         }.buttonStyle(.plain)
                         if !desk.demo { LiveDoorButton(event:e).id(e.id) }
                     }
+                    NavigationLink { Coordination(event:e).id(e.id) } label: {
+                        HStack {
+                            Label("Organisation et équipe",systemImage:"person.2.badge.gearshape")
+                            Spacer()
+                            Image(systemName:"chevron.right").font(.caption)
+                        }.font(.subheadline.bold()).padding(16).panel()
+                    }
                     CleanupReminders()
                     ForEach(homeOrder.components(separatedBy:","),id:\.self) { key in
                         switch key {

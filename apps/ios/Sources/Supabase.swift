@@ -87,6 +87,9 @@ private enum Vault {
         access = session.accessToken
         deadline = .now.addingTimeInterval(Double(session.expiresIn)-60)
     }
+    func createTeamAccount(_ email:String,_ password:String) async throws {
+        _ = try await post("/auth/v1/signup",body:["email":email,"password":password])
+    }
     func login(_ email: String, _ password: String) async throws {
         try await authenticate("password",["email":email,"password":password])
     }
@@ -99,7 +102,7 @@ private enum Vault {
             Task { _ = try? await post("/auth/v1/logout?scope=local",body:[:],bearer:current) }
         }
     }
-    private func rpc(_ name: String,_ body: [String:Any]) async throws -> Data {
+    func rpc(_ name: String,_ body: [String:Any]) async throws -> Data {
         guard !revoked else { throw SessionExpired() }
         if deadline <= .now {
             if let task = refreshing { try await task.value }
@@ -126,7 +129,11 @@ private enum Vault {
         readID += 1
         let request = readID
         let previous = cache
-        let data = try await rpc("eventy_changes",["p_version": previous?.version ?? ""])
+        let data:Data
+        do { data = try await rpc("workspace",["p_version": previous?.version ?? ""]) }
+        catch is Failure where previous?.snapshot?.events.first?.delegation != nil {
+            cache=nil;throw SessionExpired()
+        }
         let update = try json.decode(Changes.self,from:data)
         if let snapshot = update.snapshot {
             if request == readID { cache = update }
@@ -174,6 +181,9 @@ private enum Vault {
         let grant = try json.decode(Grant.self,from:data)
         if let old = guest.ticketId { Vault.erase(old.uuidString) }
         if let id = grant.ticketId, let token = grant.token { try Vault.store(token,id.uuidString) }
+    }
+    func gate(_ token:String,event:UUID,door:String,leaving:Bool) async throws -> Entry {
+        try json.decode(Entry.self,from:await rpc("passage",["p_event":event.uuidString,"p_token":token,"p_door":door,"p_exit":leaving]))
     }
     func check(_ token: String,event: UUID) async throws -> Entry {
         try json.decode(Entry.self,from:await rpc("check_entry",["p_event":event.uuidString,"p_token":token]))

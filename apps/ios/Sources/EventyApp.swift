@@ -23,6 +23,7 @@ struct Root: View {
     @State private var lockGeneration = 0
     @State private var introducing = ShortcutInbox.shared.pending == nil
     @State private var desk: Desk?
+    @State private var joining = false
     @State private var email = ""
     @State private var fieldTests = false
     @State private var password = ""
@@ -46,8 +47,11 @@ struct Root: View {
                     }.buttonStyle(.borderedProminent).disabled(verifying)
                 }
             } else if let desk {
-                Workspace(desk:desk) { close(desk) }
-                    .environment(desk)
+                Group {
+                    if desk.event?.delegation != nil {
+                        TeamSpace(logout:{close(desk)}).id(desk.event?.delegation)
+                    } else { Workspace(desk:desk) { close(desk) } }
+                }.environment(desk)
                     .onChange(of:desk.expired) {
                         if desk.expired { close(desk); note = "Session expirée. Reconnectez-vous." }
                     }
@@ -82,6 +86,21 @@ struct Root: View {
                             else { Text("Se connecter").bold().frame(maxWidth:.infinity) }
                         }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(Color.ink)
                         .disabled(email.clean.isEmpty || password.isEmpty || busy)
+                        Button("Créer mon compte d’équipe") {joining=true}
+                            .disabled(email.clean.isEmpty || password.count<8 || busy)
+                            .confirmationDialog("Créer mon compte avec cette adresse ?",isPresented:$joining,titleVisibility:.visible) {
+                                Button("Créer mon compte") {
+                                    busy=true
+                                    Task {
+                                        defer{busy=false;password=""}
+                                        do {
+                                            try await Supabase().createTeamAccount(email.clean,password)
+                                            note="Si nécessaire, confirmez votre adresse par e-mail. Demandez ensuite au propriétaire de vous accorder l’accès."
+                                        } catch {note="Création indisponible. Vérifiez votre adresse et votre mot de passe."}
+                                    }
+                                }
+                            } message:{Text("La création d’un compte ne donne accès à aucun événement.")}
+                        Text("Pour rejoindre une équipe, renseignez votre e-mail et un mot de passe de 8 caractères minimum.").font(.caption).foregroundStyle(.secondary)
                         #if DEBUG
                         Button("Essais sur cet iPhone") { fieldTests = true }
                         Button("Essayer la démonstration") { Task { await tryDemo() } }
