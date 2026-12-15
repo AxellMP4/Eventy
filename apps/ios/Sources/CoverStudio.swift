@@ -25,6 +25,7 @@ import PhotosUI
 struct Landscape: View {
     let event: Event
     var live = true
+    var localSky = false
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
 
@@ -35,6 +36,14 @@ struct Landscape: View {
                     Image(uiImage:image).resizable().scaledToFill()
                         .frame(width:proxy.size.width,height:proxy.size.height,alignment:event.cover.isEmpty ? .trailing : .center)
                         .clipped()
+                } else if localSky {
+                    TimelineView(.periodic(from:.now,by:300)) { context in
+                        let calendar = Calendar.current
+                        let hours = Double(calendar.component(.hour,from:context.date))+Double(calendar.component(.minute,from:context.date))/60
+                        let daylight = hours >= 6 && hours < 20
+                        let t = daylight ? (hours-6)/14 : (hours<6 ? hours+4 : hours-20)/10
+                        Horizon(daylight:daylight,progress:t)
+                    }
                 } else { Horizon(daylight:!event.published) }
                 if live && !reduced && phase == .active && event.motion > 0 {
                     SkyMotion(effect:event.motion).id(event.motion)

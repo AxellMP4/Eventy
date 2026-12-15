@@ -214,7 +214,7 @@ struct ScannerView: View {
         .onChange(of:entry?.result) { _, result in
             guard let result, phase == .active, desk.tab == 3 else { return }
             resultFocus = true
-            Feedback.shared.scan(result, audible:scanSounds)
+            Feedback.shared.scan(result == "exit" ? "valid" : result, audible:scanSounds)
         }
         .onChange(of:desk.activeID) { resetSession() }
         .onChange(of:desk.tab) { if desk.tab != 3 { desk.evening = false; resetSession() } }
@@ -223,6 +223,7 @@ struct ScannerView: View {
     }
     private func resetSession() {
         cycle = UUID()
+        leaving = false
         checking = false
         reading = false; importing = false; imported = nil; picked = nil; scanImageError = nil
         entry = nil; typed = ""; retryCode = nil; latency = nil; typing = false
@@ -249,12 +250,14 @@ struct ScannerView: View {
         let code = input.clean.components(separatedBy:"#").last ?? ""
         guard desk.demo || Self.isTicket(code)
         else { entry = Entry(result:"invalid"); return }
+        let recordExit=leaving
+        let gateName=door.clean.isEmpty ? "Entrée principale" : door.clean
         checking = true; retryCode = nil; typed = ""
         Task {
             defer { if cycle == request { checking = false } }
             do {
                 let result:Entry
-                if let client=desk.source as? Supabase { result=try await client.gate(code,event:event.id,door:door,leaving:leaving) }
+                if let client=desk.source as? Supabase { result=try await client.gate(code,event:event.id,door:gateName,leaving:recordExit) }
                 else {result=try await desk.source.check(code,event:event.id)}
                 guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase == .active else { return }
                 latency = start.duration(to:.now)

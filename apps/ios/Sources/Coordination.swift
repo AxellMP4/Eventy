@@ -204,11 +204,19 @@ struct Coordination:View {
         .task(id:phase) {
             guard phase == .active else{return}
             while !Task.isCancelled {
-                await plan.send(desk,event)
-                do {try await Task.sleep(for:.seconds(screen ? 8 : 20))} catch{return}
+                if !screen {await plan.send(desk,event)}
+                do {try await Task.sleep(for:.seconds(20))} catch{return}
             }
         }
-        .fullScreenCover(isPresented:$screen) {Wall(plan:plan,event:event)}
+        .fullScreenCover(isPresented:$screen) {
+            Wall(plan:plan,event:event).task(id:phase) {
+                guard phase == .active else{return}
+                while !Task.isCancelled {
+                    await plan.send(desk,event)
+                    do {try await Task.sleep(for:.seconds(8))} catch{return}
+                }
+            }
+        }
         .confirmationDialog("Retirer cet élément ?",isPresented:Binding(get:{removing != nil},set:{if !$0{removing=nil}}),titleVisibility:.visible) {
             if let post=removing {Button("Retirer",role:.destructive){action("delete",post)}}
         }
@@ -339,6 +347,7 @@ struct Wall:View {
             VStack {
                 HStack {Text(event.name).font(.title.bold());Spacer();Button("Fermer"){dismiss()}}.padding().background(.ultraThinMaterial)
                 Spacer()
+                if !plan.message.isEmpty { Text("Actualisation interrompue").padding().background(.black.opacity(0.75),in:Capsule()) }
                 if let news=plan.data.posts.first(where:{$0.kind=="news"}) {
                     Text(news.body).font(.title2.bold()).padding().background(.black.opacity(0.65),in:RoundedRectangle(cornerRadius:20))
                 }

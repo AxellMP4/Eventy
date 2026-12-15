@@ -40,6 +40,7 @@ struct SearchBar: View {
 // L’illustration garde son point focal quelle que soit la largeur de la carte.
 struct Horizon: View {
     let daylight: Bool
+    var progress:Double? = nil
     var body: some View {
         Canvas { context,size in
             let w = size.width, h = size.height
@@ -48,7 +49,8 @@ struct Horizon: View {
                 [Color(red:0.02,green:0.06,blue:0.20),Color(red:0.09,green:0.32,blue:0.72),Color(red:0.62,green:0.78,blue:1)]
             context.fill(Path(CGRect(origin:.zero,size:size)),with:.linearGradient(Gradient(colors:sky),
                 startPoint:.zero,endPoint:CGPoint(x:0,y:h*0.73)))
-            let center = CGPoint(x:w*0.805,y:h*0.35)
+            let arc = progress ?? 0.5
+            let center = CGPoint(x:w*(0.725+0.16*arc),y:h*(0.49-0.14*sin(arc * .pi)))
             let r = min(w*0.072,h*0.16)
             context.fill(Path(ellipseIn:CGRect(x:center.x-4*r,y:center.y-4*r,width:8*r,height:8*r)),
                 with:.radialGradient(Gradient(colors:[.white.opacity(0.64),.clear]),center:center,startRadius:r,endRadius:4*r))
@@ -95,6 +97,7 @@ struct EventHero: View {
     var compact = false
     var preview = false
     var embedded = false
+    var localSky = false
     var body: some View {
         VStack(alignment:.leading,spacing:9) {
             HStack(spacing:7) {
@@ -109,7 +112,7 @@ struct EventHero: View {
             }.font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.9)).shadow(radius:3)
         }.padding(.horizontal,18).padding(.vertical,15).frame(maxWidth:.infinity,minHeight:compact ? 144 : 154,alignment:.leading)
         .background {
-            Landscape(event:event,live:!compact || preview)
+            Landscape(event:event,live:!compact || preview,localSky:localSky)
                 .overlay(BrandMark(identity:event.appearance))
                 .id(event.art)
                 .transition(.opacity)

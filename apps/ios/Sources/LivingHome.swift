@@ -33,7 +33,7 @@ struct LivingHome: View {
         VStack(spacing:12) {
             ZStack(alignment:.topTrailing) {
                 Button { opened = true } label: {
-                    EventHero(event:event).overlay(alignment:.topTrailing) {
+                    EventHero(event:event,localSky:true).overlay(alignment:.topTrailing) {
                         if event.startsAt > .now && event.published {
                             Text(event.startsAt,style:.relative).font(.caption.bold().monospacedDigit())
                                 .lineLimit(1).padding(7).background(.black.opacity(0.55),in:Capsule())
@@ -81,7 +81,7 @@ struct LivingHome: View {
         }
         .fullScreenCover(isPresented:$opened) {
             ZStack {
-                Landscape(event:event).ignoresSafeArea()
+                Landscape(event:event,localSky:true).ignoresSafeArea()
                 VStack { HStack { Spacer();Button("Fermer",systemImage:"xmark") { opened=false }.labelStyle(.iconOnly).frame(width:44,height:44).liquid() }
                     Spacer()
                     Text(event.name).font(.largeTitle.bold())
