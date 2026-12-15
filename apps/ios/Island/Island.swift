@@ -58,6 +58,7 @@ struct PulseIntent:WidgetConfigurationIntent {
     static var title:LocalizedStringResource {"Eventy Pulse"}
     static var description:IntentDescription {"Collez le code privé généré dans Activité → Pulse → Widget."}
     @Parameter(title:"Code privé") var code:String?
+    @Parameter(title:"Utiliser le portail Aura sur Vercel",default:false) var useAura:Bool
 }
 struct CountEntry:TimelineEntry {
     var date=Date.now
@@ -76,7 +77,7 @@ struct CountProvider:AppIntentTimelineProvider {
     }
     func read(_ configuration:PulseIntent) async -> CountEntry {
         guard let secret=configuration.code,secret.count==64,secret.allSatisfy(\.isHexDigit),
-              let url=URL(string:"https://eventy-axellmp4.netlify.app/api/tv") else{return CountEntry()}
+              let url=URL(string:configuration.useAura ? "https://eventy-aura.vercel.app/api/tv":"https://eventy-axellmp4.netlify.app/api/tv") else{return CountEntry()}
         var request=URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:8)
         request.httpMethod="POST"
         request.setValue("application/json",forHTTPHeaderField:"Content-Type")
