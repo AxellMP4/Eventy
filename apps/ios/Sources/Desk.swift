@@ -1,0 +1,67 @@
+import SwiftUI
+
+@MainActor @Observable final class Desk {
+    let source: any Repository
+    let demo: Bool
+    var data = Snapshot()
+    var activeID: UUID?
+    var tab = 0
+    var filter: Status?
+    var message: String?
+    var stale = false
+    var expired = false
+    var busy = false
+    var synced: Date?
+    private var revision = 0
+
+    init(_ repo: any Repository, demo: Bool = false) {
+        source = repo
+        self.demo = demo
+    }
+    var event: Event? { data.events.first { $0.id == activeID } }
+    var people: [Guest] { data.guests.filter { $0.eventId == activeID } }
+    var feed: [Activity] { data.activity.filter { $0.eventId == activeID } }
+    func count(_ status: Status) -> Int { people.filter { $0.status == status }.count }
+    func apply(_ snapshot: Snapshot) {
+        data = snapshot
+        if event == nil {
+            activeID = (snapshot.events.first { !$0.archived && $0.endsAt > .now } ?? snapshot.events.first)?.id
+        }
+        synced = .now
+        stale = false
+    }
+    func refresh() async {
+        guard !busy && !expired else { return }
+        revision += 1
+        let request = revision
+        do {
+            let update = try await source.load()
+            if request == revision { apply(update) }
+        } catch is SessionExpired { expired = true }
+        catch { if request == revision { stale = true } }
+    }
+    @discardableResult
+    func change(_ operation: () async throws -> Void) async -> Bool {
+        guard !busy else { return false }
+        busy = true
+        revision += 1
+        defer { busy = false }
+        do {
+            try await operation()
+            do { apply(try await source.load()) }
+            catch is SessionExpired { expired = true }
+            catch { stale = true; message = "Modification enregistrée. Actualisation impossible." }
+            return true
+        } catch is SessionExpired { expired = true }
+        catch {
+            if error is URLError { stale = true }
+            message = (error as? Failure)?.message ?? "Réponse non reçue. Actualisez avant de réessayer."
+        }
+        return false
+    }
+    func select(_ id: UUID, tab target: Int = 0) {
+        activeID = id
+        filter = nil
+        tab = target
+    }
+}

@@ -11,7 +11,7 @@ const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
 const owner = randomUUID();
 const outsider = randomUUID();
 const migration = new URL(
-  "../supabase/migrations/20260101000000_socle.sql",
+  "../supabase/migrations/20261215081044_socle.sql",
   import.meta.url,
 );
 const row = async (q, args) => (await pool.query(q, args)).rows[0];
@@ -32,6 +32,19 @@ before(async () => {
     insert into auth.users values ('${owner}'), ('${outsider}');
   `);
   await pool.query(await readFile(migration, "utf8"));
+  await pool.query(
+    await readFile(
+      new URL("20261215081057_organisateur.sql", migration),
+      "utf8",
+    ),
+  );
+  await pool.query(
+    await readFile(new URL("20261215081200_protection.sql", migration), "utf8"),
+  );
+  await pool.query(
+    "insert into eventy_private.organizer(user_id) values ($1)",
+    [owner],
+  );
 });
 after(() => pool.end());
 
@@ -75,7 +88,7 @@ const decide = async (g, decision, user) =>
   (
     await as(
       "authenticated",
-      "select review_guest($1,$2) as token",
+      "select decide($1,$2)->>'token' as token",
       [g.id, decision],
       user,
     )
@@ -84,7 +97,7 @@ const scan = async (e, token, user) =>
   (
     await as(
       "authenticated",
-      "select scan_ticket($1,$2) as result",
+      "select check_entry($1,$2)->>'result' as result",
       [e.id, token],
       user,
     )
@@ -212,4 +225,91 @@ test("Deux scans concurrents, une seule entrée et deux traces", async () => {
     "scan_already_used",
     "scan_valid",
   ]);
+});
+
+test("Espace privé, création, modification et suppression", async () => {
+  const data = {
+    name: "Concert",
+    venue: "Lyon",
+    starts_at: "2035-09-10T18:00Z",
+    ends_at: "2035-09-10T22:00Z",
+    published: true,
+    registration_open: true,
+  };
+  await assert.rejects(
+    as("authenticated", "select save_event($1)", [data], outsider),
+    /forbidden/,
+  );
+  await assert.rejects(
+    as("authenticated", "select eventy_snapshot()", [], outsider),
+    /forbidden/,
+  );
+  for (const role of ["anon", "invitation_portal"]) {
+    for (const sql of [
+      "select eventy_snapshot()",
+      "select decide(null,'accepted')",
+      "select check_entry(null,'x')",
+      "select save_event('{}')",
+    ])
+      await assert.rejects(as(role, sql), /permission denied/);
+  }
+  const [{ id }] = await as("authenticated", "select save_event($1) id", [
+    data,
+  ]);
+  const [{ guest }] = await as(
+    "authenticated",
+    "select save_guest($1,null,'Lina','Martin','+33600000002') guest",
+    [id],
+  );
+  const [{ snapshot }] = await as(
+    "authenticated",
+    "select eventy_snapshot() snapshot",
+  );
+  assert.equal(snapshot.events.find((e) => e.id === id).venue, "Lyon");
+  assert.equal(snapshot.guests.find((g) => g.id === guest).status, "pending");
+  assert.equal(JSON.stringify(snapshot).includes("token_hash"), false);
+  await as(
+    "authenticated",
+    "select save_guest($1,$2,'Laura','Martin','+33600000002')",
+    [id, guest],
+  );
+  await as("authenticated", "select remove_guest($1,$2)", [id, guest]);
+  await as("authenticated", "select remove_event($1)", [id]);
+  assert.equal(await row("select id from events where id=$1", [id]), undefined);
+});
+test("Renouvellement, billet web et contrôles du scanner", async () => {
+  const e = await event(),
+    g = await request(e),
+    initial = await decide(g, "accepted");
+  const ticket = async (token) =>
+    (await as("invitation_portal", "select personal_ticket($1) t", [token]))[0]
+      .t;
+  assert.equal(await ticket("faux"), null);
+  assert.equal((await ticket(initial)).status, "active");
+  const token = await decide(g, "renew");
+  assert.notEqual(initial, token);
+  assert.equal((await ticket(initial)).status, "revoked");
+  assert.equal(await scan(e, initial), "revoked");
+  const [{ entry }] = await as(
+    "authenticated",
+    "select check_entry($1,$2) entry",
+    [e.id, token],
+  );
+  assert.equal(entry.name, "Camille Martin");
+  assert.ok(entry.used_at);
+  assert.equal((await ticket(token)).status, "used");
+  await assert.rejects(decide(g, "renew"), /invalid_transition/);
+});
+test("Un événement archivé ferme le lien et le scanner", async () => {
+  const e = await event(),
+    token = await decide(await request(e), "accepted");
+  await as("authenticated", "select save_event($1)", [
+    { ...e, archived: true },
+  ]);
+  await assert.rejects(request(e), /registration_closed/);
+  await assert.rejects(scan(e, token), /event_closed/);
+  await assert.rejects(
+    as("authenticated", "select scan_ticket($1,$2)", [e.id, token]),
+    /permission denied/,
+  );
 });

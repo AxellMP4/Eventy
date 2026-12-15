@@ -1,0 +1,107 @@
+import Foundation
+
+struct Event: Identifiable, Codable, Hashable {
+    var id = UUID()
+    var slug = UUID()
+    var name = ""
+    var venue = ""
+    var startsAt = Date.now.addingTimeInterval(86400)
+    var endsAt = Date.now.addingTimeInterval(100800)
+    var capacity: Int?
+    var deadline: Date?
+    var published = false
+    var registrationOpen = false
+    var archived = false
+
+    var canScan: Bool { published && !archived && endsAt > .now }
+    var open: Bool { canScan && registrationOpen && (deadline ?? startsAt) > .now }
+    var state: String {
+        if archived { return "Archivé" }
+        if !published { return "Brouillon" }
+        if endsAt <= .now { return "Terminé" }
+        return startsAt <= .now ? "En cours" : "À venir"
+    }
+}
+
+enum Status: String, Codable, CaseIterable {
+    case pending, accepted, declined, revoked
+    var label: String {
+        switch self {
+        case .pending: "En attente"
+        case .accepted: "Accepté"
+        case .declined: "Refusé"
+        case .revoked: "Révoqué"
+        }
+    }
+}
+
+struct Guest: Identifiable, Codable {
+    var id = UUID()
+    let eventId: UUID
+    var firstName = ""
+    var lastName = ""
+    var phone = ""
+    var status = Status.pending
+    var submittedAt = Date.now
+    var reviewedAt: Date?
+    var ticketId: UUID?
+    var usedAt: Date?
+    var name: String { firstName + " " + lastName }
+}
+
+struct Activity: Identifiable, Codable {
+    var id = UUID()
+    let eventId: UUID
+    let targetId: UUID?
+    let action: String
+    var createdAt = Date.now
+    var label: String {
+        if let status = Status(rawValue: action) { return status.label }
+        if action.hasPrefix("scan_") { return Entry.label(String(action.dropFirst(5))) }
+        return ["event_created":"Événement créé", "event_archived":"Événement archivé",
+                "event_updated":"Événement modifié", "guest_added":"Invité ajouté",
+                "guest_updated":"Fiche modifiée", "guest_deleted":"Fiche supprimée",
+                "renewed":"Billet renouvelé"][action] ?? "Mise à jour"
+    }
+}
+
+struct Snapshot: Codable {
+    var events: [Event] = []
+    var guests: [Guest] = []
+    var activity: [Activity] = []
+}
+
+struct Entry: Codable {
+    let result: String
+    var name: String?
+    var usedAt: Date?
+    static func label(_ value: String) -> String {
+        ["valid":"Accès autorisé", "already_used":"Déjà utilisé", "invalid":"Billet invalide",
+         "revoked":"Billet révoqué", "wrong_event":"Mauvais événement",
+         "event_closed":"Événement fermé"][value] ?? "Vérification impossible"
+    }
+}
+
+struct Failure: LocalizedError {
+    let message: String
+    init(_ message: String) { self.message = message }
+    var errorDescription: String? { message }
+}
+
+@MainActor protocol Repository: AnyObject {
+    func load() async throws -> Snapshot
+    func save(_ event: Event, new: Bool) async throws -> UUID
+    func save(_ guest: Guest, new: Bool) async throws
+    func remove(event: UUID, guest: UUID?) async throws
+    func decide(_ guest: Guest, decision: String) async throws
+    func check(_ token: String, event: UUID) async throws -> Entry
+    func token(for guest: Guest) -> String?
+}
+
+extension String {
+    var clean: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+    var normalizedPhone: String {
+        let value = filter { !" ().-".contains($0) }
+        return value.count == 10 && value.first == "0" ? "+33" + value.dropFirst() : value
+    }
+}

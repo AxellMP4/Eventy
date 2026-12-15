@@ -1,0 +1,138 @@
+import SwiftUI
+import AVFoundation
+import VisionKit
+import Vision
+
+struct ScannerView: View {
+    @Environment(Desk.self) private var desk
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var openURL
+    @State private var camera = false
+    @State private var unavailable = false
+    @State private var checking = false
+    @State private var entry: Entry?
+    @State private var typed = ""
+    var body: some View {
+        ScrollView {
+            VStack(spacing:18) {
+                if let event = desk.event {
+                    EventPicker().disabled(checking)
+                    if !event.canScan {
+                        ContentUnavailableView("Contrôle fermé",systemImage:"lock",
+                            description:Text("Sélectionnez un événement publié, en cours ou à venir."))
+                    } else if checking {
+                        ProgressView("Vérification en cours…").frame(height:240)
+                    } else if let result = entry {
+                        let ok = result.result == "valid"
+                        let failed = result.result == "network"
+                        VStack(spacing:14) {
+                            Image(systemName:ok ? "checkmark.circle.fill" : failed ? "wifi.slash" : "xmark.circle.fill")
+                                .font(.system(size:72))
+                            Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center)
+                            if let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
+                            if let date = result.usedAt { Text(date.formatted()).foregroundStyle(.white) }
+                            if failed { Text("Aucune autorisation confirmée. Vérifiez le réseau et scannez à nouveau.") }
+                        }.foregroundStyle(ok ? Color.mint : failed ? .orange : .red)
+                            .frame(maxWidth:.infinity,minHeight:270).padding()
+                            .background(Color.surface,in:RoundedRectangle(cornerRadius:26))
+                        Button("Scan suivant") { entry = nil; typed = "" }
+                            .buttonStyle(.borderedProminent).controlSize(.large)
+                    } else {
+                        if desk.demo {
+                            Text("Simulation locale").font(.headline)
+                            ForEach(desk.people.filter { $0.ticketId != nil }) { g in
+                                Button { if let token = desk.source.token(for:g) { verify(token,event) } } label: {
+                                    HStack {
+                                        Image(systemName:"qrcode")
+                                        Text(g.name)
+                                        Spacer()
+                                        Text(g.usedAt == nil ? "Simuler" : "Déjà utilisé").font(.caption)
+                                    }.padding().background(Color.surface,in:RoundedRectangle(cornerRadius:14))
+                                }
+                            }
+                            Button("Simuler un QR inconnu") { verify("invalid",event) }
+                        } else {
+                            if camera && phase == .active && desk.tab == 3 && !unavailable {
+                                Camera(read:{ verify($0,event) },failed:{ unavailable = true })
+                                    .aspectRatio(1,contentMode:.fit)
+                                    .clipShape(RoundedRectangle(cornerRadius:24))
+                                    .overlay { Image(systemName:"viewfinder").font(.system(size:160,weight:.ultraLight)).foregroundStyle(.white) }
+                                    .accessibilityLabel("Viseur du scanner")
+                                Text("Présentez un seul QR dans le viseur.").font(.callout)
+                            } else if unavailable {
+                                ContentUnavailableView("Caméra indisponible",systemImage:"camera.fill",
+                                    description:Text("Vérifiez les autorisations ou collez le lien du billet."))
+                                Button("Réglages de l’iPhone") {
+                                    if let url = URL(string:UIApplication.openSettingsURLString) { openURL(url) }
+                                }
+                            }
+                            SecureField("Lien ou code du billet",text:$typed).textFieldStyle(.roundedBorder)
+                                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            Button("Vérifier le billet") { verify(typed,event) }
+                                .disabled(typed.clean.isEmpty).buttonStyle(.borderedProminent)
+                        }
+                    }
+                } else { EmptyEvents() }
+            }.padding()
+        }.navigationTitle("Scanner").background(Color.ink)
+        .task(id:phase) {
+            guard phase == .active, !desk.demo, desk.tab == 3, desk.event?.canScan == true else { return }
+            let granted = await AVCaptureDevice.requestAccess(for:.video)
+            camera = granted && DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+            unavailable = !camera
+        }
+        .onDisappear { camera = false; entry = nil; typed = "" }
+    }
+    private func verify(_ input: String,_ event: Event) {
+        guard desk.tab == 3, phase == .active, !checking, entry == nil, desk.activeID == event.id else { return }
+        let code = input.clean.components(separatedBy:"#").last ?? ""
+        guard desk.demo || code.range(of:"^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$",options:.regularExpression) != nil
+        else { entry = Entry(result:"invalid"); return }
+        checking = true
+        Task {
+            defer { checking = false }
+            do {
+                let result = try await desk.source.check(code,event:event.id)
+                guard desk.activeID == event.id, desk.tab == 3 else { return }
+                entry = result
+                await desk.refresh()
+            } catch is SessionExpired { desk.expired = true }
+            catch { entry = Entry(result:error is Failure ? "event_closed" : "network") }
+        }
+    }
+}
+
+private struct Camera: UIViewControllerRepresentable {
+    let read: (String) -> Void
+    let failed: () -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIViewController(context:Context) -> DataScannerViewController {
+        let scanner = DataScannerViewController(recognizedDataTypes:[.barcode(symbologies:[.qr])],
+                                               recognizesMultipleItems:false,isHighlightingEnabled:true)
+        scanner.delegate = context.coordinator
+        Task { @MainActor in
+            do { try scanner.startScanning() } catch { failed() }
+        }
+        return scanner
+    }
+    func updateUIViewController(_ scanner:DataScannerViewController, context:Context) {}
+    static func dismantleUIViewController(_ scanner:DataScannerViewController,coordinator:Coordinator) {
+        scanner.stopScanning()
+        scanner.delegate = nil
+    }
+    @MainActor final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        let owner: Camera
+        init(_ owner: Camera) { self.owner = owner }
+        func dataScanner(_ scanner:DataScannerViewController,didAdd addedItems:[RecognizedItem],allItems:[RecognizedItem]) {
+            for item in addedItems {
+                if case .barcode(let barcode) = item, let payload = barcode.payloadStringValue {
+                    owner.read(payload)
+                    return
+                }
+            }
+        }
+        func dataScanner(_ scanner:DataScannerViewController,becameUnavailableWithError error:DataScannerViewController.ScanningUnavailable) {
+            owner.failed()
+        }
+    }
+}

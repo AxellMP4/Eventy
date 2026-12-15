@@ -4,88 +4,179 @@ import SwiftUI
 struct EventyApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentUnavailableView(
-                "Espace organisateur",
-                systemImage: "lock.fill",
-                description: Text("La connexion privée reste à configurer pour cette version.")
-            )
+            Root().preferredColorScheme(.dark).tint(.ice)
         }
     }
 }
 
-struct PendingGuest: Identifiable {
-    let id: UUID
-    let name: String
+extension Color {
+    static let ice = Color(red:0.60,green:0.81,blue:1)
+    static let surface = Color(red:0.094,green:0.109,blue:0.145)
+    static let ink = Color(red:0.032,green:0.04,blue:0.06)
 }
 
-enum Decision: String, Identifiable {
-    case accept = "accepted"
-    case decline = "declined"
-
-    var id: String { rawValue }
-    var title: String { self == .accept ? "Accepter" : "Refuser" }
-}
-
-struct ReviewView: View {
-    let event: String
-    let guest: PendingGuest
-    // Le contrôleur doit enregistrer le jeton en lieu sûr et actualiser la liste.
-    let submit: @MainActor (UUID, Decision) async throws -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var choice: Decision?
-    @State private var sending = false
-    @State private var failed = false
+struct Root: View {
+    @State private var desk: Desk?
+    @State private var email = ""
+    @State private var password = ""
+    @State private var note: String?
+    @State private var busy = false
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        List {
-            Section(event) {
-                Text(guest.name).font(.title2.bold())
-                Label("En attente", systemImage: "clock").foregroundStyle(.orange)
-                Text("Aucun billet délivré.").foregroundStyle(.secondary)
-            }
-            Section {
-                Button("Accepter et créer le billet") { choice = .accept }
-                Button("Refuser", role: .destructive) { choice = .decline }
-            }
-            .disabled(sending)
-            if sending { ProgressView("Validation en cours…") }
-            if failed {
-                Label("Décision non confirmée. Actualisez la liste avant de réessayer.",
-                      systemImage: "exclamationmark.triangle")
-            }
-        }
-        .navigationTitle("Demande")
-        .confirmationDialog(
-            "Confirmer la décision",
-            isPresented: Binding(get: { choice != nil }, set: { if !$0 { choice = nil } }),
-            titleVisibility: .visible,
-            presenting: choice
-        ) { decision in
-            Button(decision.title, role: decision == .decline ? .destructive : nil) {
-                sending = true
-                failed = false
-                Task {
-                    defer { sending = false }
-                    do {
-                        try await submit(guest.id, decision)
-                        dismiss()
-                    } catch { failed = true }
+        Group {
+            if let desk {
+                Workspace(desk:desk) { close(desk) }
+                    .environment(desk)
+                    .onChange(of:desk.expired) {
+                        if desk.expired { close(desk); note = "Session expirée. Reconnectez-vous." }
+                    }
+                    .task(id:phase) {
+                        guard phase == .active else { return }
+                        while !Task.isCancelled {
+                            await desk.refresh()
+                            do { try await Task.sleep(for:.seconds(15)) } catch { break }
+                        }
+                    }
+            } else {
+                ScrollView {
+                    VStack(alignment:.leading,spacing:20) {
+                        Image("Emblem").resizable().frame(width:82,height:82)
+                            .clipShape(RoundedRectangle(cornerRadius:20)).accessibilityHidden(true)
+                        Text("Eventy").font(.system(.largeTitle,design:.rounded,weight:.bold))
+                        Text("Espace organisateur").foregroundStyle(.secondary)
+                        VStack(spacing:16) {
+                            TextField("Adresse e-mail",text:$email)
+                                .keyboardType(.emailAddress).textContentType(.username)
+                                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            Divider()
+                            SecureField("Mot de passe",text:$password).textContentType(.password)
+                        }.padding(20).background(Color.surface,in:RoundedRectangle(cornerRadius:20))
+                        if let note { Text(note).font(.callout).foregroundStyle(.orange) }
+                        Button { Task { await connect() } } label: {
+                            if busy { ProgressView().frame(maxWidth:.infinity) }
+                            else { Text("Se connecter").bold().frame(maxWidth:.infinity) }
+                        }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(Color.ink)
+                        .disabled(email.clean.isEmpty || password.isEmpty || busy)
+                        #if DEBUG
+                        Button("Essayer la démonstration") { Task { await tryDemo() } }
+                            .frame(maxWidth:.infinity).disabled(busy)
+                        #endif
+                    }.padding(28).padding(.top,46).frame(maxWidth:520)
+                }.background(Color.ink.ignoresSafeArea())
+                .task {
+                    #if DEBUG
+                    if CommandLine.arguments.contains("-eventy-demo") { await tryDemo(); return }
+                    #endif
+                    if Supabase.canResume { await connect(resume:true) }
                 }
             }
-            Button("Annuler", role: .cancel) {}
-        } message: { _ in
-            Text("\(guest.name) · \(event)")
+        }
+        .overlay {
+            if phase == .background { Color.ink.ignoresSafeArea().overlay(Image("Emblem").resizable().frame(width:84,height:84)) }
+        }
+    }
+    private func close(_ value: Desk) {
+        (value.source as? Supabase)?.logout()
+        desk = nil
+        password = ""
+        note = nil
+    }
+    private func connect(resume: Bool = false) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false; password = "" }
+        let client = Supabase()
+        do {
+            if !resume { try await client.login(email.clean,password) }
+            let state = Desk(client)
+            state.apply(try await client.load())
+            desk = state
+        } catch is SessionExpired {
+            client.logout()
+            note = "Session expirée. Reconnectez-vous."
+        } catch {
+            note = (error as? Failure)?.message ?? "Serveur indisponible. Vérifiez la connexion."
+            if error is Failure { client.logout() }
+        }
+    }
+    #if DEBUG
+    private func tryDemo() async {
+        let state = Desk(Demo(),demo:true)
+        await state.refresh()
+        desk = state
+    }
+    #endif
+}
+
+struct Workspace: View {
+    @Bindable var desk: Desk
+    let logout: () -> Void
+    @State private var settings = false
+    @AppStorage("portal") private var portal = ""
+
+    var body: some View {
+        TabView(selection:$desk.tab) {
+            NavigationStack {
+                Home()
+                    .toolbar {
+                        ToolbarItem(placement:.topBarTrailing) {
+                            Button { settings = true } label: {
+                                Image(systemName:"person.crop.circle").accessibilityLabel("Réglages")
+                            }
+                        }
+                    }
+            }.tabItem { Label("Accueil",systemImage:"square.grid.2x2.fill") }.tag(0)
+            NavigationStack { EventsView() }
+                .tabItem { Label("Événements",systemImage:"calendar") }.tag(1)
+            NavigationStack { PeopleView() }
+                .tabItem { Label("Invités",systemImage:"person.2.fill") }.tag(2).badge(desk.count(.pending))
+            NavigationStack { ScannerView().id(desk.activeID) }
+                .tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
+            NavigationStack { HistoryView() }
+                .tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
+        }
+        .safeAreaInset(edge:.top,spacing:0) {
+            if desk.demo || desk.stale || desk.busy {
+                HStack {
+                    if desk.demo { Text("DÉMO · Données fictives").foregroundStyle(Color.ice) }
+                    if desk.busy { ProgressView() }
+                    if desk.stale {
+                        Button("Hors ligne · Réessayer") { Task { await desk.refresh() } }.tint(.orange)
+                    }
+                }.font(.caption.bold()).frame(maxWidth:.infinity).padding(7).background(Color.surface)
+            }
+        }
+        .alert("Eventy",isPresented:Binding(get:{ desk.message != nil },set:{ if !$0 { desk.message = nil } })) {
+            Button("Fermer",role:.cancel) {}
+        } message: { Text(desk.message ?? "") }
+        .sheet(isPresented:$settings) {
+            NavigationStack {
+                Form {
+                    Section("Portail d’invitation") {
+                        TextField("https://…",text:$portal).keyboardType(.URL)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Text("Indiquez l’adresse HTTPS de votre propre site Eventy pour activer le partage des invitations et billets.").font(.footnote)
+                    }
+                    Section("Synchronisation") {
+                        if let date = desk.synced { LabeledContent("Dernière mise à jour",value:date.formatted()) }
+                        Button("Actualiser") { Task { await desk.refresh() } }
+                    }
+                    Button(desk.demo ? "Quitter la démonstration" : "Se déconnecter",role:.destructive) {
+                        settings = false
+                        logout()
+                    }.disabled(desk.busy)
+                }.navigationTitle("Réglages")
+                .toolbar { Button("Terminé") { settings = false } }
+            }
         }
     }
 }
 
-#if DEBUG
-#Preview("Décision · exemple fictif") {
-    NavigationStack {
-        ReviewView(event: "Nuit Bleue", guest: PendingGuest(id: UUID(), name: "Camille Martin")) { _, _ in
-            throw URLError(.notConnectedToInternet)
-        }
+extension URL {
+    static func portal(_ string: String) -> URL? {
+        guard let url = URL(string:string.clean), url.scheme == "https", url.host != nil,
+              url.user == nil, url.password == nil, url.fragment == nil, url.query == nil else { return nil }
+        return url
     }
-    .preferredColorScheme(.dark)
 }
-#endif
