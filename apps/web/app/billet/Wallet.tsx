@@ -53,21 +53,23 @@ export default function Wallet({ current }: { current?: MemoryTicket }) {
           (t) => t.stamp === current.stamp && t.event === current.event,
         ) && <button onClick={() => save(current)}>Garder ce souvenir</button>}
       {error && <p>Enregistrement local indisponible.</p>}
-      {saved.map((t, i) => (
-        <div key={t.stamp + "-" + i}>
-          <p>
-            🦅 · COLLECTION {String(saved.length - i).padStart(2, "0")} ·{" "}
-            {new Date(t.stamp!).toLocaleDateString("fr-FR")}
-          </p>
-          <Souvenir ticket={t} />
-          <button
-            className="back"
-            onClick={() => update(saved.filter((_, n) => n !== i))}
-          >
-            Retirer de ma collection
-          </button>
-        </div>
-      ))}
+      <div className="folio">
+        {saved.map((t, i) => (
+          <div key={t.stamp + "-" + i}>
+            <p>
+              🦅 · COLLECTION {String(saved.length - i).padStart(2, "0")} ·{" "}
+              {new Date(t.stamp!).toLocaleDateString("fr-FR")}
+            </p>
+            <Souvenir ticket={t} />
+            <button
+              className="back"
+              onClick={() => update(saved.filter((_, n) => n !== i))}
+            >
+              Retirer de ma collection
+            </button>
+          </div>
+        ))}
+      </div>
     </details>
   );
 }

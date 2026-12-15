@@ -94,6 +94,12 @@ struct TicketArt: View {
     @GestureState private var drag: CGSize?
     private var active: Bool { visible && !stationary && !mini && !reduced && phase == .active && event.ticketTilt > 0 }
     private var theme: TicketTheme { event.ticketTheme }
+    private var alternate: Event {
+        var scene = event.ticketScene
+        scene.art = (max(0,scene.art)+37) % Scenery.names.count
+        scene.cover = ""
+        return scene
+    }
     private var displacement: CGSize {
         guard active else { return .zero }
         let v = drag ?? tilt
@@ -112,6 +118,18 @@ struct TicketArt: View {
                     .scaleEffect(1.05).offset(x:-d.width*4,y:-d.height*3)
             }
             }.id(event.ticketArt).transition(.opacity)
+            if active && event.ticketFoil && abs(d.width) > 0.15 {
+                Landscape(event:alternate,live:false)
+                    .opacity(min(0.94,(abs(d.width)-0.15)*1.45))
+                    .mask(LinearGradient(colors:[.white.opacity(0.55),.white],startPoint:.leading,endPoint:.trailing))
+            }
+            if !mini && !stationary {
+                TimelineView(.periodic(from:.now,by:300)) { time in
+                    let hour = Double(Calendar.current.component(.hour,from:time.date))
+                    let daylight = (1 - cos(hour*Double.pi/12))/2
+                    LinearGradient(colors:[Color.indigo.opacity(0.23*(1-daylight)),LensPalette.champagne.opacity(0.16*daylight),.clear],startPoint:.topTrailing,endPoint:.bottomLeading)
+                }
+            }
             LinearGradient(colors:[.black.opacity(event.usesStage ? 0.41 : 0.16),.clear],startPoint:.leading,endPoint:.trailing)
             LinearGradient(colors:[.clear,Color(ticketRGB:event.stubBase).opacity(0.90)],startPoint:UnitPoint(x:0.5,y:0.57),endPoint:.bottom)
             Skin(look:event.appearance,shift:d)

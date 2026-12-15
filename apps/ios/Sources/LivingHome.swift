@@ -22,6 +22,8 @@ struct LivingHome: View {
     let event:Event
     let edit:()->Void
     @Namespace private var transition
+    @AppStorage("ambiance") private var ambiance = Ambiance.automatic
+    @AppStorage("haptics") private var haptics = true
     @State private var opened = false
     @State private var add:Guest?
     @State private var create = false
@@ -42,7 +44,7 @@ struct LivingHome: View {
                     }
                 }.buttonStyle(.plain).origin(transition).accessibilityHint("Voir en plein écran")
                 Button(action:edit) {
-                    Image(systemName:"slider.horizontal.3").frame(width:44,height:44).liquid()
+                    Image(systemName:"slider.horizontal.3").frame(width:44,height:44).liquid(ambiance.color(event).opacity(0.19))
                 }.accessibilityLabel("Modifier l’événement").padding(8)
             }.id(event.id).transition(.opacity)
             HStack(spacing:10) {
@@ -79,14 +81,20 @@ struct LivingHome: View {
                 }.accessibilityLabel("Invités acceptés")
             }
         }
+        .sensoryFeedback(.impact(weight:.light),trigger:opened) { _,v in v && haptics }
+        .sensoryFeedback(.selection,trigger:event.id) { _,_ in haptics }
         .fullScreenCover(isPresented:$opened) {
             ZStack {
-                Landscape(event:event,localSky:true).ignoresSafeArea()
+                Panorama(event:event).ignoresSafeArea()
                 VStack { HStack { Spacer();Button("Fermer",systemImage:"xmark") { opened=false }.labelStyle(.iconOnly).frame(width:44,height:44).liquid() }
                     Spacer()
                     Text(event.name).font(.largeTitle.bold())
                     Text(event.ticketDates).font(.headline)
                     Text(event.venue)
+                    HStack {
+                        Button("Invités",systemImage:"person.2") { opened=false;desk.filter=nil;desk.tab=2 }.padding().liquid()
+                        if event.canScan { Button("Scanner",systemImage:"qrcode.viewfinder") { opened=false;desk.tab=3 }.padding().liquid() }
+                    }
                 }.padding(24)
             }.expand(transition)
         }

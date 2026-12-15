@@ -8,6 +8,7 @@ struct PulseLayer:Codable,Hashable,Identifiable {
     var x=0.5,y=0.5,angle=0.0,scale=1.0
 }
 struct Composition:Codable,Hashable {
+    var opening:String?
     var layers:[PulseLayer]=[]
     var tint=0
     var sparks=false
@@ -96,6 +97,10 @@ struct LayerStudio:View {
                 if !error.isEmpty {Text(error).foregroundStyle(.orange)}
             }
             Section("Site des invités") {
+                Picker("Ouverture du site",selection:Binding(get:{model.opening ?? "Enveloppe"},set:{binding.wrappedValue.opening=$0})) {
+                    ForEach(["Enveloppe","Rideau","Éclipse"],id:\.self) { Text($0) }
+                }
+                Text("Pour placer une zone sur le plan, écrivez par exemple « Bar · Terrasse @70,30 » (position en pourcentage).").font(.caption)
                 TextField("Tenue conseillée",text:binding.dress)
                 TextField("Lien HTTPS de la vidéo",text:binding.video)
                 TextField("Plan · une zone par ligne",text:binding.zones,axis:.vertical)

@@ -115,3 +115,51 @@
 .community nav button {
   white-space: nowrap;
 }
+
+.community .mosaic {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.community .mosaic button {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  aspect-ratio: 1;
+  margin: 0;
+}
+.community .mosaic button:nth-child(7n + 1) {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.community .mosaic img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  margin: 0;
+}
+.community .reveal summary {
+  cursor: pointer;
+}
+.community .reveal strong {
+  display: block;
+  color: #ffdfaf;
+  font-size: 1.55rem;
+  padding: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .community .recap figure,
+  .community .reveal[open] strong,
+  .community .mosaic button {
+    animation: unfold 0.55s both;
+  }
+  .community .mosaic button:nth-child(even) {
+    animation-delay: 0.12s;
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      transform: perspective(520px) rotateX(-30deg) translateY(8px);
+    }
+  }
+}

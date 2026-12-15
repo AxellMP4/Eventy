@@ -182,6 +182,7 @@ struct Workspace: View {
     let logout: () -> Void
     @State private var settings = false
     @State private var newEvent = false
+    @AppStorage("ambiance") private var ambiance = Ambiance.automatic
     @State private var guestPath: [UUID] = []
     @AppStorage("haptics") private var haptics = true
     @AppStorage("introFeedback") private var introFeedback = true
@@ -223,19 +224,19 @@ struct Workspace: View {
                                 }
                             }
                         }
-                }.tabItem { Label("Accueil",systemImage:"house.fill") }.tag(0)
+                }.tabItem { SignatureTab(name:"Accueil",icon:"house.fill",selected:desk.tab == 0) }.tag(0)
                 NavigationStack { EventsView() }
-                    .tabItem { Label("Événements",systemImage:"calendar") }.tag(1)
+                    .tabItem { SignatureTab(name:"Événements",icon:"calendar",selected:desk.tab == 1) }.tag(1)
                 NavigationStack(path:$guestPath) { PeopleView(path:$guestPath) }
-                    .tabItem { Label("Invités",systemImage:"person.2.fill") }.tag(2).badge(desk.count(.pending))
+                    .tabItem { SignatureTab(name:"Invités",icon:"person.2.fill",selected:desk.tab == 2) }.tag(2).badge(desk.count(.pending))
                 NavigationStack { ScannerView().id(desk.activeID) }
-                    .tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
+                    .tabItem { SignatureTab(name:"Scanner",icon:"qrcode.viewfinder",selected:desk.tab == 3) }.tag(3)
                 NavigationStack { HistoryView() }
-                    .tabItem { Label("Activité",systemImage:"waveform.path.ecg") }.tag(4)
+                    .tabItem { SignatureTab(name:"Activité",icon:"waveform.path.ecg",selected:desk.tab == 4) }.tag(4)
             }
 
             .floatingTabs()
-            .tint(desk.tab == 3 ? LensPalette.champagne : Color.ice)
+            .tint(desk.tab == 3 ? LensPalette.champagne : ambiance.color(desk.event))
             .sensoryFeedback(.selection,trigger:desk.tab) { _,_ in haptics }
             .onChange(of:desk.completedChanges) { Feedback.shared.play(.change) }
             .onChange(of:haptics) { if !haptics { Feedback.shared.cancel() } }
@@ -286,6 +287,7 @@ struct Workspace: View {
                         Button("Actualiser") { Task { await desk.refresh() } }
                     }
                     Section("Interactions") {
+                        Picker("Ambiance", selection:$ambiance) { ForEach(Ambiance.allCases,id:\.self) { Text($0.rawValue).tag($0) } }
                         Toggle("Retours haptiques",isOn:$haptics)
                         Toggle("Vibrations de l’introduction",isOn:$introFeedback).disabled(!haptics)
                         Toggle("Sons du scanner",isOn:$scanSounds)

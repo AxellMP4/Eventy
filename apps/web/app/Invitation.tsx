@@ -1,3 +1,4 @@
+import { Concierge } from "./Signature";
 import { Visit } from "./Pulse";
 import { Atmosphere, Dock, type Look } from "./Atmosphere";
 import Practical from "./Practical";
@@ -95,8 +96,13 @@ export default function Invitation({
     >
       <div className="cover" data-motion={event.motion ?? 0}>
         {event.invitation_fx !== false && (
-          <div className="envelope">
-            <div>🦅</div>
+          <div
+            className="envelope"
+            aria-hidden="true"
+            data-opening={look?.pulse?.opening}
+          >
+            <div>{look?.sticker || "🦅"}</div>
+            <strong>{look?.signature || event.name}</strong>
           </div>
         )}
         <Atmosphere
@@ -152,6 +158,20 @@ export default function Invitation({
             src={"data:image/jpeg;base64," + look.location}
           />
         )}
+        <Concierge
+          entries={[
+            ["Où · Adresse · Lieu", event.venue],
+            [
+              "Quand · Horaires · Date",
+              display(event.starts_at) +
+                (event.ends_at ? " – " + display(event.ends_at) : ""),
+            ],
+            ["Tenue · Dress code", look?.pulse?.dress],
+            ["Programme", event.program],
+            ["Infos pratiques", event.practical],
+            ["Plan · Accès", look?.pulse?.zones],
+          ]}
+        />
         <Visit
           look={look}
           start={event.starts_at.toISOString()}

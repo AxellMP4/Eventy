@@ -38,7 +38,7 @@ struct Memories:View {
                     }
                 }
             }
-        }.navigationTitle("Eventy Memories")
+        }.navigationTitle("Eventy Recap")
         .onChange(of:pages.map(\.id)){discard()}
         .onChange(of:plan.message){discard()}
         .onDisappear{discard()}
@@ -54,7 +54,11 @@ struct Memories:View {
         let moments=selected
         let date=esc(event.startsAt.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier:"fr_FR"))))
         let title=esc(event.name)
-        var cards=["<small>🦅 EVENTY / MEMORIES</small><h1>\(title)</h1><p>\(date)</p>"]
+        var cards=["<small>🦅 EVENTY / RECAP</small><h1>\(title)</h1><p>\(date)</p>"]
+        let songs=plan.data.posts.filter{$0.kind=="song" && $0.visible}
+        let votes=songs.reduce(0){$0+$1.yes}
+        let passages=plan.data.doors.reduce(0){$0+$1.total}
+        cards.append("<small>LA SOIRÉE EN CHIFFRES</small><h1>\(passages) passages</h1><p>\(songs.count) titres · \(votes) votes positifs</p>")
         cards += moments.map { p in
             let src=p.picture.flatMap{Data(base64Encoded:$0)?.base64EncodedString()}
             let picture=src.map{"<img alt=\"\" src=\"data:image/jpeg;base64,\($0)\">"} ?? ""

@@ -91,6 +91,10 @@ struct AdmissionPass: View {
                         }.stroke(.white.opacity(0.58),style:StrokeStyle(lineWidth:max(0.6,unit),dash:[5*unit,5*unit]))
                     }.frame(width:w,height:height,alignment:.topLeading)
                      .background(Color(ticketRGB:event.stubBase))
+                     .overlay {
+                         if event.ticketFoil { PassCut(radius:CGFloat(event.ticketRadius)*unit)
+                             .stroke(LinearGradient(colors:[LensPalette.champagne,.clear,.white,.clear,LensPalette.champagne],startPoint:.topLeading,endPoint:.bottomTrailing),lineWidth:2*unit).allowsHitTesting(false) }
+                     }
                      .clipShape(PassCut(radius:CGFloat(event.ticketRadius)*unit))
                      .shadow(color:event.passInk.opacity(0.4),radius:0,y:2*unit)
                      .shadow(color:.black.opacity(0.4),radius:9*unit,y:9*unit)
@@ -140,6 +144,7 @@ struct AdmissionPass: View {
         VStack(alignment:.leading,spacing:9*u) {
             Text(title).font(.system(size:11*u,weight:.medium)).tracking(1.5*u).foregroundStyle(event.passInk)
             Text(value).font(.system(size:16*u,weight:.semibold))
+                .foregroundStyle(LinearGradient(colors:event.ticketFoil && title == "INVITÉ" ? [.white,LensPalette.champagne,.white] : [.white,.white],startPoint:.leading,endPoint:.trailing))
         }.lineLimit(1).minimumScaleFactor(0.62)
     }
 

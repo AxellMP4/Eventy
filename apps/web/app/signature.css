@@ -1,0 +1,128 @@
+.concierge,
+.zones {
+  margin-block: 18px;
+  border: 1px solid #ffffff25;
+  background: #fff1;
+  border-radius: 20px;
+  padding: 16px;
+  text-align: left;
+}
+.concierge summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.concierge input,
+.zones select {
+  box-sizing: border-box;
+  width: 100%;
+  margin-block: 14px;
+  min-height: 44px;
+  background: #111320;
+  color: white;
+  border: 1px solid #ffffff38;
+  border-radius: 12px;
+  padding: 9px;
+}
+.concierge p {
+  white-space: pre-line;
+}
+.concierge button {
+  width: auto;
+  margin: 4px;
+  padding: 9px 14px;
+  min-height: 42px;
+}
+.zones .floor {
+  height: 280px;
+  position: relative;
+  background:
+    radial-gradient(at 25% 35%, #fff2, transparent 65%),
+    repeating-linear-gradient(90deg, #fff1 0 1px, transparent 1px 10%),
+    repeating-linear-gradient(#fff1 0 1px, transparent 1px 10%), #10121e;
+  border-radius: 16px;
+}
+.zones .floor button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  min-height: 42px;
+  padding: 0;
+  margin: 0;
+  border-radius: 100%;
+  background: #343544;
+  color: #fff;
+}
+.zones .floor button[aria-pressed="true"] {
+  background: var(--brand, #ffe2b7);
+  color: #10121e;
+  box-shadow: 0 0 26px #ffe2b774;
+}
+.guest-program li a {
+  display: block;
+  font-size: 0.8rem;
+  margin-block: 6px;
+  color: inherit;
+  text-decoration: underline;
+}
+.countdown .drum {
+  display: inline-block;
+  perspective: 150px;
+  overflow: hidden;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.drum i {
+  display: block;
+  font-style: normal;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drum i {
+    animation: roll-in 0.37s ease-out;
+  }
+  @keyframes roll-in {
+    from {
+      transform: rotateX(-80deg) translateY(-30%);
+      opacity: 0.2;
+    }
+  }
+  .invitation .envelope strong {
+    position: absolute;
+    bottom: 15%;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    max-width: 84%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .invitation .envelope[data-opening="Rideau"] {
+    animation: curtain 1.65s both;
+  }
+  .invitation .envelope[data-opening="Éclipse"] {
+    animation: eclipse 1.65s both;
+  }
+  .envelope:is([data-opening="Rideau"], [data-opening="Éclipse"])::after,
+  .envelope:is([data-opening="Rideau"], [data-opening="Éclipse"])::before {
+    display: none;
+  }
+  @keyframes curtain {
+    0%,
+    30% {
+      clip-path: inset(0);
+    }
+    100% {
+      clip-path: inset(0 50%);
+      visibility: hidden;
+    }
+  }
+  @keyframes eclipse {
+    0%,
+    30% {
+      clip-path: circle(78%);
+    }
+    100% {
+      clip-path: circle(0%);
+      visibility: hidden;
+    }
+  }
+}

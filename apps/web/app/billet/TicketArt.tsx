@@ -21,6 +21,19 @@ export default function TicketArt({
   paused: boolean;
 }) {
   const art = useRef<HTMLDivElement>(null);
+  const [light, changeLight] = useState(0.5);
+  useEffect(() => {
+    function refresh() {
+      const t = new Date();
+      changeLight(
+        (1 - Math.cos(((t.getHours() + t.getMinutes() / 60) * Math.PI) / 12)) /
+          2,
+      );
+    }
+    refresh();
+    const id = setInterval(refresh, 300000);
+    return () => clearInterval(id);
+  }, []);
   const [visible, setVisible] = useState(true);
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState("");
@@ -165,6 +178,7 @@ export default function TicketArt({
       <div className="concert-shell">
         <div
           className="concert"
+          data-gold={ticket.foil !== false}
           style={
             {
               "--paper": d.stub,
@@ -182,6 +196,28 @@ export default function TicketArt({
                 backgroundSize: d.stage ? "100% 100%" : "cover",
                 backgroundPosition: ticket.cover ? "center" : "right center",
                 filter: "hue-rotate(" + (ticket.hue ?? 0) + "deg)",
+              }}
+            />
+            {ticket.foil !== false && active && (
+              <div
+                className="concert-land lenticular"
+                style={{
+                  backgroundImage:
+                    "url(/landscapes/" +
+                    ((Math.max(0, ticket.art ?? 0) + 37) % 72) +
+                    ".svg)",
+                }}
+              />
+            )}
+            <div
+              className="concert-land"
+              style={{
+                background:
+                  "linear-gradient(155deg,rgba(56,44,154," +
+                  (1 - light) * 0.27 +
+                  "),transparent 50%,rgba(255,195,103," +
+                  light * 0.19 +
+                  "))",
               }}
             />
             {d.finish > 0 && (

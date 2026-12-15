@@ -65,20 +65,22 @@ struct LiveDoorButton: View {
 }
 
 struct AmbientCover: View {
+    @AppStorage("ambiance") private var ambiance = Ambiance.automatic
     let event:Event
     @Environment(\.accessibilityReduceTransparency) private var opaque
     var body: some View {
         ZStack {
             Color.ink
-            if !opaque {
+            if !opaque && ambiance != .black {
                 Landscape(event:event,live:false)
                     .scaleEffect(1.3).blur(radius:52,opaque:true)
                     .opacity(0.48)
                 DayLight(event:event)
+                ambiance.color(event).opacity(ambiance == .automatic ? 0 : 0.18)
                 LinearGradient(colors:[.black.opacity(0.8),.black.opacity(0.36),.black.opacity(0.67),.black],
                                startPoint:.top,endPoint:.bottom)
             }
-        }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+        }.saturation(ambiance == .mono ? 0 : 1).clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

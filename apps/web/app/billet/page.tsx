@@ -32,6 +32,7 @@ export default function TicketPage() {
     largeQR.current = large;
     if (large) window.dispatchEvent(new Event("eventy:zoom"));
   }, [large]);
+  const [torn, tear] = useState(false);
   const [ticket, setTicket] = useState<Ticket>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -112,6 +113,7 @@ export default function TicketPage() {
             data.status === "used" &&
             !matchMedia("(prefers-reduced-motion: reduce)").matches
           ) {
+            tear(true);
             try {
               navigator.vibrate?.([18, 30, 26]);
             } catch {
@@ -123,6 +125,7 @@ export default function TicketPage() {
           if (data.status === "used") timer = setTimeout(verify, 45000);
           return;
         }
+        tear(false);
         previous = data;
         clearTimeout(expiry);
         const remaining = data.end
@@ -284,7 +287,9 @@ export default function TicketPage() {
         </>
       ) : ticket.status === "used" ? (
         <>
-          <Souvenir ticket={ticket} />
+          <div className={torn ? "tear-now" : ""}>
+            <Souvenir ticket={ticket} />
+          </div>
           <Community used title={ticket.event ?? "Eventy"} />
         </>
       ) : (

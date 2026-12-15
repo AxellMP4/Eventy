@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Layers } from "./Pulse";
 export type Look = {
   pulse?: {
+    opening?: string;
     font: string;
     tint: number;
     sparks: boolean;
@@ -179,14 +180,12 @@ export function Dock({
           if (!anchor || !anchor.hash) return;
           // Le fragment conserve le jeton du billet ou le reçu de suivi.
           e.preventDefault();
-          document
-            .getElementById(anchor.hash.slice(1))
-            ?.scrollIntoView({
-              behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-                ? "instant"
-                : "smooth",
-              block: "start",
-            });
+          document.getElementById(anchor.hash.slice(1))?.scrollIntoView({
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+            block: "start",
+          });
         }}
       >
         {program && (

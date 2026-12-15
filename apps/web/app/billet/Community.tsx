@@ -1,4 +1,5 @@
 "use client";
+import { ZoneMap } from "../Signature";
 import { Program } from "../GuestExperience";
 import Practical from "../Practical";
 import { Story } from "../Pulse";
@@ -29,7 +30,7 @@ const labels: Record<string, string> = {
   seat: "Ma place",
   award: "Awards",
 };
-async function photo(file: File) {
+async function photo(file: File, frame: string, title: string, color: string) {
   if (!file.type.startsWith("image/") || file.size > 15000000) throw Error();
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
@@ -40,6 +41,27 @@ async function photo(file: File) {
   if (!c) throw Error();
   c.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
+  if (frame !== "Original") {
+    const w = canvas.width,
+      h = canvas.height,
+      r = Math.min(w, h) * 0.024;
+    c.strokeStyle = color;
+    c.lineWidth = r;
+    c.strokeRect(0, 0, w, h);
+    const band = frame === "Instantané" ? r * 5 : r * 3;
+    c.fillStyle = frame === "Instantané" ? color : "#090716da";
+    c.fillRect(0, h - band, w, band);
+    c.fillStyle = frame === "Instantané" ? "#151124" : "#fff";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = "bold " + Math.round(r * 1.35) + "px system-ui";
+    c.fillText("✦  " + title + "  ✦", w / 2, h - band / 2, w - r * 4);
+    if (frame === "Galaxie") {
+      c.fillStyle = color;
+      for (let i = 1; i <= 13; i++)
+        c.fillText("✧", (w * i) / 14, r * (1.9 + ((i * 7) % 5)));
+    }
+  }
   for (const q of [0.76, 0.6, 0.46, 0.32]) {
     const data = canvas.toDataURL("image/jpeg", q).split(",")[1];
     if (data.length <= 95000) return data;
@@ -172,6 +194,9 @@ export function Community({
     [tab, select] = useState(ended ? "memories" : "news"),
     [error, fail] = useState(""),
     [busy, lock] = useState(false);
+  const [frame, setFrame] = useState("Original");
+  const [camera, capture] = useState(false);
+  const [color, tint] = useState("#ffe3b6");
   const [image, setImage] = useState(""),
     [body, write] = useState(""),
     [consent, agree] = useState(false);
@@ -212,6 +237,7 @@ export function Community({
       if (stamp !== version.current || token !== location.hash.slice(1)) return;
       if (feed.entries) set(feed.entries);
       setTitle(feed.title);
+      if (/^[a-f0-9]{6}$/i.test(feed.accent)) tint("#" + feed.accent);
       setGuide(feed.guide);
       thank(feed.thanks || "");
       if (feed.ended && !revision.current) select("memories");
@@ -270,9 +296,7 @@ export function Community({
       {guide && !finished && used && (
         <div className="onsite">
           <h2>Sur place</h2>
-          {guide.zones && (
-            <div style={{ whiteSpace: "pre-line" }}>{guide.zones}</div>
-          )}
+          {guide.zones && <ZoneMap text={guide.zones} />}
           <Program text={guide.program} start={guide.start} pin={guide.pin} />
           <Practical
             title={eventTitle}
@@ -285,9 +309,10 @@ export function Community({
       )}
       <h2>{finished ? thanks || "Merci d’avoir été là" : "Entre invités"}</h2>
       {!finished && posts.find((p) => p.kind === "seat") && (
-        <p className="bulletin">
-          Placement · {posts.find((p) => p.kind === "seat")?.body}
-        </p>
+        <details className="bulletin reveal">
+          <summary>✦ Découvrir ma place</summary>
+          <strong>{posts.find((p) => p.kind === "seat")?.body}</strong>
+        </details>
       )}
       {expiry && (
         <small>Accès prévu jusqu’au {expiry}, sauf fermeture anticipée.</small>
@@ -310,6 +335,7 @@ export function Community({
       {error && <p role="status">{error}</p>}
       {tab === "memories" ? (
         <>
+          <Recap posts={posts} />
           <Memories title={eventTitle} posts={posts} />
           <Story title={eventTitle} posts={posts} />
         </>
@@ -367,7 +393,32 @@ export function Community({
                 )}
                 {tab === "photo" && (
                   <>
+                    <label>
+                      Photomaton · choisir avant la prise de vue
+                      <select
+                        value={frame}
+                        onChange={(e) => {
+                          setFrame(e.target.value);
+                          setImage("");
+                        }}
+                      >
+                        {["Original", "Instantané", "Galaxie", "Cinéma"].map(
+                          (f) => (
+                            <option key={f}>{f}</option>
+                          ),
+                        )}
+                      </select>
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={camera}
+                        onChange={(e) => capture(e.target.checked)}
+                      />
+                      Utiliser la caméra avant
+                    </label>
                     <input
+                      capture={camera ? "user" : undefined}
                       aria-label="Photo de la soirée"
                       type="file"
                       accept="image/*"
@@ -378,7 +429,7 @@ export function Community({
                         if (!f) return;
                         lock(true);
                         try {
-                          setImage(await photo(f));
+                          setImage(await photo(f, frame, eventTitle, color));
                           fail("");
                         } catch {
                           fail("Sélectionnez une image plus petite.");
@@ -483,6 +534,52 @@ export function Community({
       <button disabled={busy} onClick={() => run()}>
         Actualiser l’espace
       </button>
+    </section>
+  );
+}
+
+function Recap({ posts }: { posts: Item[] }) {
+  const shared = posts.filter((p) => p.visible),
+    photos = shared.filter((p) => p.kind === "photo" && p.picture);
+  const best = shared
+    .filter((p) => p.kind === "song" && p.yes > 0)
+    .sort((a, b) => b.yes - a.yes)[0];
+  const [focus, set] = useState<string>();
+  const active = photos.find((p) => p.id === focus);
+  return (
+    <section className="recap">
+      <h3>Eventy Recap</h3>
+      <p>
+        {photos.length} photos ·{" "}
+        {shared.filter((p) => p.kind === "note").length} messages ·{" "}
+        {shared.filter((p) => p.kind === "song").length} titres
+      </p>
+      {best && (
+        <p>
+          Le titre préféré · {best.body} ({best.yes} votes)
+        </p>
+      )}
+      <div className="mosaic">
+        {photos.map((p) => (
+          <button
+            key={p.id}
+            onClick={() => set(p.id === focus ? undefined : p.id)}
+            aria-pressed={p.id === focus}
+          >
+            <img
+              alt={p.body}
+              loading="lazy"
+              src={"data:image/jpeg;base64," + p.picture}
+            />
+          </button>
+        ))}
+      </div>
+      {active && (
+        <figure key={active.id}>
+          <img alt="" src={"data:image/jpeg;base64," + active.picture} />
+          <figcaption>{active.body}</figcaption>
+        </figure>
+      )}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { Reminder } from "./Signature";
 import { useEffect, useState } from "react";
 
 function localDay(value: number) {
@@ -47,7 +48,11 @@ export function Countdown({
           : "Munissez-vous de votre billet personnel"}
       </div>
     );
-  const two = (v: number) => String(Math.floor(v)).padStart(2, "0");
+  const two = (v: number) => (
+    <span className="drum">
+      <i key={Math.floor(v)}>{String(Math.floor(v)).padStart(2, "0")}</i>
+    </span>
+  );
   return (
     <div className="countdown" role="timer">
       <span>{day ? "Aujourd’hui" : "Dans"}</span>
@@ -114,6 +119,7 @@ export function Program({
                   {active === i && <small>En cours</small>}
                   {title.length > 0 && <b>{time.trim()}</b>}
                   <span>{title.length ? title.join("·").trim() : s}</span>
+                  {start && <Reminder start={start} steps={steps} index={i} />}
                 </li>
               );
             })}

@@ -101,6 +101,8 @@ struct EventHero: View {
     var preview = false
     var embedded = false
     var localSky = false
+    @State private var depth: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var reduced
     var body: some View {
         VStack(alignment:.leading,spacing:9) {
             HStack(spacing:7) {
@@ -115,11 +117,19 @@ struct EventHero: View {
             }.font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.9)).shadow(radius:3)
         }.padding(.horizontal,18).padding(.vertical,15).frame(maxWidth:.infinity,minHeight:compact ? 144 : 154,alignment:.leading)
         .background {
-            Landscape(event:event,live:!compact || preview,localSky:localSky)
+            Group {
+                if localSky { Panorama(event:event,distance:depth) }
+                else { Landscape(event:event,live:!compact || preview) }
+            }
                 .overlay(BrandMark(identity:event.appearance))
                 .id(event.art)
                 .transition(.opacity)
         }
+        .onGeometryChange(for:CGFloat.self) { [reduced] g in
+            guard localSky && !reduced else { return 0 }
+            return min(1,max(-1,-g.frame(in:.scrollView).minY/180))
+        } action: { depth=$0 }
+        .overlay(alignment:.top) { LinearGradient(colors:[event.identityColor.opacity(max(0,depth)*0.24),.clear],startPoint:.top,endPoint:.bottom).allowsHitTesting(false) }
         .clipShape(RoundedRectangle(cornerRadius:embedded ? 0 : 22,style:.continuous))
     }
 }

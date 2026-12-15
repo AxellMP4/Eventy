@@ -83,7 +83,7 @@ label.print-name {
   display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .torn {
+  .tear-now .torn {
     position: absolute;
     right: 0;
     inset-block: 0;
@@ -95,7 +95,9 @@ label.print-name {
     border-left: 2px dashed #bcadef;
     background: #291c50;
     border-radius: 0 19px 19px 0;
-    animation: detach 0.86s both;
+    transform-origin: bottom left;
+    box-shadow: -6px 0 16px #10082155;
+    animation: detach 1.05s both;
   }
   @keyframes detach {
     0%,
@@ -103,7 +105,8 @@ label.print-name {
       transform: none;
     }
     55% {
-      transform: translate(6%, 8%) rotate(9deg);
+      transform: perspective(420px) translate(6%, 8%) rotate(9deg)
+        rotateY(-27deg);
     }
     100% {
       transform: translate(110%, 46%) rotate(21deg);
@@ -458,4 +461,56 @@ label.print-name {
   border: 1px solid #fff9;
   border-radius: 50%;
   object-fit: cover;
+}
+
+.concert .lenticular {
+  background-size: cover;
+  background-position: center;
+  opacity: clamp(
+    0,
+    calc((max(var(--x, 0), calc(-1 * var(--x, 0))) - 0.15) * 1.45),
+    0.94
+  );
+}
+.concert[data-gold="true"] .concert-meta > div:first-child strong {
+  color: #ffe7b5;
+  text-shadow: 0 1px 3px #21142c;
+}
+.concert[data-gold="true"] .concert-face {
+  box-shadow:
+    inset 0 1px 0 #fff1be80,
+    inset 0 -1px 0 #e7b36980;
+}
+.folio {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  perspective: 1200px;
+  padding-block: 12px;
+}
+.folio > div {
+  flex: 0 0 91%;
+  scroll-snap-align: center;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view(inline)) {
+    .folio > div {
+      animation: leaf linear both;
+      animation-timeline: view(inline);
+    }
+    @keyframes leaf {
+      0% {
+        transform: rotateY(45deg) scale(0.85);
+      }
+      45%,
+      55% {
+        transform: none;
+      }
+      100% {
+        transform: rotateY(-45deg) scale(0.85);
+      }
+    }
+  }
 }

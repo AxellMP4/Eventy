@@ -124,6 +124,7 @@ struct EventBoard:Decodable {
                 case "add":
                     if post.kind=="seat" {data.posts.removeAll{$0.kind=="seat" && $0.person==post.person}}
                     data.posts.insert(post,at:0)
+                case "move": if let i=data.posts.firstIndex(where:{$0.id==post.id}) {data.posts[i].amount=post.amount}
                 case "delete": data.posts.removeAll{$0.id==post.id}
                 case "done": if let i=data.posts.firstIndex(where:{$0.id==post.id}) {data.posts[i].done.toggle()}
                 default:break
@@ -231,7 +232,7 @@ struct Coordination:View {
             Text("\(plan.data.inside) personnes").font(.largeTitle.bold().monospacedDigit())
             ForEach(plan.data.doors,id:\.door) {g in LabeledContent(g.door,value:"\(g.total) passages")}
             Button("Mur en plein écran",systemImage:"tv") {screen=true}
-            NavigationLink("Eventy Memories") {Memories(event:event,plan:plan)}
+            NavigationLink("Eventy Recap · Souvenirs") {Memories(event:event,plan:plan)}
             if owner && !desk.demo {
                 DisclosureGroup("Sorties et retours") {
                     TextField("Chercher un invité entré",text:$query)
@@ -307,12 +308,15 @@ struct Coordination:View {
     @ViewBuilder private var seating:some View {
         let tables=plan.data.posts.filter{$0.kind=="table"}
         let seats=plan.data.posts.filter{$0.kind=="seat"}
+        if !tables.isEmpty {
+            Seating(tables:Array(tables.reversed()),seats:seats,people:people,send:action).disabled(plan.busy)
+        }
         Section("Glissez un nom sur une table ou utilisez son menu") {
             ForEach(tables) { t in
                 VStack(alignment:.leading) {
                     Text(t.body).font(.headline)
                     ForEach(seats.filter{$0.body==t.body}) { seat in
-                        Text(seat.author ?? "Invité").draggable(seat.person?.uuidString ?? "")
+                        Text(seat.author ?? people.first(where:{$0.id==seat.person})?.name ?? "Invité").draggable(seat.person?.uuidString ?? "")
                     }
                 }.frame(maxWidth:.infinity,minHeight:65,alignment:.leading).padding(10).panel()
                 .dropDestination(for:String.self) { ids,_ in

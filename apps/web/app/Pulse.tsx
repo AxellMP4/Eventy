@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import { ZoneMap } from "./Signature";
 import type { Look } from "./Atmosphere";
 import "./pulse.css";
 
@@ -118,16 +119,7 @@ export function Visit({
           Voir la vidéo ↗
         </a>
       )}
-      {model?.zones && (
-        <ol>
-          {model.zones
-            .split("\n")
-            .filter(Boolean)
-            .map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-        </ol>
-      )}
+      {model?.zones && <ZoneMap text={model.zones} />}
       <a
         href={
           "https://www.google.com/search?q=" +
