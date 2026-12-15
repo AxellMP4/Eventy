@@ -5,6 +5,12 @@ import PhotosUI
 @MainActor enum Artwork {
     static let original = UIImage(named:"Landscapes.jpg")?.cgImage
     static let edition = UIImage(named:"Landscapes1.jpg")?.cgImage
+    static let aura2 = UIImage(named:"Landscapes2.jpg")?.cgImage
+    static let aura3 = UIImage(named:"Landscapes3.jpg")?.cgImage
+    static let aura4 = UIImage(named:"Landscapes4.jpg")?.cgImage
+    static func atlas(_ n:Int)->CGImage? {
+        switch n {case 0:original;case 1:edition;case 2:aura2;case 3:aura3;default:aura4}
+    }
     static let cache = NSCache<NSString,UIImage>()
     static func image(_ index: Int, photo: String = "") -> UIImage? {
         let key = (photo.isEmpty ? "scene-\(index)" : photo) as NSString
@@ -13,7 +19,7 @@ import PhotosUI
         if !photo.isEmpty, let data = Data(base64Encoded:photo), let custom = UIImage(data:data) {
             result = custom
         } else if Scenery.names.indices.contains(index),
-                  let crop = (index < 36 ? original : edition)?.cropping(to:CGRect(x:index%6*1000,y:index%36/6*420,width:1000,height:420)) {
+                  let crop = atlas(index/36)?.cropping(to:CGRect(x:index%6*1000,y:index%36/6*420,width:1000,height:420)) {
             result = UIImage(cgImage:crop)
         } else { return nil }
         cache.countLimit = 44
@@ -98,7 +104,7 @@ struct CoverStudio: View {
     @AppStorage("haptics") private var haptics = true
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.dynamicTypeSize) private var type
-    private let families = ["Reliefs","Rivages","Villes","Cosmos","Terres","Poésie","Fêtes","Grand large","Escales","Jardins","Lumières","Songes"]
+    private let families = ["Reliefs","Rivages","Villes","Cosmos","Terres","Poésie","Fêtes","Grand large","Escales","Jardins","Lumières","Songes","Fjords","Médinas","Balnéaire","Pinèdes","Orbite","Sommets","Club","Saisons","Gratte-ciel","Marées","Rosaces","Montgolfières","Rubans"]
     @AppStorage("likedCovers") private var liked = ""
     @State private var favoritesOnly = false
     private var favorites: [Int] { liked.split(separator:",").compactMap { Int($0) }.filter { Scenery.names.indices.contains($0) } }

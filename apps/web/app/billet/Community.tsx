@@ -279,7 +279,7 @@ export function Community({
     void run();
     const timer = setInterval(
       () => void run(),
-      ["song", "quiz", "challenge"].includes(tab) ? 12000 : 60000,
+      ["song", "quiz", "challenge"].includes(tab) ? 12000 : 90000,
     );
     return () => {
       clearInterval(timer);

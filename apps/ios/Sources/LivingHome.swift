@@ -43,11 +43,11 @@ struct LivingHome: View {
                                 .padding(.trailing,61).padding(.top,14).frame(maxWidth:200,alignment:.trailing)
                         }
                     }
-                }.buttonStyle(.plain).origin(transition).accessibilityHint("Voir en plein écran")
+                }.buttonStyle(AuraPress()).origin(transition).accessibilityHint("Voir en plein écran")
                 Button(action:edit) {
                     Image(systemName:"slider.horizontal.3").frame(width:44,height:44).liquid(ambiance.color(event).opacity(0.14+scrollTint*0.26))
                 }.accessibilityLabel("Modifier l’événement").padding(8)
-            }.id(event.id).transition(.opacity)
+            }.id(event.id).transition(reduced ? .opacity : .asymmetric(insertion:.move(edge:.trailing).combined(with:.opacity),removal:.move(edge:.leading).combined(with:.opacity)))
             .onGeometryChange(for:CGFloat.self) { g in
                 max(0,min(1,-g.frame(in:.scrollView).minY/130))
             } action: { scrollTint = reduced ? 0 : $0 }

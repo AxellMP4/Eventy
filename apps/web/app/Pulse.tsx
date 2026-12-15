@@ -55,9 +55,24 @@ export function Layers({ look }: { look?: Look }) {
               top: layer.y * 100 + "%",
               transform: "translate(-50%,-50%) rotate(" + layer.angle + "deg)",
               fontSize: 13 * layer.scale + "cqh",
+              color: /^[a-f0-9]{6}$/i.test(layer.ink ?? "")
+                ? "#" + layer.ink
+                : "white",
+              filter:
+                "drop-shadow(0 1px " +
+                Math.min(12, layer.shade ?? 2) +
+                "px #0009)",
             }}
           >
-            {layer.text}
+            {layer.image ? (
+              <img
+                alt=""
+                style={{ height: 32 * layer.scale + "cqh", width: "auto" }}
+                src={"data:image/png;base64," + layer.image}
+              />
+            ) : (
+              layer.text
+            )}
           </span>
         ))}
     </div>

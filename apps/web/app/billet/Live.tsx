@@ -64,7 +64,7 @@ export function Live() {
   useEffect(() => {
     const poll = setInterval(
       () => void read(),
-      opt ? 6000 : line?.rank ? 10000 : 45000,
+      opt ? 6000 : line?.rank ? 10000 : line?.open ? 45000 : 120000,
     );
     return () => clearInterval(poll);
   }, [opt, line?.rank]);

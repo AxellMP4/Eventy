@@ -149,6 +149,7 @@ struct TicketArt: View {
                 GeometryReader { proxy in
                     let size = proxy.size.width * 0.135
                     EagleSeal(angle:d.width*115+d.height*55)
+                        .transition(.scale.combined(with:.opacity))
                         .frame(width:size,height:size)
                         .position(x:proxy.size.width*0.882,y:proxy.size.height*0.207)
                 }.allowsHitTesting(false)

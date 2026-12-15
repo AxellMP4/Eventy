@@ -60,6 +60,8 @@ struct AdmissionPass: View {
     let seats:Int
     let token:String?
     var still = false
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var engraved=false
     private var reference:String {
         guard let token else { return "0042" }
         let digest = Array(SHA256.hash(data:Data(token.utf8)).prefix(2))
@@ -102,6 +104,7 @@ struct AdmissionPass: View {
                      .multilineTextAlignment(.leading)
                 }
             }
+            .onAppear{withAnimation(reduced || still ? nil:.smooth(duration:0.6)){engraved=true}}
             .accessibilityElement(children:.ignore)
             .accessibilityLabel([event.name,name,event.passDate,event.venue,event.ticketLabel,"\(seats) place(s)",token == nil ? "Aperçu sans accès" : "Billet numéro "+reference].joined(separator:", "))
     }
@@ -144,6 +147,7 @@ struct AdmissionPass: View {
         VStack(alignment:.leading,spacing:9*u) {
             Text(title).font(.system(size:11*u,weight:.medium)).tracking(1.5*u).foregroundStyle(event.passInk)
             Text(value).font(.system(size:16*u,weight:.semibold))
+                .mask(alignment:.leading){Rectangle().scaleEffect(x:title=="INVITÉ" && !still && !reduced && !engraved ? 0:1,anchor:.leading)}
                 .foregroundStyle(LinearGradient(colors:event.ticketFoil && title == "INVITÉ" ? [.white,LensPalette.champagne,.white] : [.white,.white],startPoint:.leading,endPoint:.trailing))
         }.lineLimit(1).minimumScaleFactor(0.62)
     }

@@ -108,6 +108,7 @@ struct Home: View {
                             Image(systemName:"chevron.right").font(.caption)
                         }.font(.subheadline.bold()).padding(16).panel()
                     }
+                    AuraHome(event:e).id(e.id)
                     CleanupReminders()
                     ForEach(homeOrder.components(separatedBy:","),id:\.self) { key in
                         switch key {

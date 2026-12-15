@@ -42,8 +42,13 @@ struct EventStudio: View {
                         }.frame(maxWidth:.infinity,alignment:.leading).padding().panel(CGFloat(event.ticketRadius))
                     }
                 }.animation(reduced ? nil : .smooth(duration:0.25),value:surface)
+                DisclosureGroup("Aperçu simultané") {
+                    EventHero(event:event,compact:true,preview:true)
+                    Text(event.intro.isEmpty ? "Invitation privée":event.intro).font(.subheadline)
+                    DesignedTicket(event:event,name:"Camille Martin",seats:1)
+                }.padding().panel()
                 NavigationLink {LayerStudio(event:$event)} label:{
-                    HStack {Label("Composition et calques",systemImage:"square.3.layers.3d");Spacer();Image(systemName:"chevron.right")}.padding().liquid()
+                    HStack {Label("Studio Pro · Composition et calques",systemImage:"square.3.layers.3d");Spacer();Image(systemName:"chevron.right")}.padding().liquid()
                 }
                 IdentityStudio(event:$event)
                 Text("Ambiances coordonnées").font(.headline)

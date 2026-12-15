@@ -1,10 +1,14 @@
 import SwiftUI
+import PhotosUI
 import UniformTypeIdentifiers
 import CoreText
 
 struct PulseLayer:Codable,Hashable,Identifiable {
     var id=UUID()
     var text="✦"
+    var image:String?
+    var ink:String?
+    var shade:Double?
     var x=0.5,y=0.5,angle=0.0,scale=1.0
 }
 struct Composition:Codable,Hashable {
@@ -41,8 +45,13 @@ struct PulseArtwork:View {
                     .onAppear{glowing=true}
             }
             ForEach(model.layers){item in
-                Text(item.text).font(font(geo.size.height*0.13*item.scale)).foregroundStyle(.white)
-                    .lineLimit(1).rotationEffect(.degrees(item.angle)).shadow(radius:2)
+                Group {
+                    if let code=item.image, let data=Data(base64Encoded:code),let picture=UIImage(data:data) {
+                        Image(uiImage:picture).resizable().scaledToFit().frame(height:geo.size.height*0.32*item.scale)
+                    } else {
+                        Text(item.text).font(font(geo.size.height*0.13*item.scale)).foregroundStyle(Color(ticketRGB:item.ink ?? "ffffff")).lineLimit(1)
+                    }
+                }.rotationEffect(.degrees(item.angle)).shadow(radius:item.shade ?? 2)
                     .position(x:geo.size.width*item.x,y:geo.size.height*item.y)
             }
         }.clipped().allowsHitTesting(false).accessibilityHidden(true)
@@ -52,6 +61,11 @@ struct LayerStudio:View {
     @Binding var event:Event
     @State private var index=0
     @State private var ratio=0
+    @State private var image:PhotosPickerItem?
+    @State private var cut=false
+    @State private var startScale:Double?
+    @State private var startAngle:Double?
+    @State private var startPoint:CGPoint?
     @State private var importing=false
     @State private var error=""
     @AppStorage("pulseSnapshots") var library=Data()
@@ -67,6 +81,7 @@ struct LayerStudio:View {
                 GeometryReader { geo in
                     Landscape(event:event).overlay(BrandMark(identity:event.appearance))
                         .overlay {if model.layers.indices.contains(index) {
+                            StudioGuides(layer:model.layers[index])
                             Circle().strokeBorder(.white.opacity(0.8),lineWidth:1).frame(width:36,height:36)
                                 .position(x:geo.size.width*model.layers[index].x,y:geo.size.height*model.layers[index].y)
                         }}
@@ -74,10 +89,26 @@ struct LayerStudio:View {
                         .gesture(DragGesture(minimumDistance:3).onChanged{v in
                             var next=model
                             guard next.layers.indices.contains(index) else{return}
-                            next.layers[index].x=snap(v.location.x/geo.size.width)
-                            next.layers[index].y=snap(v.location.y/geo.size.height)
+                            let point=startPoint ?? CGPoint(x:next.layers[index].x,y:next.layers[index].y)
+                            startPoint=point
+                            next.layers[index].x=snap(point.x+v.translation.width/max(1,geo.size.width))
+                            next.layers[index].y=snap(point.y+v.translation.height/max(1,geo.size.height))
                             binding.wrappedValue=next
-                        })
+                        }.onEnded{_ in startPoint=nil})
+                        .simultaneousGesture(MagnifyGesture().onChanged{v in
+                            guard model.layers.indices.contains(index) else{return}
+                            let origin=startScale ?? model.layers[index].scale
+                            startScale=origin
+                            binding.layers[index].scale.wrappedValue=min(3,max(0.4,origin*v.magnification))
+                        }.onEnded{_ in startScale=nil})
+                        .simultaneousGesture(RotateGesture().onChanged{v in
+                            guard model.layers.indices.contains(index) else{return}
+                            let origin=startAngle ?? model.layers[index].angle
+                            startAngle=origin
+                            let angle=min(180,max(-180,origin+v.rotation.degrees))
+                            let step=(angle/45).rounded()*45
+                            binding.layers[index].angle.wrappedValue=abs(angle-step)<4 ? step:angle
+                        }.onEnded{_ in startAngle=nil})
                 }.aspectRatio([2.32,0.82,1.77][ratio],contentMode:.fit)
                 Text("Glissez le calque sélectionné. Les axes du centre attirent le texte.").font(.caption)
                 Picker("Dégradé",selection:binding.tint){ForEach(0..<5,id:\.self){Text(["Aucun","Iris","Lagon","Corail","Ambre"][$0]).tag($0)}}
@@ -87,6 +118,8 @@ struct LayerStudio:View {
                 ForEach(model.layers.indices,id:\.self){i in
                     Button {index=i} label:{Label(model.layers[i].text,systemImage:i==index ? "checkmark.circle.fill":"circle")}
                 }
+                Toggle("Détourer le sujet sur l’appareil",isOn:$cut)
+                PhotosPicker(selection:$image,matching:.images){Label("Importer une image",systemImage:"photo.badge.plus")}.disabled(model.layers.count>=6)
                 Button("Ajouter un calque"){index=model.layers.count;binding.layers.wrappedValue.append(PulseLayer())}.disabled(model.layers.count>=6)
                 if model.layers.indices.contains(index) {controls}
             }
@@ -119,16 +152,31 @@ struct LayerStudio:View {
                     guard let first=payloads.first,first.utf8.count<=12000,
                           let layers=try? JSONDecoder().decode([PulseLayer].self,from:Data(first.utf8)),
                           layers.count<=6,Set(layers.map(\.id)).count==layers.count,
-                          layers.allSatisfy({(0...1).contains($0.x) && (0...1).contains($0.y) && (0.4...3).contains($0.scale) && (-180...180).contains($0.angle) && $0.text.count<=28})
+                          layers.allSatisfy({(0...1).contains($0.x) && (0...1).contains($0.y) && (0.4...3).contains($0.scale) && (-180...180).contains($0.angle) && $0.text.count<=28 && $0.image==nil && (0...12).contains($0.shade ?? 2)})
                     else{error="Calques incompatibles.";return}
                     index=0;binding.layers.wrappedValue=layers;error=""
                 }
                 Text("Coller remplace les calques du brouillon par les calques partagés.").font(.caption)
-                if let payload=try? JSONEncoder().encode(model.layers),let value=String(data:payload,encoding:.utf8){
+                if let payload=try? JSONEncoder().encode(model.layers.filter{$0.image==nil}),let value=String(data:payload,encoding:.utf8){
                     ShareLink(item:value){Label("Partager les calques texte",systemImage:"square.and.arrow.up")}
                 }
             }
-        }.navigationTitle("Composition")
+        }.navigationTitle("Studio Pro")
+        .task(id:image) {
+            guard let item=image else{return}
+            do {
+                guard let data=try await item.loadTransferable(type:Data.self) else{return}
+                let mask=cut
+                let encoded=try await Task.detached(priority:.userInitiated){try StudioImage.prepare(data,cut:mask)}.value
+                guard !Task.isCancelled,model.layers.count<6 else{return}
+                var look=event.appearance
+                var next=model
+                next.layers.append(PulseLayer(text:"Photo",image:encoded))
+                look.pulse=next
+                guard try JSONEncoder().encode(look).count<188000 else{error="Identité trop lourde. Retirez une image ou la police.";return}
+                index=next.layers.count-1;event.appearance=look;error=""
+            } catch {self.error="Import impossible. Essayez sans détourage ou avec une image plus petite."}
+        }
         .fileImporter(isPresented:$importing,allowedContentTypes:[.font]) {result in
             do {
                 let url=try result.get()
@@ -143,6 +191,15 @@ struct LayerStudio:View {
     @ViewBuilder private var controls:some View {
         let l=binding.layers[index]
         TextField("Texte",text:l.text).onChange(of:l.text.wrappedValue){_,v in l.text.wrappedValue=String(v.prefix(28))}
+        if model.layers[index].image==nil {
+            ColorPicker("Couleur et pipette",selection:Binding(get:{Color(ticketRGB:model.layers[index].ink ?? "ffffff")},set:{ color in
+                var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=0
+                if UIColor(color).getRed(&r,green:&g,blue:&b,alpha:&a) {
+                    l.ink.wrappedValue=String(format:"%02x%02x%02x",Int(r*255),Int(g*255),Int(b*255))
+                }
+            }),supportsOpacity:false)
+        }
+        LabeledContent("Ombre"){Slider(value:Binding(get:{l.shade.wrappedValue ?? 2},set:{l.shade.wrappedValue=$0}),in:0...12)}
         LabeledContent("Rotation"){Slider(value:l.angle,in:-180...180)}
         LabeledContent("Taille"){Slider(value:l.scale,in:0.4...3)}
         Button("Passer au premier plan"){

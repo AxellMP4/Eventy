@@ -55,6 +55,7 @@ private struct LinkStatus:Decodable {
     var mode:String?
 }
 private struct DisplayLink:View {
+    @AppStorage("portal") private var tvHost=Supabase.portalURL
     let event:Event
     let widget:Bool
     @Environment(Desk.self) var desk
@@ -98,7 +99,7 @@ private struct DisplayLink:View {
                 }
             } else {
                 Section("Association · 12 heures") {
-                    Text("Ouvrez "+Supabase.portalURL+"/tv sur l’écran de votre choix. Vérifiez le lieu avant de confirmer. Les photos approuvées, annonces, votes et effectifs pourront y apparaître.")
+                    Text("Ouvrez "+tvHost+"/tv sur l’écran de votre choix. Vérifiez le lieu avant de confirmer. Les photos approuvées, annonces, votes et effectifs pourront y apparaître.")
                     if scanning && phase == .active {
                         Camera(read:read,failed:{scanning=false;message="Caméra indisponible."}).aspectRatio(1,contentMode:.fit)
                         Button("Annuler"){scanning=false}

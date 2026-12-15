@@ -2,10 +2,16 @@ import SwiftUI
 
 enum Ambiance: String, CaseIterable {
     case automatic = "Adaptative", black = "Noir absolu", gold = "Champagne", silver = "Argent", sunset = "Coucher de soleil", mono = "Monochrome"
+    case obsidian="Obsidian", nebula="Nebula", solstice="Solstice", chrome="Chrome", eden="Eden"
     func color(_ event: Event?) -> Color {
         switch self {
         case .automatic: event?.identityColor ?? .ice
         case .gold: LensPalette.champagne
+        case .obsidian: Color(ticketRGB:"e7e3de")
+        case .nebula: Color(ticketRGB:"cfafff")
+        case .solstice: Color(ticketRGB:"ffae85")
+        case .chrome: Color(ticketRGB:"dce8f8")
+        case .eden: Color(ticketRGB:"96e9bd")
         case .silver: Color(ticketRGB:"ced9e6")
         case .sunset: Color(ticketRGB:"ffa68a")
         default: .white
@@ -49,7 +55,7 @@ struct Panorama: View {
                         }
                     }
                 }.offset(y:moving ? distance * -14 : 0).blendMode(.screen)
-            }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+            }.overlay{AuraSky(moving:moving)}.clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

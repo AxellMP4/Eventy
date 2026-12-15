@@ -13,6 +13,9 @@ export type Look = {
     zones: string;
     layers: {
       text: string;
+      image?: string;
+      ink?: string;
+      shade?: number;
       x: number;
       y: number;
       scale: number;

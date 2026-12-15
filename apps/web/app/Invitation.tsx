@@ -64,7 +64,7 @@ export default function Invitation({
   const scene = event.art ?? -1;
   const image = event.cover
     ? "data:image/jpeg;base64," + event.cover
-    : scene >= 0 && scene < 72
+    : scene >= 0 && scene < 150
       ? "/landscapes/" + scene + ".svg"
       : "/nuit.svg";
   const theme = catalog.styles[event.ticket_style ?? 0] ?? catalog.styles[0];

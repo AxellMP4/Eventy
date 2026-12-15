@@ -75,6 +75,7 @@ const names = [
   "Cité des nuages",
   "Observatoire",
   "La grande vague",
+  ...["Fjord","Médina","Régate","Pinède","Orbite","Cime","Club","Prairie","Skyline","Marée","Rosace","Envol libre","Ruban"].flatMap(name=>["à l’aube","opale","solaire","du soir","nocturne","polaire"].map(t=>name+" "+t)),
 ];
 const colors = [
   "05112e 214d9c a8cdff 102c65 040e28",
@@ -150,7 +151,45 @@ const colors = [
   "01153a 295399 ffc99c 182756 060e28",
   "0c3f6b 57aad1 ffd098 114987 051d45",
 ];
+function auraArt(i){
+ const family=Math.floor((i-72)/6),v=i%6
+ let state=i*781
+ const rnd=()=>((state=state*16807%2147483647)/2147483647)
+ const seq=(n,fn)=>Array.from({length:n},(_,k)=>fn(k)).join("")
+ const [dark,sky,gold,far,ink]=colors[(family*5+v*13)%72].split(" ").map(x=>"#"+x)
+ const sunX=667+v*42,sunY=110+v*13
+ const circle=(x,y,r,c,a=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" opacity="'+a+'"/>'
+ const rect=(x,y,w,h,c,a=1)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" opacity="'+a+'"/>'
+ const path=(d,c,a=1)=>'<path d="'+d+'" fill="'+c+'" opacity="'+a+'"/>'
+ const line=(d,c,w,a=1)=>'<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" opacity="'+a+'" fill="none"/>'
+ const group=(x,y,s,body,angle=0)=>'<g transform="translate('+x+' '+y+') rotate('+angle+') scale('+s+')">'+body+'</g>'
+ const gradient=(id,a,b)=>'<linearGradient id="'+id+'" x2="0%" y2="100%"><stop stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient>'
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420"><defs>'+gradient("sky",dark,sky)+gradient("sea",sky,ink)+'<radialGradient id="halo"><stop stop-color="'+gold+'"/><stop offset="1" stop-color="'+gold+'" stop-opacity="0"/></radialGradient></defs>'+rect(0,0,1000,420,"url(#sky)")+circle(sunX,sunY,325,"url(#halo)",0.86)
+ svg+=seq(96,()=>circle(rnd()*1000,rnd()*272,rnd()*1.5,"#fff",rnd()*.85))
+ const sun=circle(sunX,sunY,32+v*4,gold)+circle(sunX,sunY,57+v*3,"url(#halo)")
+ const range=(base,height,c,a=1)=>path("M-60 440 "+seq(24,j=>"L"+(j*48-50)+" "+(base-rnd()*height))+"V440Z",c,a)
+ const sea=()=>rect(0,292,1000,128,"url(#sea)")+seq(112,()=>{let h=rnd()*118;return rect(sunX+(rnd()-.55)*(h*1.3+55),295+h,8+rnd()*54,1+rnd()*2,gold,(1-h/120)*rnd()*.88)})
+ const pine=(x,y,s,c)=>group(x,y,s,rect(-3,-8,6,16,c)+seq(4,j=>path("M0 "+(-100+j*17)+"l"+(12+j*4)+" 37h-"+(24+j*8)+"Z",c)))
+ if(![4,6,10,12].includes(family))svg+=sun+range(289,125,far,.45)+range(329,100,far,.8)
+ switch(family){
+ case 0:svg+=range(318,112,ink,.64)+sea()+path("M0 140L202 222L380 208L511 315L0 372ZM1000 216L915 251L851 322L1000 353Z",ink)+seq(16,j=>pine(j*27,265+rnd()*47,0.3+rnd()*.8,ink));break
+ case 1:svg+=seq(15,k=>{let h=148+rnd()*162,x=k*73;return rect(x,h,78,300,ink)+circle(x+39,h,36,ink)+rect(x+35,h-50,4,36,ink)+seq(4,j=>rect(x+10+j*16,h+23,7,23,gold,rnd()))})+seq(34,k=>circle(k*30,62+45*Math.sin(k*.26+v),2+rnd()*3,gold));break
+ case 2:svg+=sea()+seq(5+v,j=>{let x=380+rnd()*580;return group(x,298+rnd()*68,0.4+rnd(),path("M-36 0H35L24 9H-24Z",ink)+path("M0 -3V-93L-32 -3ZM4 -66L30 -4H4Z",gold,.94))});break
+ case 3:svg+=seq(4,j=>seq(26,k=>pine(k*40,290+j*49+rnd()*42,.5+rnd()*(j+1)*.52,j>1?ink:far)));break
+ case 4:svg+=group(sunX,174,1,circle(0,0,99,"url(#sea)")+seq(12,j=>'<ellipse rx="'+(149+j*5)+'" ry="'+(25+j*1.3)+'" stroke="'+gold+'" fill="none" opacity=".55"/>'),-39+v*14)+seq(5,()=>circle(rnd()*530,rnd()*220,6+rnd()*24,sky))+range(419,110,ink);break
+ case 5:svg+=seq(7,k=>{let x=k*169,y=90+rnd()*150;return group(x,y,.8+rnd()*.6,path("M0 0L212 340H-211Z",far)+path("M0 0L212 340H65Z",ink,.7)+path("M0 0L56 90L19 67L3 88L-18 51L-51 82Z",gold,.8))});break
+ case 6:svg+=seq(14,j=>path("M"+j*78+" 0l32 0L"+(500+Math.sin(j+v)*425)+" 345Z",j%2?gold:sky,.19))+seq(72,j=>rect(j*14,328-rnd()*139,10,322,j%3?ink:gold,.77))+rect(0,328,1000,92,ink);break
+ case 7:svg+=seq(3,j=>path("M0 "+(291+j*42)+"Q300 "+(195+j*64)+" 612 "+(298+j*45)+"T1040 259V440H0Z",j===2?ink:far,.76))+seq(76,()=>{let x=rnd()*1000;return group(x,323+rnd()*106,.24+rnd()*.67,line("M0 63Q-8 43 0 0",ink,3)+seq(6,k=>group(0,0,1,circle(0,11,8,gold,.82),k*60))+circle(0,0,5,sky))});break
+ case 8:svg+=seq(23,j=>{let x=j*44,h=70+rnd()*197;return rect(x,h,42,270,ink)+rect(x+19,h-30,3,33,ink)+seq(44,k=>rect(x+5+k%4*9,h+7+Math.floor(k/4)*15,4,7,gold,rnd()*.7))})+sea();break
+ case 9:svg+=sea()+seq(17,j=>line("M0 "+(285+j*6)+" Q500 "+(445+j*3)+" 727 "+(240+j*4)+" T1080 "+(201+j*11),j%3?ink:gold,5+rnd()*9,.65));break
+ case 10:svg+=group(sunX,195,1,seq(12+v*2,k=>group(0,0,1,line("M0 0Q-104 -129 0 -208Q104 -129 0 0",gold,3,.65)+circle(0,-153,12,sky),360*k/(12+v*2)))+circle(0,0,49,gold));break
+ case 11:svg+=seq(8+v,k=>group(110+rnd()*856,51+rnd()*194,.3+rnd()*.8,path("M-7 51Q-68 -19 0 -32Q68 -19 7 51Z",k%2?gold:ink)+path("M0 -31Q-30 0 0 49Q30 0 0 -31",sky)+rect(-7,56,14,9,ink)))+range(418,100,ink);break
+ case 12:svg+=seq(93,k=>line("M-10 "+(80+k*3)+"C410 "+(506-k*7)+" 669 "+(-209+v*48+k*7)+" 1090 "+(95+Math.sin(k/30)*252),k%3?gold:sky,k%6?1:3,.54));break
+ }
+ return (svg+rect(0,0,1000,420,dark,.08)+'</svg>').replace(/(\d+\.\d{2})\d+/g,"$1")
+}
 function landscape(i) {
+  if(i>=72)return auraArt(i);
   const [top, mid, glow, far, ink] = colors[i].split(" ").map((x) => "#" + x);
   let seed = 47 + i * 113;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -1680,13 +1719,13 @@ for (let i = 0; i < names.length; i++) {
 }
 if (process.argv.includes("--ios")) {
   const { default: sharp } = await import("sharp");
-  for (let n = 0; n < names.length / 36; n++) {
+  for (let n = process.argv.includes("--aura") ? 2 : 0; n < names.length / 36; n++) {
     const layer = tiles
       .slice(n * 36, n * 36 + 36)
       .map((t) => ({ ...t, top: t.top % 2520 }));
     const file = root + "../ios/Sources/Landscapes" + (n || "") + ".jpg";
     await sharp({
-      create: { width: 6000, height: 2520, channels: 3, background: "#050d24" },
+      create: { width: 6000, height: Math.ceil(layer.length/6)*420, channels: 3, background: "#050d24" },
     })
       .composite(layer)
       .jpeg({ quality: 92, chromaSubsampling: "4:4:4" })

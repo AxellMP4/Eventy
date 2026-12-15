@@ -11,6 +11,7 @@ struct InvitationSite: View {
     @Environment(Desk.self) private var desk
     @Environment(\.dynamicTypeSize) private var size
     @AppStorage("portal") private var portal = Supabase.portalURL
+    @State private var health:String?
     @State private var showCode = false
     let event: Event
     let edit: () -> Void
@@ -20,13 +21,28 @@ struct InvitationSite: View {
             HStack {
                 Label("Site des invités", systemImage: "globe").font(.headline)
                 Spacer()
-                Text(event.canScan ? "En ligne" : event.state)
-                    .font(.caption.bold()).foregroundStyle(event.canScan ? Color.mint : Color.secondary)
+                Text(event.canScan ? (desk.demo ? "Démo" : health ?? "Publié") : event.state)
+                    .font(.caption.bold()).foregroundStyle(health=="Disponible" ? Color.mint : Color.secondary)
             }
             if event.canScan, desk.demo {
                 Text("En démonstration, aucun lien n’est envoyé sur Internet.").font(.footnote).foregroundStyle(.secondary)
                 Button("Personnaliser le site", action: edit)
             } else if let url = event.invitationURL(portal: portal) {
+                Button("Vérifier le portail",systemImage:"waveform.path.ecg") {
+                    Task {
+                        guard let root=URL.portal(portal) else{return}
+                        health="Vérification…"
+                        var request=URLRequest(url:root.appending(path:"api/disponibilite"))
+                        request.timeoutInterval=6
+                        request.cachePolicy = .reloadIgnoringLocalCacheData
+                        do {
+                            let (data,response)=try await URLSession.shared.data(for:request)
+                            guard root == URL.portal(portal) else{return}
+                            let status=try JSONSerialization.jsonObject(with:data) as? [String:Any]
+                            health = (response as? HTTPURLResponse)?.statusCode == 200 && status?["service"] as? String == "eventy" && status?["ready"] as? Bool == true ? "Disponible":"Non confirmé"
+                        } catch {health="Non confirmé"}
+                    }
+                }.font(.caption).disabled(health=="Vérification…").onChange(of:portal){health=nil}
                 Link(destination: url) {
                     HStack {
                         Text(url.absoluteString).font(.footnote).multilineTextAlignment(.leading)

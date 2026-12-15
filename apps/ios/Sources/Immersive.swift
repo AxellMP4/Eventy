@@ -71,7 +71,7 @@ struct AmbientCover: View {
     var body: some View {
         ZStack {
             Color.ink
-            if !opaque && ambiance != .black {
+            if !opaque && ambiance != .black && ambiance != .obsidian {
                 Landscape(event:event,live:false)
                     .scaleEffect(1.3).blur(radius:52,opaque:true)
                     .opacity(0.48)

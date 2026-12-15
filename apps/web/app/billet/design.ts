@@ -38,7 +38,7 @@ export function design(t: ActiveTicket) {
     ? "/landscapes/live.svg"
     : t.cover
       ? "data:image/jpeg;base64," + t.cover
-      : art >= 0 && art < 72
+      : art >= 0 && art < 150
         ? "/landscapes/" + art + ".svg"
         : "/nuit.svg";
   const format = (value: string, date: boolean) =>
@@ -75,6 +75,18 @@ export function design(t: ActiveTicket) {
     "Vintage",
     "Obsidian",
     "Chrome",
+    "Liquid Metal",
+    "Diamond",
+    "Satin Gold",
+    "Black Card",
+    "Frost",
+    "Pearlescent",
+    "Carbon",
+    "Polaroid",
+    "Aurora polaire",
+    "Solar",
+    "Vinyl",
+    "Velvet",
   ].indexOf(t.look?.material ?? "Original");
   const color = t.category
     ? [
@@ -103,6 +115,18 @@ export function design(t: ActiveTicket) {
         "eebd8a",
         "8973cc",
         "cadbff",
+        "d2ecff",
+        "dfdeff",
+        "f6c577",
+        "44414d",
+        "ddf1ff",
+        "ffd9ef",
+        "676780",
+        "fcdfa7",
+        "8ce7ce",
+        "ff9e59",
+        "bb9dff",
+        "a55281",
       ][finish] ?? "ffffff",
     ...theme,
     stage,

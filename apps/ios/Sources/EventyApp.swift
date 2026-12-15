@@ -182,6 +182,7 @@ struct Workspace: View {
     let logout: () -> Void
     @State private var settings = false
     @State private var newEvent = false
+    @AppStorage("auraWeather") private var weather = "Ciel"
     @AppStorage("ambiance") private var ambiance = Ambiance.automatic
     @State private var guestPath: [UUID] = []
     @AppStorage("haptics") private var haptics = true
@@ -211,7 +212,7 @@ struct Workspace: View {
                     Spacer()
                     Button("Masquer",systemImage:"xmark") { desk.incoming = nil }
                         .labelStyle(.iconOnly).frame(width:44,height:44)
-                }.font(.subheadline).padding(.horizontal).background(Color.surface)
+                }.font(.subheadline).padding(.horizontal).padding(.vertical,4).liquid(ambiance.color(desk.event).opacity(0.13)).padding(.horizontal)
                     .sensoryFeedback(.success, trigger:desk.incoming) { _,value in haptics && value != nil }
             }
             TabView(selection:$desk.tab) {
@@ -287,6 +288,9 @@ struct Workspace: View {
                         Button("Actualiser") { Task { await desk.refresh() } }
                     }
                     Section("Interactions") {
+                        Picker("Ciel animé",selection:$weather) {
+                            ForEach(["Ciel","Neige","Pluie","Reflets","Aucun"],id:\.self) { Text($0) }
+                        }
                         Picker("Ambiance", selection:$ambiance) { ForEach(Ambiance.allCases,id:\.self) { Text($0.rawValue).tag($0) } }
                         Toggle("Retours haptiques",isOn:$haptics)
                         Toggle("Vibrations de l’introduction",isOn:$introFeedback).disabled(!haptics)

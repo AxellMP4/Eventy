@@ -23,6 +23,10 @@ export default function Screen() {
     const start = Date.now();
     async function load() {
       if (!active) return;
+      if (document.hidden) {
+        timer = window.setTimeout(load, 15000);
+        return;
+      }
       if (!linked && Date.now() - start > 300000) {
         show("");
         warn("Association expirée.");
