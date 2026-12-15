@@ -120,12 +120,20 @@ struct GateSeal:View {
     var body:some View {
         ZStack {
             Circle().fill(entry.light.opacity(0.13))
+            if !reduced && entry.result=="valid" {
+                Circle().stroke(entry.light,lineWidth:2).scaleEffect(marked ? 1.65:0.7).opacity(marked ? 0:0.9)
+            }
             Circle().trim(from:0,to:marked ? 1:0).stroke(entry.light,style:StrokeStyle(lineWidth:2,lineCap:.round))
                 .rotationEffect(.degrees(-90))
             Image(systemName:entry.lensSymbol).font(.system(size:33,weight:.semibold))
                 .foregroundStyle(entry.light).scaleEffect(marked ? 1:0.75)
         }.frame(width:82,height:82).shadow(color:entry.light.opacity(0.18),radius:16)
-        .onAppear {withAnimation(reduced ? nil:.smooth(duration:0.26)){marked=true}}
+        .keyframeAnimator(initialValue:0.0,trigger:marked) { [reduced] v,x in v.offset(x:reduced || entry.result=="valid" || entry.result=="exit" ? 0:x) } keyframes:{_ in
+            LinearKeyframe(-5,duration:0.05)
+            LinearKeyframe(5,duration:0.07)
+            LinearKeyframe(0,duration:0.09)
+        }
+        .onAppear {withAnimation(reduced ? nil:.smooth(duration:0.38)){marked=true}}
         .accessibilityHidden(true)
     }
 }

@@ -1,5 +1,6 @@
 "use client";
 import { ZoneMap } from "../Signature";
+import AuraSpace from "./AuraSpace";
 import { Live } from "./Live";
 import { Program } from "../GuestExperience";
 import Practical from "../Practical";
@@ -307,6 +308,9 @@ export function Community({
   return (
     <section className="community">
       {!finished && <Live />}
+      <AuraSpace
+        compress={(file) => photo(file, "Original", eventTitle, "#fff")}
+      />
       {guide && !finished && used && (
         <div className="onsite">
           <h2>Sur place</h2>

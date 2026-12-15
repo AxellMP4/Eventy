@@ -1,0 +1,82 @@
+import { portal, isSlug } from "../../database";
+const reply = (value: unknown, status = 200) =>
+  Response.json(value, {
+    status,
+    headers: {
+      "Cache-Control": "no-store,private",
+      "X-Robots-Tag": "noindex,noarchive",
+    },
+  });
+export async function POST(request: Request) {
+  if (
+    request.headers.get("content-type") !== "application/json" ||
+    Number(request.headers.get("content-length")) > 450000
+  )
+    return reply(null, 400);
+  const reader = request.body?.getReader();
+  if (!reader) return reply(null, 400);
+  const bytes = new Uint8Array(450000);
+  let size = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (size + value.length > bytes.length) {
+        await reader.cancel();
+        return reply(null, 413);
+      }
+      bytes.set(value, size);
+      size += value.length;
+    }
+    const { token, op, id, kind, body, media, format, starts, consent } =
+      JSON.parse(new TextDecoder().decode(bytes.subarray(0, size)));
+    if (
+      typeof token !== "string" ||
+      !/^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$/.test(token)
+    )
+      return reply(null, 400);
+    let params: Record<string, unknown> = { op };
+    if (op === "add") {
+      if (
+        !["wall", "message", "moment", "capsule", "match"].includes(kind) ||
+        typeof body !== "string" ||
+        !body.trim() ||
+        body.length > 420 ||
+        consent !== true
+      )
+        return reply(null, 400);
+      params = { op, kind, body: body.trim(), consent };
+      if (kind === "capsule") {
+        if (!Number.isFinite(starts)) return reply(null, 400);
+        params.starts = starts;
+      }
+      if (media !== undefined) {
+        if (
+          !["moment", "wall", "capsule"].includes(kind) ||
+          typeof media !== "string" ||
+          media.length > 420000 ||
+          ![
+            "image/jpeg",
+            "video/mp4",
+            "audio/mp4",
+            "video/webm",
+            "audio/webm",
+          ].includes(format)
+        )
+          return reply(null, 400);
+        params.media = media;
+        params.format = format;
+      }
+    } else if (["reserve", "remove", "media"].includes(op)) {
+      if (typeof id !== "string" || !isSlug(id)) return reply(null, 400);
+      params.id = id;
+    } else if (op !== "read") return reply(null, 400);
+    const { rows } = await portal().query(
+      "select public.aura_visit($1,$2::jsonb) as hub",
+      [token, params],
+    );
+    return reply(rows[0].hub);
+  } catch {
+    return reply(null, 403);
+  }
+}

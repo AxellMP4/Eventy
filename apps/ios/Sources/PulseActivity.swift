@@ -62,6 +62,7 @@ struct HistoryView:View {
                         if let n=report.duplicates,n>=3 {
                             Button {page=3} label:{Label("\(n) billets déjà utilisés en 5 min",systemImage:"exclamationmark.triangle.fill").foregroundStyle(.orange)}.padding().panel()
                         }
+                        if let stamp,page==2 {AuraInsights(event:event,report:report,stamp:stamp).id(event.id)}
                         if let stamp, page==2 || event.archived || stamp>=event.endsAt {
                             SignatureReport(report:report,event:event,stamp:stamp,stale:error).id(event.id)
                         }

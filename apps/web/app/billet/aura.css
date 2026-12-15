@@ -1,0 +1,123 @@
+.community .aura-hub {
+  margin: 20px auto 28px;
+  background:
+    radial-gradient(ellipse at 95% -10%, #a78eff33, transparent 58%),
+    linear-gradient(125deg, #181727, #10101b);
+  border: 1px solid #fff2;
+  border-radius: 26px;
+  padding: clamp(14px, 4vw, 25px);
+  text-align: left;
+  color: #f8f6ff;
+}
+.aura-hub .ah-title,
+.aura-hub .ah-tabs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: space-between;
+}
+.aura-hub .ah-title h2 {
+  margin: 0;
+  letter-spacing: -0.04em;
+}
+.aura-hub .ah-tabs {
+  overflow: auto;
+  justify-content: start;
+  padding: 12px 0;
+  scrollbar-width: thin;
+}
+.community .aura-hub button {
+  width: auto;
+  min-height: 44px;
+  background: #ffffff0d;
+  color: #eee9ff;
+  border: 1px solid #fff2;
+  border-radius: 99px;
+  font: 600 0.85rem system-ui;
+  white-space: nowrap;
+  margin: 0;
+  padding: 10px 15px;
+}
+.community .aura-hub button:is([aria-pressed="true"], [type="submit"]) {
+  color: #161320;
+  background: #e6d9ff;
+}
+.community .aura-hub button:disabled {
+  opacity: 0.5;
+}
+.aura-hub article,
+.aura-hub form {
+  margin: 12px 0 0;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #ffffff17;
+  border-radius: 18px;
+  background: #ffffff06;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.aura-hub article[data-kind="stamp"] {
+  background: radial-gradient(circle at 100% 100%, #e0ad5a40, transparent 60%);
+  border: 1px dashed #e2bc84aa;
+  color: #ffe1ad;
+}
+.aura-hub article[data-kind="countdown"] time {
+  font:
+    600 clamp(2rem, 7vw, 3rem) ui-rounded,
+    system-ui;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.aura-hub article small {
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #d9c5ff;
+}
+.aura-hub label,
+.aura-hub p,
+.aura-hub span,
+.aura-hub [role="status"] {
+  font-size: 0.87rem;
+  line-height: 1.55;
+  color: #d7d2e7;
+}
+.aura-hub :is(img, audio, video, select, textarea, input, label) {
+  max-width: 100%;
+  min-width: 0;
+}
+.aura-hub :is(select, textarea, input:not([type="checkbox"])) {
+  width: 100%;
+  font-size: 16px;
+  padding: 12px;
+  background: #0d0a19;
+  color: white;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+}
+.aura-hub input[type="checkbox"] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aura-hub article {
+    animation: auraIn 0.28s ease-out both;
+  }
+  .aura-hub button {
+    transition:
+      background 0.22s,
+      transform 0.22s;
+  }
+  .aura-hub button:active {
+    transform: scale(0.97);
+  }
+  @keyframes auraIn {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}

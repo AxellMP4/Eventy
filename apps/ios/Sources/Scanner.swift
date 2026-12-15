@@ -44,6 +44,7 @@ struct ScannerView: View {
     @GestureState private var magnification:CGFloat=1
     @State private var zoom:CGFloat=1
     @State private var torch=false
+    @State private var multi=false
     @State private var directory=false
     @State private var history=false
     @State private var immersive=false
@@ -62,7 +63,7 @@ struct ScannerView: View {
     @Environment(\.accessibilityReduceMotion) var reduced
     @Environment(\.accessibilityVoiceOverEnabled) var voiceOver
     private var running:Bool {
-        camera && online && !directory && gateField==nil && !paused && !history && !importing && !typing && typed.isEmpty && phase == .active && desk.tab == 3 && !unavailable && !reading && imported == nil && desk.event?.canScan == true
+        camera && online && !multi && !directory && gateField==nil && !paused && !history && !importing && !typing && typed.isEmpty && phase == .active && desk.tab == 3 && !unavailable && !reading && imported == nil && desk.event?.canScan == true
     }
     private func signal(_ op:String) async {
         guard let id=desk.activeID,let client=desk.source as? Supabase else{return}
@@ -138,6 +139,9 @@ struct ScannerView: View {
         .tint(LensPalette.champagne)
         .toolbar(immersive && running ? .hidden:.automatic,for:.tabBar)
         .toolbar(immersive && running ? .hidden:.automatic,for:.navigationBar)
+        .sheet(isPresented:$multi) {
+            if let e=desk.event {VisionDesk(event:e,door:door.clean.isEmpty ? "Entrée principale":door.clean,connected:online,privacy:privacy || desk.evening)}
+        }
         .sheet(isPresented:$directory) {
             if let e=desk.event,e.delegation==nil,!privacy { GateDirectory(id:e.id) }
         }
@@ -173,6 +177,10 @@ struct ScannerView: View {
         }
         .eventyPage(desk.evening ? "Mode soirée" : "Scanner")
         .toolbar{
+            if !desk.demo && camera && !leaving && count==0 {
+                Button("Scanner un lot",systemImage:"square.stack.3d.up") {multi=true}
+                    .disabled(checking || entry != nil || imported != nil)
+            }
             if let event=desk.event,event.delegation==nil {
                 if !privacy {
                     Button("Chercher un invité",systemImage:"magnifyingglass"){directory=true}
@@ -398,7 +406,7 @@ struct ScannerView: View {
         }
     }
     private func resetSession() {
-        directory=false;zoom=1;gateField=nil;torch=false;immersive=false;notes=[];history=false;notice="";count=0;station=Station();zone="";pendingSync=false
+        multi=false;directory=false;zoom=1;gateField=nil;torch=false;immersive=false;notes=[];history=false;notice="";count=0;station=Station();zone="";pendingSync=false
         cycle = UUID()
         leaving = false
         checking = false
@@ -406,7 +414,7 @@ struct ScannerView: View {
         entry = nil; typed = ""; retryCode = nil; latency = nil; typing = false
     }
 
-    private static func isTicket(_ value:String) -> Bool {
+    static func isTicket(_ value:String) -> Bool {
         value.utf8.count == 72 && value.range(of:"^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$",options:.regularExpression) != nil
     }
 
@@ -465,10 +473,11 @@ struct Camera: UIViewControllerRepresentable {
     let read: (String) -> Void
     let failed: () -> Void
     var zoom:Double?=nil
+    var batch:(([String])->Void)?=nil
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIViewController(context:Context) -> DataScannerViewController {
         let scanner = DataScannerViewController(recognizedDataTypes:[.barcode(symbologies:[.qr])],
-                                               recognizesMultipleItems:true,isHighFrameRateTrackingEnabled:true,isPinchToZoomEnabled:zoom==nil,isGuidanceEnabled:false,isHighlightingEnabled:zoom==nil)
+                                               recognizesMultipleItems:true,isHighFrameRateTrackingEnabled:true,isPinchToZoomEnabled:zoom==nil,isGuidanceEnabled:false,isHighlightingEnabled:true)
         scanner.delegate = context.coordinator
         Task { @MainActor in
             do { try scanner.startScanning() } catch { failed() }
@@ -489,6 +498,10 @@ struct Camera: UIViewControllerRepresentable {
         var owner: Camera
         init(_ owner: Camera) { self.owner = owner }
         func dataScanner(_ scanner:DataScannerViewController,didAdd addedItems:[RecognizedItem],allItems:[RecognizedItem]) {
+            if let batch=owner.batch {
+                batch(allItems.compactMap{if case .barcode(let b)=$0 {return b.payloadStringValue};return nil})
+                return
+            }
             guard allItems.count==1 else{return}
             for item in addedItems {
                 if case .barcode(let barcode) = item, let payload = barcode.payloadStringValue {
@@ -498,7 +511,7 @@ struct Camera: UIViewControllerRepresentable {
             }
         }
         func dataScanner(_ scanner:DataScannerViewController,didRemove removedItems:[RecognizedItem],allItems:[RecognizedItem]) {
-            if allItems.count==1 {dataScanner(scanner,didAdd:allItems,allItems:allItems)}
+            if owner.batch != nil || allItems.count==1 {dataScanner(scanner,didAdd:allItems,allItems:allItems)}
         }
         func dataScanner(_ scanner:DataScannerViewController,becameUnavailableWithError error:DataScannerViewController.ScanningUnavailable) {
             owner.failed()

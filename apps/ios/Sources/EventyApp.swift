@@ -5,7 +5,10 @@ struct EventyApp: App {
     @UIApplicationDelegateAdaptor(EventyDelegate.self) private var delegate
     var body: some Scene {
         WindowGroup {
-            Root().environment(\.locale,Locale(identifier:"fr_FR")).preferredColorScheme(.dark).tint(.ice)
+            Root().onOpenURL { url in
+                guard url.scheme=="eventy", let name=url.host, ["scan","activity"].contains(name) else{return}
+                ShortcutInbox.shared.pending=HomeShortcut(rawValue:name)
+            }.environment(\.locale,Locale(identifier:"fr_FR")).preferredColorScheme(.dark).tint(.ice)
         }
     }
 }
@@ -191,7 +194,34 @@ struct Workspace: View {
     @AppStorage("incomingAlerts") private var incomingAlerts = false
     @AppStorage("portal") private var portal = Supabase.portalURL
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
     var body: some View {
+        if sizeClass == .regular {
+            HStack(spacing:0) {
+                VStack(alignment:.leading) {
+                    Text("🦅  Eventy").font(.title.bold()).padding()
+                    List {
+                        Section("Mes événements") {
+                            ForEach(desk.data.events.filter{!$0.archived && $0.delegation==nil}){e in
+                                Button {desk.select(e.id)} label:{
+                                    VStack(alignment:.leading,spacing:4){
+                                        Text(e.name).font(.headline)
+                                        Text(e.startsAt,style:.date).font(.caption).foregroundStyle(.secondary)
+                                    }.frame(maxWidth:.infinity,alignment:.leading).padding(10)
+                                    .background(desk.activeID==e.id ? Color.ice.opacity(0.13):.clear,in:RoundedRectangle(cornerRadius:14))
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }.listStyle(.sidebar)
+                    Button("Nouvel événement",systemImage:"plus"){newEvent=true}.keyboardShortcut("n").padding()
+                    Button("Scanner",systemImage:"qrcode.viewfinder"){desk.tab=3}.keyboardShortcut("k").padding()
+                }.frame(width:248)
+                Divider()
+                workspace.frame(maxWidth:.infinity)
+            }
+        } else {workspace}
+    }
+    private var workspace:some View {
         VStack(spacing:0) {
             if desk.stale || desk.busy {
                 HStack {
@@ -277,7 +307,7 @@ struct Workspace: View {
                     NavigationLink { MessageSettings() } label: { Label("SMS des billets",systemImage:"message") }
                     NavigationLink { FieldTests() } label: { Label("Essais sur cet iPhone",systemImage:"checklist") }
                     PortalSettings(portal:$portal)
-                    if !desk.demo { LockSettings() }
+                    if !desk.demo { NavigationLink("Répertoire local"){AuraDirectory()}; LockSettings() }
                     Section("Synchronisation") {
                         if !desk.demo {
                             Text(desk.live && !desk.stale ? "Synchronisation en direct" : "Actualisation toutes les 15 secondes")

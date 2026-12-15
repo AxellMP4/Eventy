@@ -1,3 +1,4 @@
+import Opening from "./Opening";
 import { Concierge } from "./Signature";
 import { Visit } from "./Pulse";
 import { Atmosphere, Dock, type Look } from "./Atmosphere";
@@ -96,14 +97,11 @@ export default function Invitation({
     >
       <div className="cover" data-motion={event.motion ?? 0}>
         {event.invitation_fx !== false && (
-          <div
-            className="envelope"
-            aria-hidden="true"
-            data-opening={look?.pulse?.opening}
-          >
-            <div>{look?.sticker || "🦅"}</div>
-            <strong>{look?.signature || event.name}</strong>
-          </div>
+          <Opening
+            name={look?.signature || event.name}
+            sticker={look?.sticker || "🦅"}
+            effect={look?.pulse?.opening}
+          />
         )}
         <Atmosphere
           image={image}

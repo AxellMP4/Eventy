@@ -193,6 +193,9 @@ struct GuestView: View {
                     GuestHero(guest:g,event:e)
                         .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
+                if !desk.demo && e.delegation==nil {
+                    NavigationLink("Conserver avec son accord"){AuraDirectory(candidate:g)}
+                }
                 Section("Informations") {
                     if let email = g.email { Text(email).textSelection(.enabled) }
                     if g.companions > 0 { LabeledContent("Places du groupe", value:String(g.seats)) }

@@ -437,3 +437,76 @@ body:has(.dock) {
     background: #17192b;
   }
 }
+.invitation button.envelope {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(
+    145deg,
+    #241e38,
+    color-mix(in srgb, var(--brand) 35%, #100e20)
+  );
+  z-index: 3;
+  pointer-events: auto;
+}
+.invitation button.envelope strong {
+  max-width: 80%;
+  overflow-wrap: anywhere;
+}
+.invitation button.envelope span {
+  font-size: 0.77rem;
+  letter-spacing: 0.08em;
+}
+.invitation button.envelope[data-open="false"],
+.invitation button.envelope[data-open="false"]::after {
+  animation-play-state: paused;
+}
+.invitation button.envelope[data-open="true"] {
+  pointer-events: none;
+  animation: open-cover 0.85s 0.1s both;
+  visibility: hidden;
+  transition: visibility 0s 0.95s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .invitation button.envelope[data-open="true"] {
+    animation: none;
+    transition: none;
+  }
+}
+
+.invitation .cover button.envelope strong {
+  position: static;
+  white-space: normal;
+  max-width: 90%;
+  font-size: 0.85rem;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.invitation .cover button.envelope {
+  color: #fff;
+  background: linear-gradient(
+    145deg,
+    #241e38,
+    color-mix(in srgb, var(--brand) 35%, #100e20)
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .invitation button.envelope[data-open="true"][data-opening="Rideau"] {
+    animation: curtain 0.92s both;
+  }
+  .invitation button.envelope[data-open="true"][data-opening="Éclipse"] {
+    animation: eclipse 0.92s both;
+  }
+}

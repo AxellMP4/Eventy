@@ -19,6 +19,7 @@ targets:
         buildPhase: resources
     settings:
       base:
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         PRODUCT_BUNDLE_IDENTIFIER: fr.axellmp4.eventy
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "6.0"
@@ -37,6 +38,7 @@ targets:
     sources:
       - Island/Island.swift
       - Sources/DoorAttributes.swift
+      - Sources/AuraIntent.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.axellmp4.eventy.island
@@ -46,6 +48,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ISLAND"
   EventyUITests:
     type: bundle.ui-testing
     platform: iOS

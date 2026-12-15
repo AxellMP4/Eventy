@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-private enum Vault {
+enum Vault {
     static func query(_ id: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "Eventy.v1",
          kSecAttrAccount as String: id]
@@ -38,7 +38,13 @@ private enum Vault {
     private var deadline = Date.distantPast
     private var revoked = false
     private var refreshing: Task<Void, Error>?
-    private struct Auth: Decodable { let accessToken, refreshToken: String; let expiresIn: Int }
+    private struct Auth: Decodable {
+        struct Account:Decodable {let id:UUID}
+        let user:Account?
+        let accessToken, refreshToken: String
+        let expiresIn: Int
+    }
+    private(set) var addressBook:String?
     private struct Grant: Decodable { let ticketId: UUID?; let token: String? }
     static var canResume: Bool { Vault.read("session") != nil }
     private let json: JSONDecoder = {
@@ -84,6 +90,7 @@ private enum Vault {
         let session = try json.decode(Auth.self,from:data)
         guard !revoked else { throw SessionExpired() }
         try Vault.store(session.refreshToken,"session")
+        addressBook=session.user.map{"directory."+$0.id.uuidString}
         access = session.accessToken
         deadline = .now.addingTimeInterval(Double(session.expiresIn)-60)
     }
@@ -95,6 +102,7 @@ private enum Vault {
     }
     func logout() {
         revoked = true
+        addressBook=nil
         Vault.erase("session")
         let current = access
         access = ""

@@ -166,6 +166,8 @@ type Page = { picture?: string; body: string; visible: boolean; kind: string };
 export function Story({ posts, title }: { posts: Page[]; title: string }) {
   const [status, set] = useState("");
   const [url, save] = useState("");
+  const [cinema, wide] = useState(false);
+  const [omit, hide] = useState<string[]>([]);
   const session = useRef<MediaRecorder | null>(null);
   useEffect(
     () => () => {
@@ -181,18 +183,23 @@ export function Story({ posts, title }: { posts: Page[]; title: string }) {
     },
     [],
   );
-  const photos = posts
+  const available = posts
     .filter((p) => p.visible && p.kind === "photo" && p.picture)
+    .slice(0, 24);
+  const photos = available
+    .filter((p) => !omit.includes(p.picture!))
     .slice(0, 10);
-  if (!photos.length) return null;
+  if (!available.length) return null;
   async function create() {
     if (session.current) return;
     try {
       if (!window.MediaRecorder) throw Error();
       set("Préparation du film…");
       const canvas = document.createElement("canvas");
-      canvas.width = 720;
-      canvas.height = 1280;
+      const w = cinema ? 1280 : 720,
+        h = cinema ? 720 : 1280;
+      canvas.width = w;
+      canvas.height = h;
       const ctx = canvas.getContext("2d")!;
       const stream = canvas.captureStream(24);
       const type = ["video/mp4", "video/webm"].find((t) =>
@@ -226,12 +233,15 @@ export function Story({ posts, title }: { posts: Page[]; title: string }) {
           return img;
         }),
       );
-      if (session.current !== r) return;
+      if (session.current !== r) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       r.start();
       const begin = performance.now();
       function step(now: number) {
         if (session.current !== r) return;
-        const time = (now - begin) / 2600;
+        const time = Math.max(0, now - begin) / (cinema ? 3400 : 2600);
         const i = Math.floor(time);
         if (i >= images.length) {
           r.stop();
@@ -239,21 +249,27 @@ export function Story({ posts, title }: { posts: Page[]; title: string }) {
         }
         const img = images[i];
         const scale =
-          Math.max(720 / img.width, 1280 / img.height) *
-          (1 + 0.06 * (time - i));
+          Math.max(w / img.width, h / img.height) * (1 + 0.06 * (time - i));
         ctx.drawImage(
           img,
-          (720 - img.width * scale) / 2,
-          (1280 - img.height * scale) / 2,
+          (w - img.width * scale) / 2,
+          (h - img.height * scale) / 2,
           img.width * scale,
           img.height * scale,
         );
-        const g = ctx.createLinearGradient(0, 0, 0, 1280);
+        if (cinema) {
+          ctx.fillStyle =
+            "rgba(6,5,16," +
+            Math.max(0, 1 - Math.min(time - i, i + 1 - time) * 9) +
+            ")";
+          ctx.fillRect(0, 0, w, h);
+        }
+        const g = ctx.createLinearGradient(0, 0, 0, h);
         g.addColorStop(0, "#08081999");
         g.addColorStop(0.42, "#08081900");
         g.addColorStop(1, "#080819ef");
         ctx.fillStyle = g;
-        ctx.fillRect(0, 0, 720, 1280);
+        ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = "white";
         ctx.font = "bold 28px system-ui";
         ctx.fillText(
@@ -262,10 +278,10 @@ export function Story({ posts, title }: { posts: Page[]; title: string }) {
           98,
         );
         ctx.font = "bold 58px system-ui";
-        ctx.fillText(title, 48, 1080, 620);
+        ctx.fillText(title, 48, h - 190, w - 96);
         ctx.font = "32px system-ui";
-        ctx.fillText(photos[i].body.slice(0, 56), 48, 1152, 620);
-        ctx.fillRect(48, 1210, (624 * time) / images.length, 5);
+        ctx.fillText(photos[i].body.slice(0, 56), 48, h - 118, w - 96);
+        ctx.fillRect(48, h - 60, ((w - 96) * time) / images.length, 5);
         requestAnimationFrame(step);
       }
       step(begin);
@@ -277,23 +293,69 @@ export function Story({ posts, title }: { posts: Page[]; title: string }) {
   }
   return (
     <section className="story">
-      <h3>Story · {photos.length} photos approuvées</h3>
-      <div>
-        {photos.map((p, i) => (
-          <img
-            key={i}
-            alt={p.body}
-            src={"data:image/jpeg;base64," + p.picture}
-          />
-        ))}
-      </div>
+      <h3>Temps forts · {photos.length} / 10 photos</h3>
+      <p>
+        Choisis les photos approuvées à inclure dans ton film. Seules les dix
+        premières sélections sont retenues.
+      </p>
+      <fieldset disabled={!!url || status.startsWith("Préparation")}>
+        <legend>Format</legend>
+        <button aria-pressed={!cinema} onClick={() => wide(false)}>
+          Story · 9∶16
+        </button>
+        <button aria-pressed={cinema} onClick={() => wide(true)}>
+          Cinéma · 16∶9
+        </button>
+        <div className="highlights">
+          {available.map((p, i) => (
+            <button
+              type="button"
+              key={i}
+              aria-pressed={photos.includes(p)}
+              aria-label={"Photo " + (i + 1) + " " + p.body}
+              onClick={() =>
+                hide((prev) =>
+                  prev.includes(p.picture!)
+                    ? prev.filter((x) => x !== p.picture)
+                    : [...prev, p.picture!],
+                )
+              }
+            >
+              <img src={"data:image/jpeg;base64," + p.picture} alt="" />
+              <span>
+                {photos.includes(p)
+                  ? photos.indexOf(p) + 1
+                  : omit.includes(p.picture!)
+                    ? "−"
+                    : "…"}
+              </span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
       {url ? (
-        <a download={"Eventy-Story." + status} href={url}>
-          Télécharger le film vertical
-        </a>
+        <>
+          <a
+            download={"Eventy-" + (cinema ? "Cinema" : "Story") + "." + status}
+            href={url}
+          >
+            Télécharger le film
+          </a>
+          <button
+            onClick={() => {
+              save("");
+              set("");
+            }}
+          >
+            Nouveau montage
+          </button>
+        </>
       ) : (
         <>
-          <button onClick={create} disabled={status.startsWith("Préparation")}>
+          <button
+            onClick={create}
+            disabled={!photos.length || status.startsWith("Préparation")}
+          >
             Créer mon film sur cet appareil
           </button>
           <small role="status">{status}</small>

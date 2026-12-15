@@ -152,6 +152,11 @@ struct GuestEditor: View {
                     ScrollView {
                         VStack(alignment:.leading,spacing:14) {
                             if size.isAccessibilitySize { GuestHero(guest:guest,event:event,editing:true) }
+                            if new && !desk.demo && event.delegation==nil {
+                                NavigationLink("Choisir dans le répertoire"){
+                                    AuraDirectory(choose:{first,last,phone in guest.firstName=first;guest.lastName=last;guest.phone=phone})
+                                }
+                            }
                             Text("Coordonnées").font(.headline).accessibilityAddTraits(.isHeader)
                             VStack(spacing:0) {
                                 row("Prénom","person",.first,$guest.firstName)

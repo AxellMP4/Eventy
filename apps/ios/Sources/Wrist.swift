@@ -9,7 +9,7 @@ import Foundation
         transmit()
     }
     func push(_ report:PulseReport) {
-        latest=["active":true,"inside":report.inside,"expected":report.expected,"alerts":report.open,"at":Date.now]
+        latest=["active":true,"inside":report.inside,"expected":report.expected,"arrived":report.arrived,"stations":report.stations,"alerts":report.open,"at":Date.now]
         transmit()
     }
     private func transmit(){

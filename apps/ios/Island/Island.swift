@@ -8,6 +8,8 @@ import AppIntents
     var body:some Widget {
         EventyIsland()
         PulseWidget()
+        AuraLock()
+        if #available(iOS 18.0,*) { AuraControl() }
     }
 }
 struct EventyIsland: Widget {
@@ -94,8 +96,28 @@ struct PulseWidget:Widget {
                     Label("\(alerts) alerte(s)",systemImage:"bell.fill").font(.caption)
                     Text(entry.date,style:.time).font(.caption2)
                 } else {Text("Associer dans Activité → Pulse").font(.caption)}
-            }.privacySensitive().foregroundStyle(.white)
+            }.privacySensitive().foregroundStyle(.white).widgetURL(URL(string:"eventy://activity"))
             .containerBackground(for:.widget){LinearGradient(colors:[.indigo,.black],startPoint:.topTrailing,endPoint:.bottomLeading)}
         }.configurationDisplayName("Pulse").description("Présences et alertes de l’événement.").supportedFamilies([.systemSmall,.systemMedium])
+    }
+}
+
+struct AuraLock:Widget {
+    var body:some WidgetConfiguration {
+        AppIntentConfiguration(kind:"AuraLock",intent:PulseIntent.self,provider:CountProvider()){entry in
+            VStack(alignment:.leading){
+                Label("Eventy",systemImage:"waveform.path.ecg").font(.caption.bold())
+                if let n=entry.inside {Text("\(n) sur place").bold().monospacedDigit()}
+                else {Text("Ouvrir Activité")}
+            }.privacySensitive().widgetURL(URL(string:"eventy://activity")).containerBackground(.clear,for:.widget)
+        }.configurationDisplayName("Présences").supportedFamilies([.accessoryRectangular])
+    }
+}
+@available(iOS 18.0,*)
+struct AuraControl:ControlWidget {
+    var body:some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind:"fr.axellmp4.eventy.scan") {
+            ControlWidgetButton(action:AuraScannerIntent()){Label("Scanner",systemImage:"qrcode.viewfinder")}
+        }.displayName("Scanner Eventy")
     }
 }
