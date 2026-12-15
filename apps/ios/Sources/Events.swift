@@ -98,6 +98,13 @@ struct Home: View {
                             desk.tab = 4
                         }
                     }
+                    if e.canScan {
+                        Button { desk.evening = true; desk.tab = 3 } label: {
+                            Label("Mode soirée",systemImage:"moon.stars.fill").font(.headline)
+                                .frame(maxWidth:.infinity,minHeight:48).background(.thinMaterial,in:Capsule())
+                        }.buttonStyle(.plain)
+                        if !desk.demo { LiveDoorButton(event:e).id(e.id) }
+                    }
                     CleanupReminders()
                     InvitationSite(event: e) { edit = e }.id(e.id)
                     overview(e)
@@ -119,7 +126,8 @@ struct Home: View {
                     }
                 } else { EmptyEvents() }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }.eventyPage("Vue d’ensemble")
+        }.background { if let e = desk.event { AmbientCover(event:e) } }
+        .eventyPage("Vue d’ensemble")
         .refreshable { await desk.refresh() }
         .toolbar {
             ToolbarItem(placement:.topBarLeading) {
@@ -305,7 +313,8 @@ struct EventsView: View {
                 ForEach(matches) { e in
                     VStack(spacing:0) {
                         Button { desk.select(e.id) } label: {
-                            EventHero(event:e,compact:true)
+                            if archived { Keepsake(event:e) }
+                            else { EventHero(event:e,compact:true) }
                         }.buttonStyle(.plain)
                             .accessibilityIdentifier("event-card-"+e.name)
                         HStack(spacing:10) {
@@ -382,6 +391,9 @@ struct EventEditor: View {
                     }.accessibilityIdentifier("cover-editor")
                 }.listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                 Section {
+                    NavigationLink { EventStudio(event:$event) } label: {
+                        Label("Studio de l’événement",systemImage:"paintpalette.fill").foregroundStyle(Color.ice)
+                    }
                     NavigationLink { TicketStudio(event:$event) } label: {
                         Label("Personnaliser le billet",systemImage:"ticket.fill")
                         Spacer()
@@ -391,6 +403,7 @@ struct EventEditor: View {
                 Section("Informations") {
                     TextField("Nom de l’événement",text:$event.name)
                     TextField("Lieu",text:$event.venue)
+                        .onChange(of:event.venue) { event.mapPin = "" }
                     DatePicker("Début",selection:$event.startsAt)
                     DatePicker("Fin",selection:$event.endsAt)
                     TextField("Capacité facultative",value:$event.capacity,format:.number).keyboardType(.numberPad)
@@ -435,6 +448,7 @@ struct EventEditor: View {
         }.interactiveDismissDisabled(desk.busy)
     }
     private func commit() {
+        guard event.program.unicodeScalars.count <= 1600 else { error = "Programme limité à 1 600 caractères."; return }
         event.name = event.name.clean
         event.venue = event.venue.clean
         guard (1...100).contains(event.name.count), (1...200).contains(event.venue.count),

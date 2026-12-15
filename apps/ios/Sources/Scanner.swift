@@ -41,7 +41,13 @@ struct ScannerView: View {
         ScrollView {
             VStack(spacing:Layout.gap) {
                 if let event = desk.event {
-                    EventPicker().disabled(checking || reading)
+                    if desk.evening {
+                        HStack {
+                            Text(event.name).font(.headline)
+                            Spacer()
+                            Button("Quitter le mode soirée") { desk.evening = false }.frame(minHeight:44)
+                        }
+                    } else { EventPicker().disabled(checking || reading) }
                     if event.canScan && !desk.demo {
                         AdmissionSummary(guests:desk.people,capacity:event.capacity,stale:desk.stale || !online)
                     }
@@ -80,7 +86,7 @@ struct ScannerView: View {
                             if ok { Text("Entrée enregistrée").font(.headline) }
                             if transfer { Text("Demandez à l’invité d’ouvrir le lien sur son téléphone, puis scannez le QR du billet. Aucune entrée enregistrée.") }
                             if duplicate { Text("Ce billet a déjà servi. Ne laissez pas entrer une deuxième fois.") }
-                            if !privacy, let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
+                            if !privacy && !desk.evening, let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
                             if let seats = result.seats, seats > 1 {
                                 Text("Groupe de \(seats) personnes").font(.headline)
                             }
@@ -97,7 +103,8 @@ struct ScannerView: View {
                             if failed { Text("Aucune autorisation confirmée. Rétablissez le réseau puis relancez le contrôle.") }
                         }.foregroundStyle(ok ? Color.mint : failed || duplicate || transfer ? .orange : .red)
                             .frame(maxWidth:.infinity,minHeight:270).padding()
-                            .background(Color.surface,in:RoundedRectangle(cornerRadius:26))
+                            .background(desk.evening ? Color.black : Color.surface,in:RoundedRectangle(cornerRadius:26))
+                            .overlay { DoorGlow(success:ok) }
                         if failed, let retryCode {
                             Button("Réessayer ce billet",systemImage:"arrow.clockwise") {
                                 entry = nil; verify(retryCode,event)
@@ -124,7 +131,7 @@ struct ScannerView: View {
                                 Camera(read:{ verify($0,event,fromCamera:true) },failed:{ unavailable = true })
                                     .aspectRatio(1,contentMode:.fit)
                                     .clipShape(RoundedRectangle(cornerRadius:24))
-                                    .overlay { Image(systemName:"viewfinder").font(.system(size:160,weight:.ultraLight)).foregroundStyle(.white) }
+                                    .overlay { Image(systemName:"viewfinder").font(.system(size:160,weight:.ultraLight)).foregroundStyle(.mint).shadow(color:.mint,radius:12) }
                                     .accessibilityLabel("Viseur du scanner")
                                 Text("Présentez un seul QR dans le viseur.").font(.callout)
                             } else if unavailable {
@@ -140,6 +147,7 @@ struct ScannerView: View {
                                     if !paused { typed = ""; typing = false; scanImageError = nil }
                                 }.frame(minHeight:44)
                             }
+                            if !desk.evening || unavailable {
                             Button("Lire un QR depuis Photos",systemImage:"photo.on.rectangle") {
                                 typing = false; typed = ""; scanImageError = nil
                                 importing = true
@@ -152,11 +160,12 @@ struct ScannerView: View {
                                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                             Button("Vérifier le billet") { verify(typed,event) }
                                 .disabled(typed.clean.isEmpty || !online).buttonStyle(.borderedProminent)
+                            }
                         }
                     }
                 } else { EmptyEvents() }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }.eventyPage("Scanner")
+        }.eventyPage(desk.evening ? "Mode soirée" : "Scanner")
         .photosPicker(isPresented:$importing,selection:$picked,matching:.images)
         .onChange(of:picked) { _,item in
             guard let item else { return }
@@ -199,7 +208,7 @@ struct ScannerView: View {
             Feedback.shared.scan(result, audible:scanSounds)
         }
         .onChange(of:desk.activeID) { resetSession() }
-        .onChange(of:desk.tab) { if desk.tab != 3 { resetSession() } }
+        .onChange(of:desk.tab) { if desk.tab != 3 { desk.evening = false; resetSession() } }
         .onChange(of:phase) { if phase == .background { resetSession() } }
         .onDisappear { camera = false; resetSession() }
     }

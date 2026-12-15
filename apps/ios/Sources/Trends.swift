@@ -76,9 +76,10 @@ struct Trend: View {
         let count = (days + width - 1) / width
         let start = calendar.date(byAdding:.day,value:1-days,to:today) ?? today
         var totals = Array(repeating:0,count:count)
-        for date in dates where date >= start && date <= .now {
+        for guest in people {
+            guard let date = scans ? guest.usedAt : guest.submittedAt, date >= start, date <= .now else { continue }
             let day = calendar.dateComponents([.day],from:start,to:calendar.startOfDay(for:date)).day ?? 0
-            if totals.indices.contains(day / width) { totals[day / width] += 1 }
+            if totals.indices.contains(day / width) { totals[day / width] += scans ? guest.seats : 1 }
         }
         return totals.indices.map { index in
             let date = calendar.date(byAdding:.day,value:index * width,to:start) ?? start

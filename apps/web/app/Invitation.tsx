@@ -1,5 +1,9 @@
 import Practical from "./Practical";
 import Form from "./Form";
+import type { CSSProperties } from "react";
+import catalog from "./billet/TicketThemes.json";
+import { Countdown, Program } from "./GuestExperience";
+import "./guest.css";
 
 export type EventDetails = {
   name: string;
@@ -18,6 +22,12 @@ export type EventDetails = {
   ask_email?: boolean;
   rsvp?: boolean;
   max_extra?: number;
+  map_pin?: string;
+  program?: string;
+  invitation_fx?: boolean;
+  ticket_style?: number;
+  ticket_tint?: number;
+  ticket_radius?: number;
 };
 
 export default function Invitation({
@@ -53,9 +63,27 @@ export default function Invitation({
     : scene >= 0 && scene < 72
       ? "/landscapes/" + scene + ".svg"
       : "/nuit.svg";
+  const theme = catalog.styles[event.ticket_style ?? 0] ?? catalog.styles[0];
+  const ink = catalog.inks[(event.ticket_tint ?? 0) - 1];
+  const light = theme.layout === "paper" || theme.layout === "rail";
+  const accent = "#" + (ink?.light ?? (light ? theme.base : theme.accent));
   return (
-    <article>
+    <article
+      className="invitation"
+      data-design={theme.layout}
+      style={
+        {
+          "--brand": accent,
+          "--curve": (event.ticket_radius ?? 25) + "px",
+        } as CSSProperties
+      }
+    >
       <div className="cover" data-motion={event.motion ?? 0} aria-hidden="true">
+        {event.invitation_fx !== false && (
+          <div className="envelope">
+            <div>🦅</div>
+          </div>
+        )}
         <img
           src={image}
           alt=""
@@ -76,6 +104,10 @@ export default function Invitation({
           Invitation privée
         </header>
         <h1>{event.name}</h1>
+        <Countdown
+          start={event.starts_at.toISOString()}
+          end={event.ends_at?.toISOString()}
+        />
         {event.intro && <p className="intro">{event.intro}</p>}
         <dl>
           <div>
@@ -100,8 +132,10 @@ export default function Invitation({
             </div>
           )}
         </dl>
+        <Program text={event.program} pin={event.map_pin} />
         {slug && (
           <Practical
+            pin={event.map_pin}
             title={event.name}
             venue={event.venue}
             start={event.starts_at.toISOString()}

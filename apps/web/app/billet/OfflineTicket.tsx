@@ -91,7 +91,9 @@ async function drawTicket(ticket: ActiveTicket, includeName: boolean) {
   line("🦅  EVENTY    /    BILLET PERSONNEL", 64, 94, 27, "#ffffff", true, 660);
   line(d.mark, 758, 108, 66, "#ffffff", false, 90);
   line(
-    d.layout === "stage" ? ticket.event.toUpperCase() : ticket.event,
+    d.layout === "stage" || d.layout === "foil"
+      ? ticket.event.toUpperCase()
+      : ticket.event,
     64,
     234,
     61,

@@ -41,12 +41,20 @@ export async function POST(request: Request) {
   )
     return reply({ status: "invalid" }, 400);
   try {
+    // Pendant le zoom, recontrôler le jeton sans retransmettre la photo ni le QR.
+    const compact = request.headers.get("X-Eventy-Status") === "only";
+    const query = compact
+      ? "with checked as materialized (select public.personal_ticket($1) as t) select case when t->>'status'='active' then jsonb_build_object('status','active','summary',true,'end',t->'end') else t end as ticket from checked"
+      : "select public.personal_ticket($1) as ticket";
     const {
       rows: [{ ticket }],
-    } = await portal().query("select public.personal_ticket($1) as ticket", [
-      token,
-    ]);
+    } = await portal().query(query, [token]);
     if (!ticket) return reply({ status: "invalid" }, 404);
+    if (compact && ticket.status === "active") return reply(ticket);
+    if (ticket.status === "used") {
+      const { stamp, event, style, tint, art, hue } = ticket;
+      return reply({ status: "used", stamp, event, style, tint, art, hue });
+    }
     if (ticket.status !== "active") return reply({ status: ticket.status });
     return reply({
       ...ticket,

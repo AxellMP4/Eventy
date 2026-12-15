@@ -112,8 +112,12 @@ struct EventHero: View {
                 .id(event.art)
                 .transition(.opacity)
         }
-        .clipShape(RoundedRectangle(cornerRadius:Layout.radius))
-        .panel()
+        .overlay {
+            RoundedRectangle(cornerRadius:CGFloat(event.ticketRadius))
+                .strokeBorder(event.ticketAccent.opacity(0.25),lineWidth:1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius:CGFloat(event.ticketRadius)))
+        .panel(CGFloat(event.ticketRadius))
     }
 }
 

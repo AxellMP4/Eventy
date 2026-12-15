@@ -27,11 +27,13 @@ function stamp(date: string) {
 }
 
 export default function Practical({
+  pin,
   title,
   venue,
   start,
   end,
 }: {
+  pin?: string;
   title: string;
   venue: string;
   start: string;
@@ -83,7 +85,7 @@ export default function Practical({
         rel="noopener noreferrer"
         href={
           "https://www.google.com/maps/dir/?api=1&destination=" +
-          encodeURIComponent(venue)
+          encodeURIComponent(pin || venue)
         }
       >
         Itinéraire ↗

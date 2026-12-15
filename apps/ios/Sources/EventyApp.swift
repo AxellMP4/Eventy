@@ -123,6 +123,7 @@ struct Root: View {
         }
     }
     private func close(_ value: Desk) {
+        if !value.demo { Task { await DoorLive.stop() } }
         (value.source as? Supabase)?.logout()
         desk = nil
         password = ""
@@ -202,16 +203,18 @@ struct Workspace: View {
                                 }
                             }
                         }
-                }.tabItem { Label("Accueil",systemImage:"square.grid.2x2.fill") }.tag(0)
+                }.toolbar(.hidden,for:.tabBar).tabItem { Label("Accueil",systemImage:"square.grid.2x2.fill") }.tag(0)
                 NavigationStack { EventsView() }
-                    .tabItem { Label("Événements",systemImage:"calendar") }.tag(1)
+                    .toolbar(.hidden,for:.tabBar).tabItem { Label("Événements",systemImage:"calendar") }.tag(1)
                 NavigationStack(path:$guestPath) { PeopleView(path:$guestPath) }
-                    .tabItem { Label("Invités",systemImage:"person.2.fill") }.tag(2).badge(desk.count(.pending))
+                    .toolbar(.hidden,for:.tabBar).tabItem { Label("Invités",systemImage:"person.2.fill") }.tag(2).badge(desk.count(.pending))
                 NavigationStack { ScannerView().id(desk.activeID) }
-                    .tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
+                    .toolbar(.hidden,for:.tabBar).tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
                 NavigationStack { HistoryView() }
-                    .tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
+                    .toolbar(.hidden,for:.tabBar).tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
             }
+            .toolbar(.hidden,for:.tabBar)
+            .safeAreaInset(edge:.bottom,spacing:0) { EventDock() }
             .sensoryFeedback(.selection,trigger:desk.tab) { _,_ in haptics }
             .onChange(of:desk.completedChanges) { Feedback.shared.play(.change) }
             .onChange(of:haptics) { if !haptics { Feedback.shared.cancel() } }
@@ -221,7 +224,10 @@ struct Workspace: View {
         }
         .onAppear { if portal.clean.isEmpty { portal = Supabase.portalURL } }
         .onChange(of:desk.activeID) { guestPath = [] }
-        .onChange(of:desk.tab) { if desk.tab != 2 { guestPath = [] } }
+        .onChange(of:desk.tab) {
+            if desk.tab != 2 { guestPath = [] }
+            if desk.tab != 3 { desk.evening = false }
+        }
         .onChange(of:ShortcutInbox.shared.pending,initial:true) { _, command in
             guard let command else { return }
             ShortcutInbox.shared.pending = nil

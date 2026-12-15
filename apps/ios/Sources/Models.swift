@@ -29,6 +29,9 @@ struct Event: Identifiable, Codable, Hashable {
     var ticketTilt = 2
     var ticketFoil = true
     var ticketLabel = ""
+    var program = ""
+    var mapPin = ""
+    var invitationFx = true
 
     func draftCopy(now: Date = .now) -> Event {
         let start = startsAt > now ? startsAt : now.addingTimeInterval(86400)
@@ -39,7 +42,7 @@ struct Event: Identifiable, Codable, Hashable {
                      question: question, askEmail: askEmail, rsvp: rsvp, maxExtra: maxExtra,
                      art:art, hue:hue, motion:motion,
                      ticketStyle:ticketStyle, ticketArt:ticketArt, ticketRadius:ticketRadius,
-                     ticketTint:ticketTint, ticketTilt:ticketTilt, ticketFoil:ticketFoil, ticketLabel:ticketLabel)
+                     ticketTint:ticketTint, ticketTilt:ticketTilt, ticketFoil:ticketFoil, ticketLabel:ticketLabel,program:program,mapPin:mapPin,invitationFx:invitationFx)
     }
 
     // Calendrier de l’événement, même lorsque l’iPhone change de fuseau.

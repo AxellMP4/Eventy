@@ -38,10 +38,27 @@ Dans **Événements → Créer** ou **Modifier**, ouvrez **Choisir la couverture
 
 Dans **Invités → Ajouter**, le prénom, le nom et un numéro valide complètent la carte. Pour le badge, touchez une suggestion ou saisissez jusqu’à 24 caractères. Les huit pastilles changent sa couleur. **Reflet animé** est facultatif. La recherche retrouve aussi le libellé du badge. **Enregistrer** crée une demande en attente. L’acceptation et la création du billet restent séparées.
 
+## Studio de l’événement
+
+Dans **Événements → Modifier → Studio de l’événement**, passez entre les aperçus Accueil, Invitation, Site et Billet. Choisir une ambiance remplace la couverture et la teinte du brouillon. Pour conserver votre photo avec un talon holographique, choisissez le modèle dans **Personnaliser le billet**, puis **Illustration → Suivre la couverture de l’événement**.
+
+- Saisissez une ligne par étape, par exemple « 19 h 45 · Ouverture des portes ». Dépliez **Programme** sur le site ou sur le billet.
+- Après avoir saisi le lieu, cherchez-le dans Plans. Déplacez la carte sous le viseur et confirmez le point. Enregistrez l’événement. Les visiteurs peuvent ouvrir OpenStreetMap à la demande. Modifier le lieu efface le point du brouillon.
+- L’enveloppe est facultative. Les aperçus de l’app donnent une idée du rendu du navigateur. Les demandes restent en attente jusqu’à acceptation. Le billet s’affiche sur le lien personnel transmis par l’organisateur.
+- Dans une fiche invité, commencez le badge privé par un emoji comme 🦅 pour remplacer les initiales de l’avatar.
+
+## Le soir de l’événement
+
+**Accueil → Mode soirée** ouvre le scanner en masquant les noms. Une validation en ligne déclenche le retour haptique de l’organisateur si activé. Les entrées sont comptées en places, accompagnants inclus. La courbe se parcourt au doigt. L’onglet Archives montre les événements archivés sous forme de billets.
+
+**Suivre sur l’écran verrouillé** active le compteur et la jauge sur les appareils compatibles. Le compteur reçoit les données lorsque l’app est ouverte. Il est signalé comme ancien après une minute sans mise à jour. Pour l’arrêter, revenez sur le même événement et touchez **Arrêter le suivi des entrées**.
+
+**Présenter mon billet** agrandit le QR. Après le scan, le site reçoit la validation lors du contrôle suivant, toutes les cinq secondes en plein écran ou toutes les 45 secondes au format normal. Le talon se détache et le souvenir montre l’heure d’entrée. Le PNG enregistré reste statique. Le souvenir dépend du lien, qui doit rester privé.
+
 ## Créer un billet en relief
 
 1. Dans **Événements → Créer** ou **Modifier**, touchez **Personnaliser le billet**. L’aperçu « Camille Martin » est fictif.
-2. Faites défiler les 18 modèles. Dans **Illustration**, choisissez l’un des 72 paysages ou suivez la couverture, y compris si vous y avez mis votre photo.
+2. Faites défiler les 30 modèles. Dans **Illustration**, choisissez l’un des 72 paysages ou suivez la couverture, y compris si vous y avez mis votre photo.
 3. Choisissez une encre, des angles et une mention commune de 36 caractères au maximum, par exemple « Balcon · Porte B ». Elle est visible sur tous les billets de cet événement. Le badge de la fiche invité reste privé.
 4. Réglez les reflets et le relief sur **Aucun**, **Doux**, **Moyen** ou **Fort**. **Revoir le billet** ramène à l’aperçu. Revenez en arrière et enregistrez l’événement.
 5. Ouvrez la fiche d’un invité accepté disposant d’un billet actif sur cet appareil, puis **Afficher le billet**. Touchez le QR pour l’agrandir ou **Voir le verso** pour les consignes.

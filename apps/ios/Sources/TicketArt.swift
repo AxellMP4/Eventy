@@ -3,12 +3,13 @@ import CoreMotion
 
 struct TicketTheme: Decodable, Sendable {
     let name, layout, base, accent, mark: String
+    var scene: Int? = nil
     var paper: Bool { layout == "paper" || layout == "rail" }
     var ink: Color { paper ? Color(ticketRGB:"201e27") : .white }
     var font: Font.Design {
         switch layout {
         case "rail": .monospaced
-        case "stage", "prism": .rounded
+        case "stage", "prism", "foil": .rounded
         default: .serif
         }
     }
@@ -41,6 +42,18 @@ extension Event {
     var ticketTheme: TicketTheme {
         let styles = TicketCatalog.shared.styles
         return styles[styles.indices.contains(ticketStyle) ? ticketStyle : 0]
+    }
+
+    var perforated: Bool { ticketTheme.layout == "foil" }
+
+    mutating func chooseTheme(_ i: Int) {
+        let suggested = ticketTheme.scene
+        ticketStyle = i
+        if let art = ticketTheme.scene {
+            ticketArt = art
+        } else if suggested == ticketArt {
+            ticketArt = -2
+        }
     }
 
     var ticketAccent: Color {
@@ -96,7 +109,10 @@ struct TicketArt: View {
             Landscape(event:event.ticketScene,live:!mini)
                 .scaleEffect(1.09).offset(x:-d.width*7,y:-d.height*5)
             Color(ticketRGB:theme.base).opacity(theme.paper ? 0.06 : 0.24)
-            decoration.offset(x:d.width*7,y:d.height*4)
+            Color.clear.overlay { decoration.offset(x:d.width*7,y:d.height*4) }
+            if event.ticketFoil && !mini {
+                PrismaticInk(d:d)
+            }
             if event.ticketFoil {
                 LinearGradient(colors:[.clear,.cyan.opacity(0.14),.white.opacity(0.38),.pink.opacity(0.16),.clear],
                                startPoint:.topLeading,endPoint:.bottomTrailing)
@@ -108,14 +124,16 @@ struct TicketArt: View {
             LinearGradient(colors:[.clear,.black.opacity(0.75)],startPoint:.top,endPoint:.bottom)
             VStack(alignment:theme.layout == "frame" ? .center : .leading,spacing:mini ? 6 : 12) {
                 HStack {
-                    Text("🦅  EVENTY").tracking(mini ? 1 : 2)
+                    Text(!mini && event.ticketFoil ? "EVENTY" : "🦅  EVENTY").tracking(mini ? 1 : 2).minimumScaleFactor(0.7)
                     Spacer()
-                    Text(theme.mark).font(mini ? .caption : .title2)
+                    if !mini && event.ticketFoil {
+                        EagleSeal(angle:d.width*115+d.height*55)
+                    } else { Text(theme.mark).font(mini ? .caption : .title2) }
                 }.font(mini ? .caption2.bold() : .caption.bold())
                 Spacer(minLength:mini ? 6 : 22)
                 let title = mini ? theme.name : (event.name.isEmpty ? "Votre événement" : event.name)
-                Text(theme.layout == "stage" ? title.uppercased() : title)
-                    .font(.system(mini ? .callout : .largeTitle,design:theme.font,weight:theme.layout == "stage" ? .black : .semibold))
+                Text((theme.layout == "stage" || event.perforated) && !mini ? title.uppercased() : title)
+                    .font(.system(mini ? .callout : event.perforated ? .title2 : .largeTitle,design:theme.font,weight:theme.layout == "stage" || event.perforated ? .black : .semibold))
                     .italic(theme.layout == "paper")
                     .multilineTextAlignment(theme.layout == "frame" ? .center : .leading)
                     .fixedSize(horizontal:false,vertical:true)
@@ -127,6 +145,7 @@ struct TicketArt: View {
         .contentShape(Rectangle())
         .rotation3DEffect(.degrees(-Double(d.height)*5),axis:(1,0,0),perspective:0.6)
         .rotation3DEffect(.degrees(strength*5),axis:(0,1,0),perspective:0.6)
+        .animation(reduced ? nil : .smooth(duration:0.18),value:drag)
         .simultaneousGesture(DragGesture(minimumDistance:6).updating($drag) { value,state,_ in
             state = CGSize(width:max(-1,min(1,value.translation.width/95)),height:max(-1,min(1,value.translation.height/95)))
         },including:active ? .all : .none)
@@ -144,6 +163,14 @@ struct TicketArt: View {
     @ViewBuilder private var decoration: some View {
         let accent = event.ticketAccent
         switch theme.layout {
+        case "foil":
+            ZStack {
+                ForEach(0..<9,id:\.self) { i in
+                    Ellipse().stroke(.white.opacity(0.17),lineWidth:0.6)
+                        .rotationEffect(.degrees(Double(i)*7-27))
+                        .frame(width:mini ? 82 : 240,height:mini ? 44 : 104)
+                }
+            }.frame(maxWidth:.infinity,alignment:.trailing).offset(x:30)
         case "frame":
             Rectangle().strokeBorder(accent,lineWidth:1).padding(7)
             Rectangle().strokeBorder(accent.opacity(0.5),lineWidth:1).padding(11)
@@ -175,17 +202,17 @@ struct TicketArt: View {
     @MainActor private func followPhone() async {
         let manager = CMMotionManager()
         guard manager.isDeviceMotionAvailable else { return }
-        manager.deviceMotionUpdateInterval = 1.0/30
+        manager.deviceMotionUpdateInterval = 1.0/60
         manager.startDeviceMotionUpdates()
         defer { manager.stopDeviceMotionUpdates() }
         var zero: CMAcceleration?
         while !Task.isCancelled {
-            do { try await Task.sleep(for:.milliseconds(33)) } catch { break }
+            do { try await Task.sleep(for:.milliseconds(16)) } catch { break }
             guard let g = manager.deviceMotion?.gravity else { continue }
             guard let origin = zero else { zero = g; continue }
             let x = max(-1,min(1,(g.x-origin.x)*2.8))
             let y = max(-1,min(1,(g.y*origin.z-g.z*origin.y)*2.8))
-            let next = CGSize(width:tilt.width*0.78+x*0.22,height:tilt.height*0.78+y*0.22)
+            let next = CGSize(width:tilt.width*0.87+x*0.13,height:tilt.height*0.87+y*0.13)
             if abs(next.width-tilt.width)+abs(next.height-tilt.height)>0.003 { tilt = next }
         }
     }

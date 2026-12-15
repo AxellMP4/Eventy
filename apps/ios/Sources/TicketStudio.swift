@@ -24,6 +24,9 @@ struct DesignedTicket: View {
         let accent = event.ticketAccent
         let outline = RoundedRectangle(cornerRadius:CGFloat(event.ticketRadius),style:.continuous)
         VStack(spacing:12) {
+            if event.perforated && !reverse {
+                StubPass(event:event,name:name,seats:seats,token:token,enlarge:enlarge)
+            } else {
             VStack(spacing:0) {
                 TicketArt(event:event)
                 VStack(alignment:.leading,spacing:9) {
@@ -73,6 +76,7 @@ struct DesignedTicket: View {
             .compositingGroup()
             .clipShape(outline)
             .shadow(color:accent.opacity(0.12),radius:20,y:6)
+            }
             Button(reverse ? "Voir le recto" : "Voir le verso",systemImage:"arrow.triangle.2.circlepath") {
                 withAnimation(reduced ? nil : .easeInOut(duration:0.22)) { reverse.toggle() }
             }.buttonStyle(.bordered)
@@ -100,13 +104,18 @@ struct TicketStudio: View {
                         Text("Modèle \(event.ticketStyle + 1) sur \(catalog.styles.count)")
                             .font(.caption).foregroundStyle(.secondary)
                     }
+                    if !event.perforated {
+                        Button("Découvrir les 12 billets à talon",systemImage:"sparkles") {
+                            if let i = catalog.styles.firstIndex(where:{ $0.layout == "foil" }) { event.chooseTheme(i) }
+                        }.buttonStyle(.bordered)
+                    }
                     ScrollViewReader { carousel in
                         ScrollView(.horizontal,showsIndicators:false) {
                             LazyHStack(spacing:12) {
                                 ForEach(catalog.styles.indices,id:\.self) { i in
                                     let sample = sampleEvent(i)
                                     Button {
-                                        event.ticketStyle = i
+                                        event.chooseTheme(i)
                                     } label: {
                                         VStack(spacing:0) {
                                             TicketArt(event:sample,mini:true)
@@ -125,8 +134,11 @@ struct TicketStudio: View {
                                 }
                             }
                         }.onAppear { carousel.scrollTo(event.ticketStyle,anchor:.center) }
+                        .onChange(of:event.ticketStyle) { carousel.scrollTo(event.ticketStyle,anchor:.center) }
                     }
                     VStack(alignment:.leading,spacing:14) {
+                        Text("Les 12 modèles à talon proposent un décor. Vous pouvez ensuite en choisir un autre.")
+                            .font(.footnote).foregroundStyle(.secondary)
                         Button { gallery = true } label: {
                             HStack {
                                 Label("Illustration",systemImage:"photo")
@@ -206,7 +218,7 @@ struct TicketStudio: View {
 
     private func sampleEvent(_ style: Int) -> Event {
         var sample = event
-        sample.ticketStyle = style
+        sample.chooseTheme(style)
         return sample
     }
 

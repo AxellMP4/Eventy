@@ -7,6 +7,7 @@ import SwiftUI
     var data = Snapshot()
     var activeID: UUID?
     var tab = 0
+    var evening = false
     var filter: Status?
     var scansOnly = false
     var message: String?
@@ -43,6 +44,7 @@ import SwiftUI
         }
         synced = .now
         stale = false
+        DoorLive.update(self)
     }
     func refresh() async {
         guard !busy && !expired else { return }

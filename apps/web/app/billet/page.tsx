@@ -1,14 +1,18 @@
 "use client";
+import { Countdown, Program } from "../GuestExperience";
+import "../guest.css";
 import OfflineTicket from "./OfflineTicket";
 import Practical from "../Practical";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
 import TicketArt from "./TicketArt";
+import Souvenir, { type MemoryTicket } from "./Souvenir";
 import type { ActiveTicket } from "./design";
 
 type Ticket =
   | ActiveTicket
-  | { status: "revoked" | "invalid" | "used" | "closed" | "unavailable" };
+  | MemoryTicket
+  | { status: "revoked" | "invalid" | "closed" | "unavailable" };
 const labels = {
   revoked: "Billet révoqué",
   invalid: "Billet introuvable",
@@ -19,12 +23,18 @@ const labels = {
 
 export default function TicketPage() {
   const [large, setLarge] = useState(false);
+  const largeQR = useRef(false);
+  useEffect(() => {
+    largeQR.current = large;
+    if (large) window.dispatchEvent(new Event("eventy:zoom"));
+  }, [large]);
   const [ticket, setTicket] = useState<Ticket>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let current: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout>;
     let expiry: ReturnType<typeof setTimeout>;
+    let previous: ActiveTicket | undefined;
     function cancel() {
       current?.abort();
       current = undefined;
@@ -32,6 +42,7 @@ export default function TicketPage() {
       clearTimeout(expiry);
     }
     function clear() {
+      previous = undefined;
       cancel();
       setLarge(false);
       setTicket(undefined);
@@ -57,12 +68,27 @@ export default function TicketPage() {
       try {
         const response = await fetch("/api/billet", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(largeQR.current && previous
+              ? { "X-Eventy-Status": "only" }
+              : {}),
+          },
           body: JSON.stringify(token),
           cache: "no-store",
           signal: request.signal,
         });
-        const data: Ticket = await response.json();
+        const result = await response.json();
+        if (
+          request !== current ||
+          document.hidden ||
+          token !== location.hash.slice(1)
+        )
+          return;
+        const data: Ticket =
+          result?.status === "active" && result.summary === true && previous
+            ? { ...previous, end: result.end }
+            : result;
         if (
           !data ||
           !("status" in data) ||
@@ -73,10 +99,22 @@ export default function TicketPage() {
           throw new Error();
         if (request !== current || document.hidden) return;
         if (data.status !== "active") {
+          if (
+            previous &&
+            data.status === "used" &&
+            !matchMedia("(prefers-reduced-motion: reduce)").matches
+          ) {
+            try {
+              navigator.vibrate?.([18, 30, 26]);
+            } catch {
+              /* retour facultatif */
+            }
+          }
           clear();
           setTicket(data);
           return;
         }
+        previous = data;
         clearTimeout(expiry);
         const remaining = data.end
           ? Date.parse(data.end) - Date.now()
@@ -93,7 +131,7 @@ export default function TicketPage() {
             setTicket({ status: "closed" });
           }, remaining);
         }
-        timer = setTimeout(verify, 45000);
+        timer = setTimeout(verify, largeQR.current ? 5000 : 45000);
       } catch {
         if (request === current) unavailable();
       } finally {
@@ -111,6 +149,13 @@ export default function TicketPage() {
     function reduceQR(event: KeyboardEvent) {
       if (event.key === "Escape") setLarge(false);
     }
+    function accelerate() {
+      if (!current) {
+        clearTimeout(timer);
+        void verify();
+      }
+    }
+    window.addEventListener("eventy:zoom", accelerate);
     refresh();
     window.addEventListener("keydown", reduceQR);
     window.addEventListener("hashchange", refresh);
@@ -121,6 +166,7 @@ export default function TicketPage() {
     document.addEventListener("visibilitychange", refresh);
     return () => {
       cancel();
+      window.removeEventListener("eventy:zoom", accelerate);
       window.removeEventListener("keydown", reduceQR);
       window.removeEventListener("hashchange", refresh);
       window.removeEventListener("pagehide", clear);
@@ -148,6 +194,7 @@ export default function TicketPage() {
         <p>Vérification en cours…</p>
       ) : ticket.status === "active" ? (
         <>
+          <Countdown start={ticket.start} end={ticket.end} personal />
           <TicketArt
             ticket={ticket}
             paused={large}
@@ -194,7 +241,9 @@ export default function TicketPage() {
               setAttempt((a) => a + 1);
             }}
           />
+          <Program text={ticket.program} pin={ticket.map_pin} />
           <Practical
+            pin={ticket.map_pin}
             title={ticket.event}
             venue={ticket.venue}
             start={ticket.start}
@@ -202,20 +251,19 @@ export default function TicketPage() {
           />
           <p className="note">
             Présentez ce code à l’organisateur. Gardez ce lien confidentiel. Le
-            billet se met à jour toutes les 45 secondes.
+            billet se met à jour toutes les 45 secondes et toutes les 5 secondes
+            en plein écran.
           </p>
         </>
+      ) : ticket.status === "used" ? (
+        <Souvenir ticket={ticket} />
       ) : (
         <>
-          <h2 className={ticket.status === "used" ? "validated" : undefined}>
-            {labels[ticket.status]}
-          </h2>
+          <h2>{labels[ticket.status]}</h2>
           <p>
-            {ticket.status === "used"
-              ? "Ce billet a déjà servi pour une entrée."
-              : ticket.status === "unavailable"
-                ? "Connexion interrompue. Le QR reste masqué jusqu’à une nouvelle vérification."
-                : "Ce billet ne permet pas d’entrer. Contactez l’organisateur."}
+            {ticket.status === "unavailable"
+              ? "Connexion interrompue. Le QR reste masqué jusqu’à une nouvelle vérification."
+              : "Ce billet ne permet pas d’entrer. Contactez l’organisateur."}
           </p>
         </>
       )}

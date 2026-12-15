@@ -208,6 +208,9 @@ struct GuestView: View {
                         Button("Refuser",role:.destructive) { confirm = "declined" }
                     }
                 }
+                if let stamp = g.usedAt {
+                    Section("Billet souvenir") { Keepsake(event:e,time:stamp).listRowInsets(EdgeInsets()) }
+                }
                 if g.status == .accepted {
                     if !closed && g.usedAt == nil && e.canScan {
                         ticket(g)
@@ -345,11 +348,12 @@ struct QR: View {
         return filter
     }
     let value: String
+    var margin:CGFloat = 26
     var body: some View {
         let filter = Self.filter(value)
         if let image = filter.outputImage, let cg = Self.context.createCGImage(image,from:image.extent) {
             Image(decorative:cg,scale:1).interpolation(.none).resizable().scaledToFit()
-                .padding(26).background(.white,in:RoundedRectangle(cornerRadius:16))
+                .padding(margin).background(.white,in:RoundedRectangle(cornerRadius:min(16,margin)))
         } else { Text("QR indisponible") }
     }
 }

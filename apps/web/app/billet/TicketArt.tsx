@@ -79,10 +79,14 @@ function Artwork({
       pointing = false;
     let origin: { pitch: number; roll: number; angle: number } | undefined;
     let timeout: number | undefined;
-    function paint() {
+    let previous = 0;
+    function paint(now: number) {
       frame = 0;
-      x += (dx - x) * 0.18;
-      y += (dy - y) * 0.18;
+      const ease =
+        1 - Math.exp(-Math.min(40, previous ? now - previous : 16) / 125);
+      previous = now;
+      x += (dx - x) * ease;
+      y += (dy - y) * ease;
       node!.style.setProperty("--x", String((x * level) / 2));
       node!.style.setProperty("--y", String((y * level) / 2));
       if (Math.abs(x - dx) + Math.abs(y - dy) > 0.002)
@@ -163,8 +167,17 @@ function Artwork({
             <div aria-hidden="true" className="ticket-foil" />
           )}
           <div className="ticket-title">
+            {ticket.foil !== false && (
+              <div className="microfoil" aria-hidden="true" />
+            )}
             <header>
-              🦅 Eventy <b aria-hidden="true">{d.mark}</b>
+              Eventy{" "}
+              <b
+                className={ticket.foil !== false ? "eagle-seal" : ""}
+                aria-hidden="true"
+              >
+                {ticket.foil !== false ? "🦅" : d.mark}
+              </b>
             </header>
             <h1>{ticket.event}</h1>
           </div>
@@ -199,7 +212,7 @@ export default function TicketArt({
   return (
     <>
       <div
-        className="souvenir"
+        className={back ? "souvenir reverse" : "souvenir"}
         data-theme={d.layout}
         style={
           {
@@ -245,6 +258,11 @@ export default function TicketArt({
           </button>
         )}
       </div>
+      {d.layout === "foil" && !back && (
+        <button type="button" className="present" onClick={enlarge}>
+          Présenter mon billet
+        </button>
+      )}
       <button
         type="button"
         className="back flip-ticket"

@@ -2,6 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>NSSupportsLiveActivities</key><true/>
 	<key>NSMotionUsageDescription</key>
 	<string>L’inclinaison de votre iPhone anime le relief du billet uniquement sur cet appareil.</string>
 	<key>UIApplicationShortcutItems</key>

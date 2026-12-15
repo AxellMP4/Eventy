@@ -125,6 +125,102 @@
       "base": "102643",
       "accent": "c7edff",
       "mark": "❄︎"
+    },
+    {
+      "name": "Nuit holographique",
+      "layout": "foil",
+      "base": "241447",
+      "accent": "e4caff",
+      "mark": "✧",
+      "scene": 39
+    },
+    {
+      "name": "Festival solaire",
+      "layout": "foil",
+      "base": "3a101e",
+      "accent": "ffcf91",
+      "mark": "✹",
+      "scene": 23
+    },
+    {
+      "name": "Onde nacrée",
+      "layout": "foil",
+      "base": "073046",
+      "accent": "a2ffdd",
+      "mark": "≈",
+      "scene": 71
+    },
+    {
+      "name": "Jardin de soie",
+      "layout": "foil",
+      "base": "331937",
+      "accent": "ffd6e5",
+      "mark": "✿",
+      "scene": 31
+    },
+    {
+      "name": "Minuit à Paris",
+      "layout": "foil",
+      "base": "131a3c",
+      "accent": "f8dfa7",
+      "mark": "✦",
+      "scene": 17
+    },
+    {
+      "name": "Aurore givrée",
+      "layout": "foil",
+      "base": "072d37",
+      "accent": "84ffe2",
+      "mark": "☾",
+      "scene": 21
+    },
+    {
+      "name": "Échappée dorée",
+      "layout": "foil",
+      "base": "3d2315",
+      "accent": "ffe098",
+      "mark": "☼",
+      "scene": 25
+    },
+    {
+      "name": "Bal des lucioles",
+      "layout": "foil",
+      "base": "113328",
+      "accent": "e0ffc3",
+      "mark": "❧",
+      "scene": 37
+    },
+    {
+      "name": "Traversée cosmique",
+      "layout": "foil",
+      "base": "201843",
+      "accent": "dabcff",
+      "mark": "✴",
+      "scene": 18
+    },
+    {
+      "name": "Lagon d’argent",
+      "layout": "foil",
+      "base": "093452",
+      "accent": "a0edff",
+      "mark": "⚓︎",
+      "scene": 42
+    },
+    {
+      "name": "Palais de verre",
+      "layout": "foil",
+      "base": "261e35",
+      "accent": "ffc8b6",
+      "mark": "❖",
+      "scene": 64
+    },
+    {
+      "name": "Studio vinyle",
+      "layout": "foil",
+      "base": "231824",
+      "accent": "ffa3d8",
+      "mark": "◉",
+      "scene": 63
     }
   ],
   "inks": [

@@ -12,7 +12,7 @@ export default async function Page({
   const { slug } = await params;
   if (!isSlug(slug)) notFound();
   const { rows } = await portal().query<EventDetails>(
-    "select * from public.invitation_site($1) cross join public.site_art($1)",
+    "select * from public.invitation_site($1) cross join public.site_art($1) cross join public.invitation_design($1)",
     [slug],
   );
   if (!rows[0]) notFound();

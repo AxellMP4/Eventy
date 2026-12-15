@@ -4,6 +4,10 @@ extension Guest {
     static let swatches: [Color] = [.ice,.mint,.cyan,.indigo,.purple,.pink,.orange,.yellow]
     static let shades = ["Glacier","Menthe","Lagon","Indigo","Lilas","Rose","Corail","Soleil"]
     var accent: Color { Self.swatches.indices.contains(tint) ? Self.swatches[tint] : .ice }
+    var emblem: String? {
+        guard let first = badge.clean.first, first.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation }) else { return nil }
+        return String(first)
+    }
     var initials: String { String((firstName.clean.prefix(1) + lastName.clean.prefix(1)).uppercased().prefix(2)) }
     var validPhone: Bool { phone.normalizedPhone.range(of:"^[+][1-9][0-9]{7,14}$",options:.regularExpression) != nil }
     var fieldsReady: Int {
@@ -23,7 +27,7 @@ struct GuestBadge: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal,12).padding(.vertical,7)
                 .background(.black.opacity(0.55),in:Capsule())
-                .background(guest.accent.opacity(0.8),in:Capsule())
+                .background(LinearGradient(colors:[guest.accent,.white,guest.accent,.black,guest.accent],startPoint:.topLeading,endPoint:.bottomTrailing),in:Capsule())
                 .overlay {
                     if live && !reduced && phase == .active && guest.shimmer { Glint().clipShape(Capsule()) }
                     Capsule().strokeBorder(guest.accent.opacity(0.9),lineWidth:1)
@@ -67,7 +71,9 @@ struct GuestHero: View {
                     Circle().strokeBorder(.white.opacity(0.18),lineWidth:3)
                     Circle().trim(from:0,to:editing ? Double(guest.fieldsReady)/3 : 1)
                         .stroke(guest.accent,style:StrokeStyle(lineWidth:3,lineCap:.round)).rotationEffect(.degrees(-90))
-                    if guest.initials.isEmpty {
+                    if let emoji = guest.emblem {
+                        Text(emoji).font(compact ? .title2 : .largeTitle)
+                    } else if guest.initials.isEmpty {
                         Image(systemName:"person.fill").foregroundStyle(guest.accent).font(.title2)
                     } else {
                         Text(guest.initials).font(.system(.title3,design:.rounded,weight:.bold)).minimumScaleFactor(0.7)
@@ -99,12 +105,15 @@ struct GuestHero: View {
         }
         .clipShape(RoundedRectangle(cornerRadius:24))
         .overlay { RoundedRectangle(cornerRadius:24).strokeBorder(guest.accent.opacity(0.46),lineWidth:1) }
+        .animation(reduced ? nil : .smooth(duration:0.32),value:guest.status)
         .animation(reduced ? nil : .smooth(duration:0.32),value:guest.fieldsReady)
         .animation(reduced ? nil : .smooth(duration:0.32),value:guest.tint)
         .animation(reduced ? nil : .smooth(duration:0.24),value:compact)
     }
     private var status: some View {
-        Label(guest.statusLabel,systemImage:guest.status == .pending ? "clock" : "person.crop.circle")
+        Label(guest.statusLabel,systemImage:guest.status == .pending ? "clock" : guest.status == .accepted ? "checkmark.seal.fill" : "xmark.circle")
+            .contentTransition(.symbolEffect(.replace))
+            .foregroundStyle(guest.status == .accepted ? Color.mint : guest.status == .pending ? .orange : .pink)
             .font(.caption.weight(.medium)).padding(.horizontal,10).padding(.vertical,7)
             .background(.black.opacity(0.52),in:Capsule())
     }
@@ -168,7 +177,7 @@ struct GuestEditor: View {
                                 }
                                 Toggle("Reflet animé",isOn:$guest.shimmer).disabled(guest.badge.clean.isEmpty).tint(guest.accent)
                             }.padding(.horizontal,16).padding(.bottom,14).panel()
-                            Text("Le badge est visible uniquement dans l’espace organisateur. L’entrée nécessite un billet validé.").font(.footnote).foregroundStyle(.secondary)
+                            Text("Placez un emoji au début du badge pour remplacer les initiales de l’avatar. Le badge reste privé. L’entrée nécessite un billet validé.").font(.footnote).foregroundStyle(.secondary)
                             if let error { Text(error).font(.callout).foregroundStyle(.orange) }
                             Button { save() } label: {
                                 Label(new ? "Ajouter aux demandes" : "Enregistrer", systemImage:"checkmark")

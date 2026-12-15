@@ -44,11 +44,17 @@ Dans la fiche d’un invité accepté, **Ouvrir sur un autre téléphone** crée
 
 ## Personnaliser les billets
 
-Sur iPhone, ouvrez **Événements → Créer ou Modifier → Personnaliser le billet**. Le studio propose 18 modèles, 8 encres en plus de celle du modèle, 72 illustrations ou la couverture de l’événement. Réglez les angles, la mention commune, les reflets et l’intensité du relief. Enregistrez l’événement pour mettre à jour les billets actifs, sans changer les liens.
+Sur iPhone, ouvrez **Événements → Créer ou Modifier → Personnaliser le billet**. Le studio propose 30 modèles dont 12 avec talon, 8 encres en plus de celle du modèle, 72 illustrations ou la couverture de l’événement. Réglez les angles, la mention commune, les reflets et l’intensité du relief. Enregistrez l’événement pour mettre à jour les billets actifs, sans changer les liens.
 
 Sur le site du billet personnel, **Activer la 3D** permet de piloter le décor à l’inclinaison. Le glissement sur le paysage fonctionne aussi sans autoriser les capteurs. Le QR reste fixe. Les mouvements restent sur l’appareil.
 
-Le catalogue partagé se trouve dans `apps/web/app/billet/TicketThemes.json`. Le projet XcodeGen l’embarque comme ressource. Conservez l’ordre des modèles et des encres, dont les indices sont enregistrés avec l’événement. Appliquez la migration `20261215143315_ticket_designs.sql` avant la mise à jour iOS.
+Le catalogue partagé se trouve dans `apps/web/app/billet/TicketThemes.json`. Le projet XcodeGen l’embarque comme ressource. Conservez l’ordre des modèles et des encres, dont les indices sont enregistrés avec l’événement. Appliquez dans l’ordre les migrations jusqu’à `20261215154721_immersive_studio.sql` avant les mises à jour iOS et web.
+
+Dans **Modifier → Studio de l’événement**, les 12 ambiances coordonnent la carte, le site et le billet. La carte géographique est facultative. Le programme et le point de rendez-vous deviennent visibles à toute personne disposant de l’invitation publiée.
+
+Le souvenir web est lié au billet utilisé. Le serveur ne renvoie plus le QR, le nom de l’invité ni la photo personnelle après l’entrée. Le lien peut encore afficher le nom de l’événement, un décor du catalogue et l’heure du passage, y compris après la fin, tant que la fiche existe et que le billet reste utilisé et non révoqué.
+
+**Accueil → Mode soirée** simplifie le contrôle. **Suivre sur l’écran verrouillé** démarre une activité en direct facultative. Seuls les totaux de places et l’heure d’actualisation apparaissent sur l’écran verrouillé et la Dynamic Island. Les mises à jour suivent les synchronisations d’Eventy au premier plan.
 
 ## Garder le billet hors ligne
 

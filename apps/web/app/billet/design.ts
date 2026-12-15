@@ -8,6 +8,8 @@ export type ActiveTicket = {
   venue: string;
   name: string;
   practical?: string;
+  program?: string;
+  map_pin?: string;
   seats: number;
   qr: string;
   art?: number;

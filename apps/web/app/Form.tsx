@@ -22,6 +22,26 @@ export default function Form({
   const [error, setError] = useState("");
   const [absent, setAbsent] = useState(false);
   const demo = !slug;
+  const [profile, setProfile] = useState({
+    first: "",
+    last: "",
+    phone: "",
+    companions: 0,
+  });
+  const ready = [
+    profile.first.trim(),
+    profile.last.trim(),
+    profile.phone.replace(/\D/g, "").length >= 8,
+  ].filter(Boolean).length;
+  function preview(form: HTMLFormElement) {
+    const data = new FormData(form);
+    setProfile({
+      first: String(data.get("first") || ""),
+      last: String(data.get("last") || ""),
+      phone: String(data.get("phone") || ""),
+      companions: Number(data.get("companions") || 0),
+    });
+  }
   const [offline, setOffline] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -46,7 +66,10 @@ export default function Form({
   }, [step]);
   if (step === "done")
     return (
-      <section role="status">
+      <section role="status" className="answer-confirmed">
+        <div className="portrait" aria-hidden="true">
+          ✓
+        </div>
         <h2 tabIndex={-1} ref={title}>
           {demo
             ? "Demande simulée"
@@ -74,7 +97,18 @@ export default function Form({
   if (step === "intro")
     return (
       <>
-        <button ref={opener} onClick={() => setStep("form")}>
+        <button
+          ref={opener}
+          onClick={() => {
+            setProfile({
+              first: demo ? "Camille" : "",
+              last: demo ? "Martin" : "",
+              phone: demo ? "0639980001" : "",
+              companions: 0,
+            });
+            setStep("form");
+          }}
+        >
           Répondre à l’invitation <span aria-hidden>→</span>
         </button>
         <p className="note">
@@ -84,6 +118,8 @@ export default function Form({
     );
   return (
     <form
+      onInput={(e) => preview(e.currentTarget)}
+      onChange={(e) => preview(e.currentTarget)}
       aria-busy={busy}
       aria-labelledby="guest-heading"
       onSubmit={async (e) => {
@@ -106,6 +142,29 @@ export default function Form({
       <h2 tabIndex={-1} ref={title} id="guest-heading">
         Votre réponse
       </h2>
+      <div className="guest-draft">
+        <div className="portrait" aria-hidden="true">
+          {(
+            profile.first.trim().slice(0, 1) + profile.last.trim().slice(0, 1)
+          ).toUpperCase() || "🦅"}
+        </div>
+        <div>
+          <strong>
+            {[profile.first, profile.last].join(" ").trim() || "Votre profil"}
+          </strong>
+          <small>
+            {absent
+              ? "Absence"
+              : profile.companions > 0
+                ? "Groupe de " + (1 + profile.companions)
+                : "1 personne"}{" "}
+            · {ready}/3 champs remplis
+          </small>
+        </div>
+        <div className="draft-line">
+          <div style={{ width: (ready * 100) / 3 + "%" }} />
+        </div>
+      </div>
       <fieldset disabled={busy}>
         {rsvp && (
           <label>
