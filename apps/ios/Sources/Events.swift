@@ -50,7 +50,7 @@ struct Home: View {
                             Button { edit = e } label: { Image(systemName:"slider.horizontal.3")
                                 .frame(width:44,height:44).accessibilityLabel("Modifier l’événement") }
                         }
-                        Text(e.startsAt.formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute()))
+                        Text(e.startsAt.formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute().locale(Locale(identifier:"fr_FR"))))
                             .font(.title2.bold())
                         Label(e.venue,systemImage:"mappin.and.ellipse").font(.subheadline)
                         Divider()
@@ -147,7 +147,7 @@ struct EventsView: View {
                         VStack(alignment:.leading,spacing:8) {
                             Text(e.state.uppercased()).font(.caption2.bold()).tracking(1.1).foregroundStyle(Color.ice)
                             Text(e.name).font(.title3.bold())
-                            Text(e.startsAt.formatted()).font(.subheadline)
+                            Text(e.startsAt.eventyTime).font(.subheadline)
                             Text(e.venue).font(.subheadline).foregroundStyle(.secondary)
                             let guests = desk.data.guests.filter { $0.eventId == e.id }
                             Text("\(guests.filter{$0.status == .accepted}.count) acceptés · \(guests.filter{$0.status == .pending}.count) en attente").font(.caption)

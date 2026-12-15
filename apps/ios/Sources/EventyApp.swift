@@ -4,7 +4,7 @@ import SwiftUI
 struct EventyApp: App {
     var body: some Scene {
         WindowGroup {
-            Root().preferredColorScheme(.dark).tint(.ice)
+            Root().environment(\.locale,Locale(identifier:"fr_FR")).preferredColorScheme(.dark).tint(.ice)
         }
     }
 }
@@ -116,27 +116,7 @@ struct Workspace: View {
     @AppStorage("portal") private var portal = ""
 
     var body: some View {
-        TabView(selection:$desk.tab) {
-            NavigationStack {
-                Home()
-                    .toolbar {
-                        ToolbarItem(placement:.topBarTrailing) {
-                            Button { settings = true } label: {
-                                Image(systemName:"person.crop.circle").accessibilityLabel("Réglages")
-                            }
-                        }
-                    }
-            }.tabItem { Label("Accueil",systemImage:"square.grid.2x2.fill") }.tag(0)
-            NavigationStack { EventsView() }
-                .tabItem { Label("Événements",systemImage:"calendar") }.tag(1)
-            NavigationStack { PeopleView() }
-                .tabItem { Label("Invités",systemImage:"person.2.fill") }.tag(2).badge(desk.count(.pending))
-            NavigationStack { ScannerView().id(desk.activeID) }
-                .tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
-            NavigationStack { HistoryView() }
-                .tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
-        }
-        .safeAreaInset(edge:.top,spacing:0) {
+        VStack(spacing:0) {
             if desk.demo || desk.stale || desk.busy {
                 HStack {
                     if desk.demo { Text("DÉMO · Données fictives").foregroundStyle(Color.ice) }
@@ -145,6 +125,26 @@ struct Workspace: View {
                         Button("Hors ligne · Réessayer") { Task { await desk.refresh() } }.tint(.orange)
                     }
                 }.font(.caption.bold()).frame(maxWidth:.infinity).padding(7).background(Color.surface)
+            }
+            TabView(selection:$desk.tab) {
+                NavigationStack {
+                    Home()
+                        .toolbar {
+                            ToolbarItem(placement:.topBarTrailing) {
+                                Button { settings = true } label: {
+                                    Image(systemName:"person.crop.circle").accessibilityLabel("Réglages")
+                                }
+                            }
+                        }
+                }.tabItem { Label("Accueil",systemImage:"square.grid.2x2.fill") }.tag(0)
+                NavigationStack { EventsView() }
+                    .tabItem { Label("Événements",systemImage:"calendar") }.tag(1)
+                NavigationStack { PeopleView() }
+                    .tabItem { Label("Invités",systemImage:"person.2.fill") }.tag(2).badge(desk.count(.pending))
+                NavigationStack { ScannerView().id(desk.activeID) }
+                    .tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
+                NavigationStack { HistoryView() }
+                    .tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
             }
         }
         .alert("Eventy",isPresented:Binding(get:{ desk.message != nil },set:{ if !$0 { desk.message = nil } })) {
@@ -159,7 +159,7 @@ struct Workspace: View {
                         Text("Indiquez l’adresse HTTPS de votre propre site Eventy pour activer le partage des invitations et billets.").font(.footnote)
                     }
                     Section("Synchronisation") {
-                        if let date = desk.synced { LabeledContent("Dernière mise à jour",value:date.formatted()) }
+                        if let date = desk.synced { LabeledContent("Dernière mise à jour",value:date.eventyTime) }
                         Button("Actualiser") { Task { await desk.refresh() } }
                     }
                     Button(desk.demo ? "Quitter la démonstration" : "Se déconnecter",role:.destructive) {

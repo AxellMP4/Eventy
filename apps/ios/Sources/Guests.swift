@@ -50,7 +50,7 @@ struct PeopleView: View {
                                       systemImage:guest.ticketId == nil ? "person" : "ticket")
                                     .foregroundStyle(guest.status.color)
                                 Spacer()
-                                Text(guest.submittedAt,style:.date).foregroundStyle(.secondary)
+                                Text(guest.submittedAt,format:.dateTime.day().month().year()).foregroundStyle(.secondary)
                             }.font(.caption)
                             Text(guest.phone).font(.footnote).foregroundStyle(.secondary)
                         }.padding(.vertical,4)
@@ -130,9 +130,9 @@ struct GuestView: View {
                     Text(g.name).font(.title2.bold())
                     Text(g.status.label).foregroundStyle(g.status.color)
                     Text(g.phone)
-                    LabeledContent("Demande",value:g.submittedAt.formatted())
-                    if let date = g.reviewedAt { LabeledContent("Décision",value:date.formatted()) }
-                    if let date = g.usedAt { LabeledContent("Entrée",value:date.formatted()) }
+                    LabeledContent("Demande",value:g.submittedAt.eventyTime)
+                    if let date = g.reviewedAt { LabeledContent("Décision",value:date.eventyTime) }
+                    if let date = g.usedAt { LabeledContent("Entrée",value:date.eventyTime) }
                 }
                 if g.status == .pending && !e.archived {
                     Section("Décision") {
@@ -231,7 +231,7 @@ struct Composer: UIViewControllerRepresentable {
         return controller
     }
     func updateUIViewController(_ controller:MFMessageComposeViewController,context:Context) {}
-    final class Coordinator: NSObject, MFMessageComposeViewControllerDelegate {
+    @MainActor final class Coordinator: NSObject, @preconcurrency MFMessageComposeViewControllerDelegate {
         func messageComposeViewController(_ controller:MFMessageComposeViewController,didFinishWith result:MessageComposeResult) {
             controller.dismiss(animated:true)
         }

@@ -30,12 +30,12 @@ struct ScannerView: View {
                                 .font(.system(size:72))
                             Text(Entry.label(result.result)).font(.title.bold()).multilineTextAlignment(.center)
                             if let name = result.name { Text(name).font(.title3.bold()).foregroundStyle(.white) }
-                            if let date = result.usedAt { Text(date.formatted()).foregroundStyle(.white) }
+                            if let date = result.usedAt { Text(date.eventyTime).foregroundStyle(.white) }
                             if failed { Text("Aucune autorisation confirmée. Vérifiez le réseau et scannez à nouveau.") }
                         }.foregroundStyle(ok ? Color.mint : failed ? .orange : .red)
                             .frame(maxWidth:.infinity,minHeight:270).padding()
                             .background(Color.surface,in:RoundedRectangle(cornerRadius:26))
-                        Button("Scan suivant") { entry = nil; typed = "" }
+                        Button("Scan suivant") { entry = nil; typed = "" }.foregroundStyle(Color.ink)
                             .buttonStyle(.borderedProminent).controlSize(.large)
                     } else {
                         if desk.demo {

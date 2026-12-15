@@ -105,3 +105,9 @@ extension String {
         return value.count == 10 && value.first == "0" ? "+33" + value.dropFirst() : value
     }
 }
+
+extension Date {
+    var eventyTime: String {
+        formatted(.dateTime.day().month(.twoDigits).year().hour().minute().locale(Locale(identifier:"fr_FR")))
+    }
+}
