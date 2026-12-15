@@ -12,6 +12,7 @@ struct ScannerView: View {
     @State private var checking = false
     @State private var entry: Entry?
     @State private var typed = ""
+    @AppStorage("haptics") private var haptics = true
     var body: some View {
         ScrollView {
             VStack(spacing:Layout.gap) {
@@ -80,6 +81,10 @@ struct ScannerView: View {
             let granted = await AVCaptureDevice.requestAccess(for:.video)
             camera = granted && DataScannerViewController.isSupported && DataScannerViewController.isAvailable
             unavailable = !camera
+        }
+        .sensoryFeedback(trigger:entry?.result) { _, result in
+            guard haptics, let result else { return nil }
+            return result == "valid" ? .success : .warning
         }
         .onDisappear { camera = false; entry = nil; typed = "" }
     }

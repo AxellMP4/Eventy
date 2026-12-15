@@ -10,10 +10,11 @@ targets:
     sources: [Sources]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: fr.example.eventy
+        PRODUCT_BUNDLE_IDENTIFIER: fr.axellmp4.eventy
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Info.plist
         INFOPLIST_KEY_NSCameraUsageDescription: "Eventy utilise la caméra pour contrôler les billets QR à l’entrée."
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -27,7 +28,7 @@ targets:
       - target: Eventy
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: fr.example.eventy.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: fr.axellmp4.eventy.uitests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Eventy
         SWIFT_VERSION: "6.0"

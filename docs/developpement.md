@@ -60,6 +60,15 @@ Les mots de passe ci-dessus sont réservés au conteneur local jetable. Recréer
 
 Avant ouverture publique, ajouter la limitation de débit et la protection anti-abus, vérifier les obligations d’information et de conservation, la confidentialité des journaux, les sauvegardes et la restauration.
 
+### Limitation des demandes du portail
+
+Appliquer la migration `20261215100000_portal_limits.sql` avant de mettre en ligne cette version du portail. Elle conserve les appels existants à quatre paramètres. Le nouveau serveur envoie un cinquième paramètre, facultatif, pour limiter les demandes provenant de la même source.
+
+- Chaque événement accepte au plus 120 soumissions par fenêtre d’une minute, doublons compris. Le formulaire bloque aussi les robots qui remplissent le champ invisible.
+- Pour activer la limite de 15 soumissions par source et par événement sur une minute, choisir un en-tête contenant une seule adresse IP que le proxy impose et remplace systématiquement. Définir son nom dans `PORTAL_IP_HEADER` et une valeur aléatoire privée d’au moins 32 caractères dans `PORTAL_RATE_SECRET`. Sans proxy vérifié, laisser ces deux variables vides. Si un en-tête configuré manque ou contient une valeur invalide, le formulaire refuse la demande.
+- Seule une empreinte calculée par le serveur pour cet événement atteint le compteur PostgreSQL. La table privée ne reçoit ni numéro ni IP en clair. Les compteurs de plus de dix minutes sont purgés lors de la prochaine soumission réussie. La suppression de l’événement les efface également.
+- Ces seuils initiaux sont à ajuster aux volumes réels, particulièrement pour les réseaux Wi-Fi partagés. Sur l’hébergement retenu, tester la transmission de l’adresse et le retour à la normale avant d’ouvrir les inscriptions. Désactiver `DEMO_MODE` en production.
+
 ## iPhone
 
 Sur macOS avec Xcode 16 ou plus récent et XcodeGen, exécuter les commandes suivantes.
@@ -70,7 +79,17 @@ xcodegen generate
 open Eventy.xcodeproj
 ```
 
-Dans Xcode, sélectionner le schéma **Eventy**. Le bouton de démonstration est disponible en Debug. Les données en mémoire sont réinitialisées à chaque lancement. Une version Release n’inclut pas ce mode. Avant de signer pour un iPhone physique, choisir son équipe de développement et remplacer l’identifiant d’exemple.
+Dans Xcode, sélectionner le schéma **Eventy**. Le bouton de démonstration est disponible en Debug. Les données en mémoire sont réinitialisées à chaque lancement. Une version Release n’inclut pas ce mode.
+
+Pour signer `fr.axellmp4.eventy` sur un iPhone physique, choisir son équipe dans Xcode. Pour conserver ce choix à chaque génération, créer le fichier local `apps/ios/Signing.local.yml` avec le contenu suivant, remplacer la valeur par l’identifiant de l’équipe, puis utiliser `xcodegen generate --spec Signing.local.yml` dans `apps/ios`. Git ignore ce fichier.
+
+```yaml
+include:
+  - project.yml
+settings:
+  base:
+    DEVELOPMENT_TEAM: "IDENTIFIANT_EQUIPE"
+```
 
 L’URL et la clé publiable de l’instance Eventy sont configurées dans `Sources/Supabase.swift`. Pour utiliser son propre projet, remplacer ces deux valeurs ensemble. Ne jamais utiliser de clé secrète ou de clé de service dans l’application. Les RPC exposées sous `public` délèguent les contrôles à `eventy_api`. Chaque opération vérifie la désignation du compte et le propriétaire des données concernées.
 

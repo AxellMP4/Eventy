@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>qrcode.viewfinder</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Scanner un billet</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>scan</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>person.2</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Demandes en attente</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>pending</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>calendar.badge.plus</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Créer un événement</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>create</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>clock</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Derniers scans</string>
+			<key>UIApplicationShortcutItemType</key>
+			<string>activity</string>
+		</dict>
+	</array>
+</dict>
+</plist>

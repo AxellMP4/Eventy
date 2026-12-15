@@ -13,6 +13,14 @@ struct Event: Identifiable, Codable, Hashable {
     var registrationOpen = false
     var archived = false
 
+    func draftCopy(now: Date = .now) -> Event {
+        let start = startsAt > now ? startsAt : now.addingTimeInterval(86400)
+        let duration = endsAt.timeIntervalSince(startsAt)
+        return Event(name: String(name.prefix(92)) + " (copie)", venue: venue,
+                     startsAt: start, endsAt: start.addingTimeInterval(duration),
+                     capacity: capacity)
+    }
+
     var canScan: Bool { published && !archived && endsAt > .now }
     var open: Bool { canScan && registrationOpen && (deadline ?? startsAt) > .now }
     var state: String {

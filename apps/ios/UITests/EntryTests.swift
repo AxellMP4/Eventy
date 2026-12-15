@@ -1,6 +1,79 @@
 import XCTest
 
 final class EntryTests: XCTestCase {
+    #if targetEnvironment(simulator)
+    @MainActor func testHomeScreenShortcut() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Scanner"].waitForExistence(timeout:30))
+        XCUIDevice.shared.press(.home)
+        let home = XCUIApplication(bundleIdentifier:"com.apple.springboard")
+        let icons = home.icons.matching(identifier:"Eventy")
+        guard icons.firstMatch.waitForExistence(timeout:8),
+              let icon = icons.allElementsBoundByIndex.last(where: { $0.isHittable }) else {
+            throw XCTSkip("Icône Eventy absente de la page d’accueil courante du simulateur")
+        }
+        icon.press(forDuration:1.2)
+        let action = home.descendants(matching:.any).matching(NSPredicate(format:"label == %@", "Créer un événement")).firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout:8))
+        action.tap()
+        XCTAssertTrue(app.navigationBars["Nouvel événement"].waitForExistence(timeout:12))
+        app.buttons["Annuler"].firstMatch.tap()
+    }
+    #endif
+
+    @MainActor func testLongPressPreviews() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        let events = app.tabBars.buttons["Événements"]
+        XCTAssertTrue(events.waitForExistence(timeout:30))
+        events.tap()
+        app.buttons["event-card-Nuit Bleue"].firstMatch.press(forDuration:1.0)
+        let guests = app.buttons["Voir les invités"].firstMatch
+        XCTAssertTrue(guests.waitForExistence(timeout:6))
+        capture("Raccourcis")
+        guests.tap()
+        let camille = app.staticTexts["Camille Martin"].firstMatch
+        XCTAssertTrue(camille.waitForExistence(timeout:8))
+        camille.press(forDuration:1.0)
+        let open = app.buttons["Ouvrir la fiche"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout:6))
+        open.tap()
+        XCTAssertTrue(app.buttons["Accepter et créer le billet"].firstMatch.waitForExistence(timeout:8))
+    }
+
+    @MainActor func testPrivateCopyAndPeriods() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launch()
+        let month = app.buttons["30 jours"].firstMatch
+        XCTAssertTrue(month.waitForExistence(timeout:30))
+        month.tap()
+        XCTAssertTrue(month.isSelected)
+        app.buttons["Tout"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Tout"].firstMatch.isSelected)
+        app.tabBars.buttons["Événements"].tap()
+        app.buttons["Actions pour Nuit Bleue"].firstMatch.tap()
+        app.buttons["Dupliquer"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Nouvel événement"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.textFields.matching(NSPredicate(format:"value == %@", "Nuit Bleue (copie)")).firstMatch.exists)
+        XCTAssertEqual(app.switches["Publier l’événement"].firstMatch.value as? String, "0")
+        XCTAssertFalse(app.switches["Ouvrir les demandes"].firstMatch.isEnabled)
+        app.buttons["Enregistrer"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Actions pour Nuit Bleue (copie)"].firstMatch.waitForExistence(timeout:8))
+        app.tabBars.buttons["Accueil"].tap()
+        XCTAssertTrue(app.staticTexts["Nuit Bleue (copie)"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.staticTexts["BROUILLON"].exists)
+        XCTAssertTrue(app.staticTexts["Le Belvédère, Paris"].exists)
+        app.tabBars.buttons["Invités"].tap()
+        XCTAssertTrue(app.staticTexts["Aucune fiche"].waitForExistence(timeout:5))
+    }
+
     @MainActor func testEntry() {
         continueAfterFailure = false
         let app = XCUIApplication()

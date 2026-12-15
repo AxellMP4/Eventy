@@ -14,16 +14,30 @@ extension Status {
 
 struct PeopleView: View {
     @Environment(Desk.self) private var desk
+    @Binding var path: [UUID]
     @State private var query = ""
     @State private var add: Guest?
     @State private var all = false
-    @State private var byName = false
+    @State private var order = GuestOrder.recent
+    private enum GuestOrder: String, CaseIterable {
+        case recent = "Récents"
+        case name = "Nom de A à Z"
+        case status = "Statut"
+    }
     private var rows: [Guest] {
         let list = (all ? desk.data.guests : desk.people).filter { g in
             (desk.filter == nil || g.status == desk.filter) &&
             (query.isEmpty || g.name.localizedStandardContains(query) || g.phone.contains(query.normalizedPhone))
         }
-        return byName ? list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } : list
+        switch order {
+        case .recent: return list.sorted { $0.submittedAt > $1.submittedAt }
+        case .name: return list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case .status:
+            return list.sorted { first, second in
+                if first.status == second.status { return first.submittedAt > second.submittedAt }
+                return (Status.allCases.firstIndex(of:first.status) ?? 0) < (Status.allCases.firstIndex(of:second.status) ?? 0)
+            }
+        }
     }
     var body: some View {
         ScrollView {
@@ -38,9 +52,11 @@ struct PeopleView: View {
                             ForEach(Status.allCases,id:\.self) { s in Button(s.label) { desk.filter = s } }
                         } label: { Label(desk.filter?.label ?? "Tous les statuts",systemImage:"line.3.horizontal.decrease") }
                         Spacer()
-                        Button { byName.toggle() } label: {
-                            Label(byName ? "A → Z" : "Récents",systemImage:"arrow.up.arrow.down")
-                        }
+                        Menu {
+                            Picker("Trier par",selection:$order) {
+                                ForEach(GuestOrder.allCases,id:\.self) { Text($0.rawValue).tag($0) }
+                            }
+                        } label: { Label(order.rawValue,systemImage:"arrow.up.arrow.down") }
                     }.font(.subheadline.weight(.medium)).frame(minHeight:44).padding(.horizontal,4)
                     let matches = rows
                     if matches.isEmpty { ContentUnavailableView("Aucune fiche",systemImage:"person.2",description:Text("Modifiez les filtres ou ajoutez un invité.")) }
@@ -48,6 +64,21 @@ struct PeopleView: View {
                         NavigationLink(value:guest.id) {
                             GuestRow(guest:guest,eventName:all ? desk.data.events.first { $0.id == guest.eventId }?.name : nil)
                         }.buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Ouvrir la fiche",systemImage:"person.text.rectangle") { path = [guest.id] }
+                            Button("Voir l’événement",systemImage:"calendar") { desk.select(guest.eventId) }
+                            Button("Même statut",systemImage:"line.3.horizontal.decrease") {
+                                query = ""
+                                desk.filter = guest.status
+                            }
+                            Button("Scans de l’événement",systemImage:"clock") {
+                                desk.scansOnly = true
+                                desk.select(guest.eventId,tab:4)
+                            }
+                        } preview: {
+                            GuestRow(guest:guest,eventName:desk.data.events.first { $0.id == guest.eventId }?.name)
+                                .frame(width:300).preferredColorScheme(.dark)
+                        }
                     }
                 }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
@@ -212,6 +243,7 @@ struct GuestView: View {
                 if !desk.demo, let base = URL.portal(portal),
                    let url = URL(string:base.appending(path:"billet").absoluteString+"#"+code) {
                     ShareLink(item:url) { Label("Partager le billet",systemImage:"square.and.arrow.up") }
+                    CopyLinkButton(url:url, label:"Copier le lien du billet", personal:true)
                     Button("Préparer un SMS") { sms = true }.disabled(!MFMessageComposeViewController.canSendText())
                         .sheet(isPresented:$sms) { Composer(phone:guest.phone,url:url).ignoresSafeArea() }
                 } else if !desk.demo {

@@ -305,3 +305,56 @@ test("Un événement archivé ferme le lien et le scanner", async () => {
     /permission denied/,
   );
 });
+
+test("Limites du portail concurrentes, isolées et temporaires", async () => {
+  const a = await event(),
+    b = await event();
+  const key = "a".repeat(64);
+  const submit = (e, source = key) =>
+    as(
+      "invitation_portal",
+      "select request_seat($1,'Marie','Test','+33600000001',$2)",
+      [e.slug, source],
+    );
+  const attempts = await Promise.allSettled(
+    Array.from({ length: 16 }, () => submit(a)),
+  );
+  assert.equal(attempts.filter((r) => r.status === "fulfilled").length, 15);
+  assert.match(
+    attempts.find((r) => r.status === "rejected").reason.message,
+    /rate_limited/,
+  );
+  await submit(b);
+  await submit(a, "b".repeat(64));
+  await assert.rejects(submit(a, "incorrect"), /invalid_source/);
+  await assert.rejects(
+    as("invitation_portal", "select * from eventy_private.request_windows"),
+    /permission denied/,
+  );
+  await assert.rejects(
+    as(
+      "invitation_portal",
+      "select eventy_private.request_seat($1,'Marie','Test','+33600000001')",
+      [a.slug],
+    ),
+    /permission denied/,
+  );
+  await pool.query(
+    "update eventy_private.request_windows set attempts=120 where event_id=$1 and bucket='event'",
+    [a.id],
+  );
+  await assert.rejects(request(a), /rate_limited/);
+  await pool.query(
+    "update eventy_private.request_windows set opened_at=now()-interval '61 seconds' where event_id=$1",
+    [a.id],
+  );
+  await submit(a);
+  assert.equal(
+    (
+      await row("select count(*)::int as n from guests where event_id=$1", [
+        a.id,
+      ])
+    ).n,
+    1,
+  );
+});

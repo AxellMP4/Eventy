@@ -2,9 +2,27 @@
 
 Ces captures viennent d’un test de l’application SwiftUI sur un simulateur iPhone. Les données sont fictives et le QR de démonstration n’ouvre aucun accès réel.
 
+## Ouvrir Eventy
+
+Le logo 🦅 sur fond noir est entouré d’un halo pastel. Au lancement, un toucher permet de passer la diffusion de couleurs. L’option iOS **Réduire les animations** remplace l’effet par un bref fondu. Le retour depuis Messages ou une autre app ne relance pas l’introduction si Eventy est toujours en mémoire.
+
+| Maintenir le doigt sur… | Actions proposées |
+|---|---|
+| L’icône Eventy | Scanner, consulter les demandes en attente, créer un événement ou retrouver les derniers scans après connexion |
+| Le bandeau d’accueil | Modifier l’événement, consulter les demandes ou les scans |
+| Une carte d’événement | Prévisualiser, ouvrir, afficher les invités, scanner si le contrôle est ouvert, modifier ou dupliquer |
+| Une ligne d’invité | Prévisualiser la fiche, l’ouvrir, retrouver l’événement, filtrer par statut ou consulter les scans de l’événement |
+| Le graphique | Choisir les inscriptions ou entrées et la période |
+
+Les retours haptiques ajoutés par Eventy peuvent être désactivés dans **Réglages → Interactions**. Les menus système suivent les réglages d’iOS.
+
+<img src="iphone/raccourcis.png" width="300" alt="Aperçu de la carte Nuit Bleue et actions accessibles par appui prolongé">
+
 ## Piloter un événement
 
-Les deux jauges mesurent le remplissage et les entrées. Touchez une jauge pour retrouver les fiches acceptées ou les scans. Le sélecteur au-dessus du graphique permet de comparer les inscriptions et les entrées sur les sept derniers jours. Faites glisser un doigt pour lire la valeur d’une journée.
+Les deux jauges mesurent le remplissage et les entrées. Touchez une jauge pour retrouver les fiches acceptées ou les scans. Choisissez les inscriptions ou les entrées, puis la période de 7 jours, 30 jours ou la totalité de l’historique disponible. Faites glisser un doigt pour lire une valeur. Au-delà de 60 jours, chaque point regroupe plusieurs journées. Les compteurs reposent sur les fiches présentes et les billets actifs ou utilisés encore associés à ces fiches.
+
+Pour préparer une nouvelle date, ouvrez le menu **…** de la carte dans **Événements**, puis **Dupliquer**. Vérifiez les horaires avant d’enregistrer. La copie reprend le lieu, la durée et la capacité, avec un nouveau lien. Elle démarre sans invité, billet ni date limite personnalisée. La publication et les demandes restent désactivées par défaut.
 
 | Vue d’ensemble | Événements | Activité |
 |---|---|---|

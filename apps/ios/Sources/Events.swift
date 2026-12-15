@@ -29,6 +29,17 @@ struct Home: View {
                                 .foregroundStyle(.white).frame(width:44,height:44)
                         }.accessibilityLabel("Modifier l’événement").padding(9)
                     }
+                    .contextMenu {
+                        Button("Modifier l’événement",systemImage:"pencil") { edit = e }
+                        Button("Demandes en attente",systemImage:"person.2") {
+                            desk.filter = .pending
+                            desk.tab = 2
+                        }
+                        Button("Derniers scans",systemImage:"clock") {
+                            desk.scansOnly = true
+                            desk.tab = 4
+                        }
+                    }
                     gauges(e).id(e.id)
                     decisions
                     Trend(people:desk.people).id(e.id)
@@ -41,10 +52,16 @@ struct Home: View {
                         Spacer()
                         if let cap = e.capacity { Text("\(max(0,cap-desk.count(.accepted))) places libres") }
                     }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                    if e.published && !desk.demo {
+                    if e.published && !e.archived && e.endsAt > .now && !desk.demo {
                         if let url = URL.portal(portal) {
-                            ShareLink(item:url.appending(path:"i/"+e.slug.uuidString.lowercased())) {
-                                Label("Partager l’invitation",systemImage:"square.and.arrow.up").frame(maxWidth:.infinity,minHeight:44)
+                            let invitation = url.appending(path:"i/"+e.slug.uuidString.lowercased())
+                            HStack {
+                                ShareLink(item:invitation) {
+                                    Label("Partager l’invitation",systemImage:"square.and.arrow.up")
+                                        .frame(maxWidth:.infinity,minHeight:44)
+                                }
+                                CopyLinkButton(url:invitation, label:"Copier le lien d’invitation")
+                                    .labelStyle(.iconOnly)
                             }
                         } else { Text("Configurez le portail dans Réglages pour partager le lien.").font(.footnote).foregroundStyle(.secondary) }
                     }
@@ -118,9 +135,20 @@ struct EventsView: View {
     @State private var archived = false
     @State private var editor: Event?
     @State private var creating = false
+    @State private var order = EventOrder.chronological
+    private enum EventOrder: String, CaseIterable {
+        case chronological = "Date croissante"
+        case recent = "Date décroissante"
+        case name = "Nom de A à Z"
+    }
     private var rows: [Event] {
-        desk.data.events.filter { e in
+        let matches = desk.data.events.filter { e in
             e.archived == archived && (query.isEmpty || (e.name+" "+e.venue).localizedStandardContains(query))
+        }
+        switch order {
+        case .chronological: return matches.sorted { $0.startsAt < $1.startsAt }
+        case .recent: return matches.sorted { $0.startsAt > $1.startsAt }
+        case .name: return matches.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         }
     }
     var body: some View {
@@ -131,31 +159,65 @@ struct EventsView: View {
                     Text("Événements").tag(false)
                     Text("Archives").tag(true)
                 }.pickerStyle(.segmented)
-                if rows.isEmpty {
+                let matches = rows
+                if matches.isEmpty {
                     if desk.data.events.isEmpty { EmptyEvents() }
                     else { ContentUnavailableView("Aucun résultat",systemImage:"calendar") }
                 }
-                ForEach(rows) { e in
+                ForEach(matches) { e in
                     VStack(spacing:0) {
                         Button { desk.select(e.id) } label: {
                             EventHero(event:e,compact:true)
                         }.buttonStyle(.plain)
+                            .accessibilityIdentifier("event-card-"+e.name)
                         HStack(spacing:10) {
                             let guests = desk.data.guests.filter { $0.eventId == e.id }
                             Label("\(guests.filter{$0.status == .accepted}.count) acceptés",systemImage:"person.2").foregroundStyle(Color.ice)
                             Label("\(guests.filter{$0.status == .pending}.count) en attente",systemImage:"clock").foregroundStyle(.orange)
                             Spacer(minLength:0)
-                            Button { creating = false; editor = e } label: {
-                                Image(systemName:"pencil").font(.body).frame(width:44,height:48).accessibilityLabel("Modifier "+e.name)
-                            }
+                            Menu {
+                                actions(for:e)
+                            } label: {
+                                Image(systemName:"ellipsis.circle").font(.title3).frame(width:44,height:48)
+                            }.accessibilityLabel("Actions pour "+e.name)
                         }.font(.caption.weight(.medium)).padding(.leading,16).padding(.trailing,6)
                     }.panel()
+                    .contextMenu {
+                        actions(for:e)
+                    } preview: {
+                        EventHero(event:e,compact:true).frame(width:300).preferredColorScheme(.dark)
+                    }
                 }
             }.padding(.horizontal,Layout.margin).padding(.vertical,12)
         }.eventyPage("Événements").scrollDismissesKeyboard(.interactively)
         .refreshable { await desk.refresh() }
-        .toolbar { Button { creating = true; editor = Event() } label: { Label("Créer",systemImage:"plus") } }
+        .toolbar {
+            ToolbarItem(placement:.topBarLeading) {
+                Menu("Trier les événements",systemImage:"arrow.up.arrow.down") {
+                    Picker("Trier par",selection:$order) {
+                        ForEach(EventOrder.allCases,id:\.self) { Text($0.rawValue).tag($0) }
+                    }
+                }
+            }
+            ToolbarItem(placement:.topBarTrailing) {
+                Button("Créer",systemImage:"plus") { creating = true; editor = Event() }
+            }
+        }
         .sheet(item:$editor) { EventEditor(event:$0,new:creating) }
+    }
+
+    @ViewBuilder private func actions(for event:Event) -> some View {
+        Button("Ouvrir",systemImage:"calendar") { desk.select(event.id) }
+        Button("Voir les invités",systemImage:"person.2") { desk.select(event.id,tab:2) }
+        if event.canScan {
+            Button("Scanner un billet",systemImage:"qrcode.viewfinder") { desk.select(event.id,tab:3) }
+        }
+        Divider()
+        Button("Modifier",systemImage:"pencil") { creating = false; editor = event }
+        Button("Dupliquer",systemImage:"plus.square.on.square") {
+            creating = true
+            editor = event.draftCopy()
+        }
     }
 }
 

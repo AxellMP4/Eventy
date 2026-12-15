@@ -4,13 +4,23 @@
 
 **Une invitation partageable, une décision privée.** Le visiteur fait sa demande sur le web. L’organisateur garde la main sur chaque billet depuis son iPhone.
 
-[Galerie iPhone](docs/iphone.md) · [Scénario Nuit Bleue](docs/nuit-bleue.md) · [Installation](docs/developpement.md) · [Sécurité](SECURITY.md)
+[Suivi des huit phases](docs/suivi.html) · [Galerie iPhone](docs/iphone.md) · [Scénario Nuit Bleue](docs/nuit-bleue.md) · [Installation](docs/developpement.md) · [Sécurité](SECURITY.md)
 
 <p>
   <img src="docs/iphone/accueil.png" width="31%" alt="Vue d’ensemble et jauges">
   <img src="docs/iphone/evenements.png" width="31%" alt="Événements">
   <img src="docs/iphone/invites.png" width="31%" alt="Gestion des invités">
 </p>
+
+## Avancement du 15 décembre 2026
+
+Pour filtrer les travaux par phase et par état, ouvrir [le tableau de suivi](docs/suivi.html) dans un navigateur depuis le dépôt téléchargé. GitHub affiche le code source du fichier HTML.
+
+| État | Périmètre |
+|---|---|
+| Fait | Installation sur iPhone, connexion, brouillon privé, duplication, tri, statistiques, halo pastel et introduction. Tests locaux des accès et du portail. |
+| En cours | Raccourcis et retours haptiques, préparation du déploiement, limites des demandes et vérifications sur appareil. |
+| À faire | URL publique, synchronisation Realtime, caméra et SMS en conditions réelles, personnalisation des formulaires et essais de restauration. |
 
 ## Essayer l’app iPhone
 
@@ -26,9 +36,9 @@ Choisir le schéma **Eventy**, un simulateur iPhone et **Run**. En configuration
 
 | Onglet | Fonctions disponibles |
 |---|---|
-| Accueil | Bandeau illustré, jauges animées, graphique interactif sur sept jours et activité récente |
-| Événements | Création, modification, brouillon, publication, clôture, archives et suppression |
-| Invités | Recherche, filtres, ajout manuel, décision, QR, renouvellement, révocation et préparation d’un SMS |
+| Accueil | Bandeau illustré, jauges animées, graphique interactif sur 7 jours, 30 jours ou toute la période et activité récente |
+| Événements | Création, modification, duplication en brouillon, tri, publication, clôture, archives et suppression |
+| Invités | Recherche, tri par date, nom ou statut, filtres, ajout manuel, décision, QR, renouvellement, révocation et préparation d’un SMS |
 | Scanner | Lecture QR avec VisionKit, saisie du lien en secours, validation atomique et refus d’un second passage |
 | Activité | Historique récent de l’événement avec filtre sur les scans |
 

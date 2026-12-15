@@ -45,7 +45,12 @@ struct Dial: View {
 private struct Sample: Identifiable, Equatable {
     let id: Int
     let date: Date
+    let end: Date
     let count: Int
+    var caption: String {
+        let format = Date.FormatStyle.dateTime.day().month(.abbreviated).year().locale(Locale(identifier:"fr_FR"))
+        return date == end ? date.formatted(format) : date.formatted(format) + " – " + end.formatted(format)
+    }
 }
 
 struct Trend: View {
@@ -55,15 +60,34 @@ struct Trend: View {
     @State private var selected: Int?
     @State private var visible = false
     private var tint: Color { scans ? .mint : .ice }
-    // Sept jours civils, y compris les jours sans enregistrement.
+    @State private var period = Period.week
+    @AppStorage("haptics") private var haptics = true
+    private enum Period: String, CaseIterable {
+        case week = "7 jours"
+        case month = "30 jours"
+        case all = "Tout"
+    }
+
     private var series: [Sample] {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for:.now)
         let dates = scans ? people.compactMap(\.usedAt) : people.map(\.submittedAt)
-        let counts = Dictionary(grouping:dates) { calendar.startOfDay(for:$0) }.mapValues(\.count)
-        return (0...6).map { i in
-            let date = calendar.date(byAdding:.day,value:i-6,to:today) ?? today
-            return Sample(id:i,date:date,count:counts[date] ?? 0)
+        let earliest = calendar.startOfDay(for:dates.min() ?? today)
+        let span = max(1, (calendar.dateComponents([.day],from:earliest,to:today).day ?? 0) + 1)
+        let days = period == .week ? 7 : period == .month ? 30 : span
+        // Pour un historique long, regrouper les dates en 60 intervalles au maximum.
+        let width = (days + 59) / 60
+        let count = (days + width - 1) / width
+        let start = calendar.date(byAdding:.day,value:1-days,to:today) ?? today
+        var totals = Array(repeating:0,count:count)
+        for date in dates where date >= start && date <= .now {
+            let day = calendar.dateComponents([.day],from:start,to:calendar.startOfDay(for:date)).day ?? 0
+            if totals.indices.contains(day / width) { totals[day / width] += 1 }
+        }
+        return totals.indices.map { index in
+            let date = calendar.date(byAdding:.day,value:index * width,to:start) ?? start
+            let end = calendar.date(byAdding:.day,value:min(days,(index+1)*width)-1,to:start) ?? date
+            return Sample(id:index,date:date,end:end,count:totals[index])
         }
     }
     var body: some View {
@@ -74,10 +98,10 @@ struct Trend: View {
                 VStack(alignment:.leading,spacing:3) {
                     Text(scans ? "Entrées" : "Inscriptions").font(.headline)
                     if let point {
-                        Text("\(point.date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier:"fr_FR")))) · \(point.count)")
+                        Text("\(point.caption) · \(point.count)")
                             .font(.caption).foregroundStyle(tint)
                     } else {
-                        Text("\(points.reduce(0) { $0 + $1.count }) sur les 7 derniers jours")
+                        Text("\(points.reduce(0) { $0 + $1.count }) sur la période")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -87,18 +111,35 @@ struct Trend: View {
                     Image(systemName:"qrcode.viewfinder").accessibilityLabel("Entrées").tag(true)
                 }.pickerStyle(.segmented).frame(width:106)
             }
+            Picker("Période",selection:$period) {
+                ForEach(Period.allCases,id:\.self) { Text($0.rawValue).tag($0) }
+            }.pickerStyle(.segmented)
             plot(points)
                 .frame(height:105)
                 .mask(alignment:.leading) { Rectangle().scaleEffect(x:visible || staticMotion ? 1 : 0,y:1,anchor:.leading) }
                 .animation(staticMotion ? nil : .easeOut(duration:0.7),value:visible)
                 .animation(staticMotion ? nil : .smooth(duration:0.38),value:points)
         }.padding(17).panel()
+        .contextMenu {
+            Button("Inscriptions",systemImage:"person.2") { scans = false }
+            Button("Entrées",systemImage:"qrcode.viewfinder") { scans = true }
+            Divider()
+            ForEach(Period.allCases,id:\.self) { range in
+                Button(range.rawValue,systemImage:range == period ? "checkmark" : "calendar") { period = range }
+            }
+        }
+        .sensoryFeedback(.selection,trigger:selected) { _, value in value != nil && haptics }
+        .sensoryFeedback(.selection,trigger:period) { _,_ in haptics }
         .onAppear { visible = true }
         .onChange(of:scans) { selected = nil }
+        .onChange(of:period) { selected = nil }
+        .onChange(of:points.first?.date) { selected = nil }
     }
 
     private func plot(_ points:[Sample]) -> some View {
         let top = max(1,points.map(\.count).max() ?? 1)
+        let last = points.count - 1
+        let ticks = last < 7 ? Array(0...last) : (0...3).map { $0 * last / 3 }
         return Chart {
             ForEach(points) { sample in
                 AreaMark(x:.value("Jour",sample.id),y:.value("Nombre",sample.count))
@@ -107,9 +148,9 @@ struct Trend: View {
                 LineMark(x:.value("Jour",sample.id),y:.value("Nombre",sample.count))
                     .interpolationMethod(.monotone)
                     .lineStyle(StrokeStyle(lineWidth:2.5,lineCap:.round)).foregroundStyle(tint)
-                    .accessibilityLabel(Text(sample.date,format:.dateTime.weekday(.wide).day()))
+                    .accessibilityLabel(Text(sample.caption))
                     .accessibilityValue(Text(String(sample.count)))
-                if selected == sample.id || (selected == nil && sample.id == 6) {
+                if selected == sample.id || (selected == nil && sample.id == last) {
                     PointMark(x:.value("Jour",sample.id),y:.value("Nombre",sample.count)).foregroundStyle(tint).symbolSize(50)
                 }
             }
@@ -117,13 +158,19 @@ struct Trend: View {
                 RuleMark(x:.value("Jour choisi",selected)).foregroundStyle(tint.opacity(0.45))
             }
         }
-        .chartXScale(domain:0...6,range:.plotDimension(startPadding:16,endPadding:16))
+        .chartXScale(domain:0...max(1,last),range:.plotDimension(startPadding:16,endPadding:16))
         .chartYScale(domain:0...top,range:.plotDimension(startPadding:5,endPadding:7))
         .chartXSelection(value:$selected)
         .chartXAxis {
-            AxisMarks(values:Array(0...6)) { value in
+            AxisMarks(values:ticks) { value in
                 if let i = value.as(Int.self), points.indices.contains(i) {
-                    AxisValueLabel { Text(points[i].date,format:.dateTime.weekday(.abbreviated)).font(.caption2) }
+                    AxisValueLabel {
+                        if period == .week {
+                            Text(points[i].date,format:.dateTime.weekday(.abbreviated)).font(.caption2)
+                        } else {
+                            Text(points[i].date,format:.dateTime.day().month(.twoDigits)).font(.caption2)
+                        }
+                    }
                 }
             }
         }

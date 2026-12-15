@@ -13,6 +13,7 @@ import SwiftUI
     var expired = false
     var busy = false
     var synced: Date?
+    private(set) var completedChanges = 0
     private var revision = 0
 
     init(_ repo: any Repository, demo: Bool = false) {
@@ -49,6 +50,7 @@ import SwiftUI
         defer { busy = false }
         do {
             try await operation()
+            completedChanges += 1
             do { apply(try await source.load()) }
             catch is SessionExpired { expired = true }
             catch { stale = true; message = "Modification enregistrée. Actualisation impossible." }

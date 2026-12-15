@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct EventyApp: App {
+    @UIApplicationDelegateAdaptor(EventyDelegate.self) private var delegate
     var body: some Scene {
         WindowGroup {
             Root().environment(\.locale,Locale(identifier:"fr_FR")).preferredColorScheme(.dark).tint(.ice)
@@ -16,6 +17,7 @@ extension Color {
 }
 
 struct Root: View {
+    @State private var introducing = ShortcutInbox.shared.pending == nil
     @State private var desk: Desk?
     @State private var email = ""
     @State private var password = ""
@@ -24,7 +26,7 @@ struct Root: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        Group {
+        ZStack {
             if let desk {
                 Workspace(desk:desk) { close(desk) }
                     .environment(desk)
@@ -72,6 +74,13 @@ struct Root: View {
                 }
             }
         }
+        .allowsHitTesting(!introducing)
+        .accessibilityHidden(introducing)
+        .overlay {
+            if introducing {
+                LaunchBloom { introducing = false }
+            }
+        }
         .overlay {
             if phase == .background { Color.ink.ignoresSafeArea().overlay(Image("Emblem").resizable().frame(width:84,height:84)) }
         }
@@ -113,6 +122,9 @@ struct Workspace: View {
     @Bindable var desk: Desk
     let logout: () -> Void
     @State private var settings = false
+    @State private var newEvent = false
+    @State private var guestPath: [UUID] = []
+    @AppStorage("haptics") private var haptics = true
     @AppStorage("portal") private var portal = ""
 
     var body: some View {
@@ -139,14 +151,33 @@ struct Workspace: View {
                 }.tabItem { Label("Accueil",systemImage:"square.grid.2x2.fill") }.tag(0)
                 NavigationStack { EventsView() }
                     .tabItem { Label("Événements",systemImage:"calendar") }.tag(1)
-                NavigationStack { PeopleView() }
+                NavigationStack(path:$guestPath) { PeopleView(path:$guestPath) }
                     .tabItem { Label("Invités",systemImage:"person.2.fill") }.tag(2).badge(desk.count(.pending))
                 NavigationStack { ScannerView().id(desk.activeID) }
                     .tabItem { Label("Scanner",systemImage:"qrcode.viewfinder") }.tag(3)
                 NavigationStack { HistoryView() }
                     .tabItem { Label("Activité",systemImage:"clock.fill") }.tag(4)
             }
+            .sensoryFeedback(.selection,trigger:desk.tab) { _,_ in haptics }
+            .sensoryFeedback(.success,trigger:desk.completedChanges) { _,_ in haptics }
         }
+        .onChange(of:ShortcutInbox.shared.pending,initial:true) { _, command in
+            guard let command else { return }
+            ShortcutInbox.shared.pending = nil
+            settings = false
+            switch command {
+            case .scan: desk.tab = 3
+            case .pending:
+                guestPath = []
+                desk.filter = .pending
+                desk.tab = 2
+            case .create: newEvent = true
+            case .activity:
+                desk.scansOnly = true
+                desk.tab = 4
+            }
+        }
+        .sheet(isPresented:$newEvent) { EventEditor(event:Event(),new:true) }
         .alert("Eventy",isPresented:Binding(get:{ desk.message != nil },set:{ if !$0 { desk.message = nil } })) {
             Button("Fermer",role:.cancel) {}
         } message: { Text(desk.message ?? "") }
@@ -161,6 +192,11 @@ struct Workspace: View {
                     Section("Synchronisation") {
                         if let date = desk.synced { LabeledContent("Dernière mise à jour",value:date.eventyTime) }
                         Button("Actualiser") { Task { await desk.refresh() } }
+                    }
+                    Section("Interactions") {
+                        Toggle("Retours haptiques",isOn:$haptics)
+                        Text("Maintenez le doigt sur une carte, une fiche ou le graphique pour afficher ses raccourcis.")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                     Button(desk.demo ? "Quitter la démonstration" : "Se déconnecter",role:.destructive) {
                         settings = false
