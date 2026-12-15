@@ -1,0 +1,20 @@
+import { notFound } from "next/navigation";
+import Invitation, { type EventDetails } from "../../Invitation";
+import { isSlug, portal } from "../../database";
+
+export const dynamic = "force-dynamic";
+
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  if (!isSlug(slug)) notFound();
+  const { rows } = await portal().query<EventDetails>(
+    "select * from public.invitation($1)",
+    [slug],
+  );
+  if (!rows[0]) notFound();
+  return <Invitation event={rows[0]} slug={slug} />;
+}

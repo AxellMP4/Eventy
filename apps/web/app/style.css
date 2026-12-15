@@ -1,0 +1,199 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  font:
+    16px/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  background: #080b11;
+  color: #f6f7fa;
+}
+body {
+  margin: 0;
+}
+main {
+  width: min(100% - 44px, 960px);
+  margin: auto;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 32px 0;
+}
+.banner {
+  font-size: 0.85rem;
+  color: #bac2d0;
+  margin-bottom: 18px;
+}
+article {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 45% 55%;
+  border: 1px solid #29313e;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #10141c;
+  box-shadow: 0 24px 80px #0006;
+}
+.cover {
+  background: #101f44 url(/nuit.svg) center 48% / cover;
+  min-height: 540px;
+}
+.content {
+  align-self: center;
+  padding: clamp(28px, 5vw, 62px);
+}
+header,
+dt {
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  font-size: 0.73rem;
+  text-transform: uppercase;
+  color: #b1d5ff;
+}
+header span {
+  font-size: 1.2rem;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+h1,
+h2 {
+  font-weight: 400;
+  line-height: 1.07;
+  letter-spacing: -0.05em;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-family: Georgia, serif;
+  font-size: clamp(3rem, 5.6vw, 4.7rem);
+  margin: 18px 0 32px;
+}
+h2 {
+  font-size: 1.65rem;
+  letter-spacing: -0.02em;
+  color: #adcfff;
+}
+dl {
+  margin: 0 0 34px;
+  border-top: 1px solid #303846;
+}
+dl div {
+  padding: 16px 0;
+  border-bottom: 1px solid #303846;
+}
+dt {
+  font-size: 0.66rem;
+  color: #a6b0be;
+}
+dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 1.04rem;
+}
+dd:first-letter {
+  text-transform: uppercase;
+}
+p {
+  color: #c1cbd9;
+}
+.note {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #b0bbca;
+  margin: 14px 0 0;
+}
+button,
+input {
+  font: inherit;
+  width: 100%;
+  border: 0;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+button {
+  background: #b3d6ff;
+  color: #071a34;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover {
+  background: #d1e6ff;
+}
+button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+button span {
+  margin-left: 10px;
+  font-size: 1.22rem;
+}
+.back,
+.back:hover {
+  background: none;
+  color: #b9d8ff;
+  margin-top: 6px;
+}
+input {
+  background: #090d14;
+  color: white;
+  border: 1px solid #3a4454;
+  margin: 6px 0 14px;
+  min-width: 0;
+  font-size: 1rem;
+}
+label {
+  font-size: 0.88rem;
+  color: #d9e3f0;
+  min-width: 0;
+}
+form .note {
+  margin: 0 0 18px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+[role="alert"] {
+  color: #ffb5a8;
+}
+:focus-visible {
+  outline: 3px solid #79aaff;
+  outline-offset: 3px;
+}
+@media (max-width: 740px) {
+  main {
+    width: min(100% - 24px, 490px);
+    padding: 16px 0;
+    justify-content: flex-start;
+  }
+  article {
+    display: block;
+    border-radius: 20px;
+  }
+  .cover {
+    min-height: 0;
+    height: clamp(175px, 50vw, 260px);
+    background-position: 50% 45%;
+  }
+  .content {
+    padding: 24px;
+  }
+  h1 {
+    margin: 12px 0 20px;
+  }
+  dl {
+    margin-bottom: 22px;
+  }
+  dl div {
+    padding: 12px 0;
+  }
+  .banner {
+    margin-bottom: 12px;
+  }
+}

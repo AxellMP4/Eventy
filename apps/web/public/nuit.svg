@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 720" preserveAspectRatio="xMidYMid slice">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#020718"/><stop offset=".34" stop-color="#0e3583"/>
+   <stop offset=".61" stop-color="#649ffe"/><stop offset=".72" stop-color="#e4d7ed"/><stop offset="1" stop-color="#35386f"/>
+  </linearGradient>
+  <linearGradient id="water" x2="0" y2="1">
+   <stop stop-color="#7eabfa"/><stop offset=".3" stop-color="#254ea3"/><stop offset="1" stop-color="#040d29"/>
+  </linearGradient>
+  <radialGradient id="aura"><stop stop-color="#e6fcff" stop-opacity=".85"/><stop offset="1" stop-color="#549efe" stop-opacity="0"/></radialGradient>
+  <path id="spark" fill="#ecf8ff" d="M0-8Q.5-.5 6 0Q.5.5 0 8Q-.5.5-6 0Q-.5-.5 0-8"/>
+  <pattern id="stars" width="147" height="180" patternUnits="userSpaceOnUse" fill="#ddf0ff">
+    <circle cx="36" cy="58" r="1"/><circle cx="52" cy="81" r=".6"/><circle cx="15" cy="98" r=".7"/>
+    <circle cx="119" cy="130" r="1.2"/><circle cx="66" cy="151" r=".8"/><circle cx="99" cy="16" r=".7"/>
+  </pattern>
+  <filter id="grain"><feTurbulence baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H480V720H0z"/>
+ <path fill="url(#stars)" opacity=".7" d="M0 0H480V370H0z"/>
+ <circle cx="242" cy="300" r="177" fill="url(#aura)"/>
+ <circle cx="242" cy="300" r="61" fill="#f3f8ff"/>
+ <use href="#spark" x="85" y="214"/><use href="#spark" x="305" y="104"/><use href="#spark" x="394" y="258"/>
+ <path stroke="#d3eeff" opacity=".65" d="m140 142 47-49"/>
+ <path fill="#496bbf" d="M0 390 67 368 128 394 173 388 202 402 248 411 309 393 350 370 372 374 480 323V500H0Z"/>
+ <path fill="#21458f" d="M0 319Q79 335 138 390T314 443L480 389V500H0Z"/>
+ <path fill="#112d69" d="M480 292Q429 317 395 369T231 453H480Z"/>
+ <path fill="url(#water)" d="M0 448H480V720H0Z"/>
+ <path fill="none" stroke="#e2ecfe" stroke-linecap="round" opacity=".7" stroke-width="2" d="M197 450h77m-56 4h62m-53 4h28m-51 5h53m-28 3h49m-72 7h49m-38 5h19m11 1h22m-44 6h37m-55 6h40m-23 7h42m-54 7h26m-12 9h33m-16 9h33m-63 7h37m-20 11h29m-49 14h41m-7 12h26m-60 12h20m2 19h27m-41 18h38"/>
+ <path fill="#0b1c46" d="M0 362Q49 374 105 424T210 455L0 473Z"/>
+ <path fill="#071533" d="M480 373Q448 386 409 433T295 470L480 488Z"/>
+ <path fill="#030b22" d="M0 497 59 519 100 554 132 568 171 601 0 623ZM480 520 422 544 391 581 322 615 304 640 480 675Z"/>
+ <path fill="#010718" d="M0 604Q77 622 166 680L237 720H0ZM480 633 422 641 286 720H480Z"/>
+ <path filter="url(#grain)" opacity=".09" d="M0 0H480V720H0z"/>
+</svg>

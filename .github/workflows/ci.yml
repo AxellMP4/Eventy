@@ -1,0 +1,62 @@
+name: Vérifications Eventy
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  web-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: evenements_test
+          POSTGRES_PASSWORD: disposable
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d evenements_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      TEST_DATABASE_URL: postgresql://postgres:disposable@127.0.0.1:5432/evenements_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Tester le formulaire avec les droits limités du portail
+        env:
+          PORTAL_DATABASE_URL: postgresql://invitation_portal:temporary@127.0.0.1:5432/evenements_test
+        run: |
+          psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter role invitation_portal login password 'temporary'"
+          npm run test:web
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+      - name: Compiler Eventy pour le simulateur
+        working-directory: apps/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project Eventy.xcodeproj -scheme Eventy -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

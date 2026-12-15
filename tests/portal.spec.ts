@@ -1,0 +1,71 @@
+import { test, expect } from "@playwright/test";
+import pg from "pg";
+import { randomUUID } from "node:crypto";
+
+for (const width of [375, 1280]) {
+  test("Invitation de démonstration à " + width + " px", async ({ page }) => {
+    await page.setViewportSize({ width, height: 830 });
+    await page.goto("/");
+    if (process.env.CAPTURE)
+      await page.screenshot({
+        path: "docs/invitation-" + width + ".png",
+        fullPage: true,
+      });
+    await expect(
+      page.getByRole("heading", { name: "Nuit Bleue" }),
+    ).toBeVisible();
+    await page.getByText("Répondre à l’invitation").click();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await page.getByText("Simuler la demande").click();
+    await expect(page.getByRole("status")).toContainText("en attente");
+    await page.getByText("Revoir l’invitation").click();
+    await expect(page.getByText("Répondre à l’invitation")).toBeVisible();
+  });
+}
+
+test("Demande réelle sur base de test, sans billet", async ({ page }) => {
+  test.skip(
+    !process.env.TEST_DATABASE_URL || !process.env.PORTAL_DATABASE_URL,
+    "Base de test requise",
+  );
+  const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+  await db.connect();
+  try {
+    expect((await db.query("select current_database() as db")).rows[0].db).toBe(
+      "evenements_test",
+    );
+    const owner = randomUUID();
+    await db.query("insert into auth.users values($1)", [owner]);
+    const {
+      rows: [event],
+    } = await db.query(
+      `insert into events(owner_id,name,venue,starts_at,ends_at,published,registration_open)
+      values($1,'Essai','Paris',now()+interval '1 day',now()+interval '2 days',true,true) returning *`,
+      [owner],
+    );
+    await page.goto("/i/" + event.slug);
+    await page.getByText("Répondre à l’invitation").click();
+    await page.getByLabel("Prénom").fill("Éloïse");
+    await page.getByLabel("Nom", { exact: true }).fill("Martin");
+    await page.getByLabel("Téléphone").fill("12345678");
+    await page.getByText("Envoyer ma demande").click();
+    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+      "indicatif",
+    );
+    await page.getByLabel("Téléphone").fill("06 39 98 00 01");
+    await page.getByText("Envoyer ma demande").click();
+    await expect(page.getByRole("status")).toContainText("Demande reçue");
+    const result = await db.query(
+      `select g.status,g.phone,t.id as ticket from guests g
+      left join tickets t on t.guest_id=g.id where g.event_id=$1`,
+      [event.id],
+    );
+    expect(result.rows).toEqual([
+      { status: "pending", phone: "+33639980001", ticket: null },
+    ]);
+  } finally {
+    await db.end();
+  }
+});
