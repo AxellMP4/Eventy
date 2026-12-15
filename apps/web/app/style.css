@@ -197,3 +197,22 @@ form .note {
     margin-bottom: 12px;
   }
 }
+.ticket {
+  max-width: 430px;
+  background: #10141c;
+  border-radius: 26px;
+  padding: 26px;
+  text-align: center;
+  border: 1px solid #29313e;
+  overflow-wrap: anywhere;
+}
+.ticket h1 {
+  font-size: clamp(2rem, 7vw, 3rem);
+  margin-bottom: 20px;
+}
+.ticket img {
+  width: 100%;
+  height: auto;
+  max-width: 320px;
+  border-radius: 14px;
+}

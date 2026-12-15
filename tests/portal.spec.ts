@@ -69,3 +69,51 @@ test("Demande réelle sur base de test, sans billet", async ({ page }) => {
     await db.end();
   }
 });
+
+test("Billet personnel, présentation puis révocation", async ({ page }) => {
+  test.skip(
+    !process.env.TEST_DATABASE_URL || !process.env.PORTAL_DATABASE_URL,
+    "Base de test requise",
+  );
+  const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL });
+  await db.connect();
+  try {
+    expect((await db.query("select current_database() as db")).rows[0].db).toBe(
+      "evenements_test",
+    );
+    const {
+      rows: [{ user_id }],
+    } = await db.query("select user_id from eventy_private.organizer");
+    await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+      user_id,
+    ]);
+    const {
+      rows: [e],
+    } = await db.query(
+      `insert into events(owner_id,name,venue,starts_at,ends_at,published,registration_open)
+      values($1,'Essai','Paris',now()+interval '1 day',now()+interval '2 days',true,true) returning *`,
+      [user_id],
+    );
+    const {
+      rows: [g],
+    } = await db.query(
+      "select save_guest($1,null,'Lina','Martin','+33639980002') as id",
+      [e.id],
+    );
+    const {
+      rows: [{ token }],
+    } = await db.query("select decide($1,'accepted')->>'token' token", [g.id]);
+    const requests: string[] = [];
+    page.on("request", (r) => requests.push(r.url()));
+    await page.goto("/billet#" + token);
+    await expect(page.getByText("Lina Martin")).toBeVisible();
+    await expect(page.getByRole("img")).toBeVisible();
+    expect(requests.some((url) => url.includes(token))).toBe(false);
+    await db.query("select decide($1,'revoked')", [g.id]);
+    await page.getByText("Actualiser").click();
+    await expect(page.getByText("Billet révoqué")).toBeVisible();
+    await expect(page.getByRole("img")).toHaveCount(0);
+  } finally {
+    await db.end();
+  }
+});

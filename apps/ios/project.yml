@@ -18,3 +18,23 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         TARGETED_DEVICE_FAMILY: "1"
+  EventyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Eventy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.example.eventy.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Eventy
+        SWIFT_VERSION: "6.0"
+schemes:
+  Eventy:
+    build:
+      targets:
+        Eventy: all
+    test:
+      targets:
+        - EventyUITests

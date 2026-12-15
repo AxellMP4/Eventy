@@ -48,7 +48,7 @@ struct ScannerView: View {
                                         Spacer()
                                         Text(g.usedAt == nil ? "Simuler" : "Déjà utilisé").font(.caption)
                                     }.padding().background(Color.surface,in:RoundedRectangle(cornerRadius:14))
-                                }
+                                }.accessibilityIdentifier("simulate-"+g.firstName)
                             }
                             Button("Simuler un QR inconnu") { verify("invalid",event) }
                         } else {
