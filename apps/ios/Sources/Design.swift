@@ -101,41 +101,48 @@ struct EventHero: View {
     var preview = false
     var embedded = false
     var localSky = false
-    @State private var depth: CGFloat = 0
-    @Environment(\.accessibilityReduceMotion) private var reduced
+    var selected = true
+    var homeHeight: CGFloat = 220
+    @Environment(\.dynamicTypeSize) private var type
+    var depth: CGFloat = 0
     var body: some View {
         VStack(alignment:.leading,spacing:9) {
             HStack(spacing:7) {
                 Circle().fill(event.canScan ? Color.mint : Color.secondary).frame(width:7,height:7)
                 Text(event.state.uppercased()).font(.caption2.weight(.bold)).tracking(1.3).layoutPriority(1)
+                    .lineLimit(1).minimumScaleFactor(0.75)
                 if localSky && event.startsAt > .now && event.published {
                     ViewThatFits(in: .horizontal) {
                         Text(event.startsAt, style: .relative).font(.caption.bold().monospacedDigit()).fixedSize()
                         Color.clear.frame(width: 0, height: 0)
                     }
                 }
-            }.padding(.horizontal,10).padding(.vertical,6).background(.black.opacity(0.36),in:Capsule())
-                .padding(.trailing, localSky ? 96 : 0).frame(minHeight: localSky ? 44 : 0)
-            Text(event.name.isEmpty ? "Mon événement" : event.name).font(.system(compact ? .title2 : .largeTitle,design:event.appearance.design,weight:.bold))
-                .lineLimit(2).minimumScaleFactor(0.78).padding(.trailing,65)
+            }.padding(.horizontal,10).padding(.vertical,6).background(.black.opacity(0.46),in:Capsule())
+                .padding(.trailing, localSky ? 100 : 0).frame(minHeight: localSky ? 44 : 0)
+            if localSky { Spacer(minLength: 4) }
+            Text(event.name.isEmpty ? "Mon événement" : event.name)
+                .font(.system(compact ? .title2 : .largeTitle,design:event.appearance.design,weight:.bold))
+                .lineLimit(type.isAccessibilitySize && localSky ? 3 : 2)
+                .minimumScaleFactor(0.78).padding(.trailing,localSky ? 0 : 65)
+                .fixedSize(horizontal:false, vertical:true)
             VStack(alignment:.leading,spacing:5) {
                 Label(event.startsAt.formatted(.dateTime.weekday(.abbreviated).day().month(.wide).hour().minute().locale(Locale(identifier:"fr_FR"))),systemImage:"calendar")
                 Label(event.venue.isEmpty ? "Lieu à préciser" : event.venue,systemImage:"mappin.and.ellipse").lineLimit(2)
             }.font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.9)).shadow(radius:3)
-        }.padding(.horizontal,18).padding(.vertical,15).frame(maxWidth:.infinity,minHeight:compact ? 144 : localSky ? 220:154,alignment:.leading)
+        }
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(.white)
+        .padding(.horizontal,18).padding(.top,localSky ? 12 : 15).padding(.bottom,localSky ? 20 : 15)
+        .frame(maxWidth:.infinity,minHeight:compact ? 144 : localSky ? homeHeight:154,alignment:localSky ? .topLeading : .leading)
         .background {
             Group {
-                if localSky { Panorama(event:event,distance:depth) }
+                if localSky { Panorama(event:event,distance:depth,selected:selected) }
                 else { Landscape(event:event,live:!compact || preview) }
             }
                 .overlay(BrandMark(identity:event.appearance))
                 .id(event.art)
                 .transition(.opacity)
         }
-        .onGeometryChange(for:CGFloat.self) { [reduced] g in
-            guard localSky && !reduced else { return 0 }
-            return min(1,max(-1,-g.frame(in:.scrollView).minY/180))
-        } action: { depth=$0 }
         .overlay(alignment:.top) { LinearGradient(colors:[event.identityColor.opacity(max(0,depth)*0.24),.clear],startPoint:.top,endPoint:.bottom).allowsHitTesting(false) }
         .clipShape(RoundedRectangle(cornerRadius:embedded ? 0 : 22,style:.continuous))
     }

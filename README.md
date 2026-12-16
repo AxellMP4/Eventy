@@ -4,7 +4,7 @@
 
 **Une invitation partageable, une décision privée.** Le visiteur fait sa demande sur le web. L’organisateur garde la main sur chaque billet depuis son iPhone.
 
-**4.0 Écho (11)** · [Parcours Écho](docs/suivi.html#echo) · [Portail Cloudflare](https://eventy.axellmp4.workers.dev) · [Nouvel accueil](docs/suivi.html#espaces) · [Scanner et stabilité](docs/suivi.html#stabilite) · [Suivi des 15 priorités](docs/suivi.html#eclipse) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
+**4.0.1 Écho (12)** · [Parcours Écho](docs/suivi.html#echo) · [Portail Cloudflare](https://eventy.axellmp4.workers.dev) · [Nouvel accueil](docs/suivi.html#espaces) · [Scanner et stabilité](docs/suivi.html#stabilite) · [Suivi des 15 priorités](docs/suivi.html#eclipse) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
 
 Pour utiliser Cloudflare, ouvrir **Réglages → Portail d’invitation → Modifier le site → Choisir Cloudflare** puis confirmer l’adresse. Pour partager une invitation, ouvrir l’événement et copier son lien dans « Site des invités ». L’adresse d’accueil du portail ne contient aucun identifiant d’événement.
 
@@ -17,6 +17,10 @@ Pour utiliser Cloudflare, ouvrir **Réglages → Portail d’invitation → Modi
 </p>
 
 [Portail privé HTTPS](https://eventy-axellmp4.netlify.app) · [Introduction filmée](docs/iphone/introduction.mp4) · [Vue globale](docs/iphone/synthese.png)
+
+## Eventy 4.0.1 · Accueil
+
+Les flèches et le balayage changent ensemble la couverture, les compteurs et les raccourcis. Le sélecteur Avant / Pendant / Après permet de prévisualiser chaque moment. Le scanner reste indisponible sur un brouillon. Les espaces s’alignent sur la couverture et passent en colonne avec le texte agrandi.
 
 ## Eventy 4.0 · Écho
 

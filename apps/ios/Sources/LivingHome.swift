@@ -20,6 +20,7 @@ struct LivingHome: View {
     @Environment(Desk.self) private var desk
     @Environment(\.accessibilityReduceMotion) private var reduced
     let event:Event
+    var tight = false
     let edit:()->Void
     @Namespace private var transition
     @AppStorage("ambiance") private var ambiance = Ambiance.automatic
@@ -27,7 +28,15 @@ struct LivingHome: View {
     @State private var scrollTint:CGFloat=0
     @AppStorage("echoMinimal") private var minimal = false
     @AppStorage("echoMotion") private var motion = 1
-    @State private var page: UUID?
+    @State private var pageOrigin: CGFloat?
+    @State private var heights: [UUID: CGFloat] = [:]
+    private var coverHeight: CGFloat { tight ? 198 : 220 }
+    private var selection: Binding<UUID> {
+        Binding(get: { event.id }, set: { id in
+            guard id != desk.activeID, desk.tab == 0, pages.contains(where: { $0.id == id }) else { return }
+            desk.select(id)
+        })
+    }
     private var pages:[Event] {
         desk.data.events.filter { $0.id == event.id || (!$0.archived && $0.delegation == nil) }
     }
@@ -41,39 +50,63 @@ struct LivingHome: View {
     private func advance(_ offset:Int) {
         guard let index=pages.firstIndex(where:{$0.id==event.id}) else {return}
         withAnimation(reduced || motion==0 ? nil : .smooth(duration:0.28)) {
-            page=pages[(index+offset+pages.count)%pages.count].id
+            selection.wrappedValue = pages[(index+offset+pages.count)%pages.count].id
         }
+    }
+    @ViewBuilder private var coverActions: some View {
+        Button { opened=false; desk.filter=nil; desk.tab=2 } label: {
+            Label("Invités",systemImage:"person.2").padding().liquid().contentShape(Capsule())
+        }
+        if event.canScan {
+            Button { opened=false; desk.tab=3 } label: {
+                Label("Scanner",systemImage:"qrcode.viewfinder").padding().liquid().contentShape(Capsule())
+            }
+        }
+    }
+
+    private func arrow(_ step:Int)->some View {
+        Button {advance(step)} label:{
+            Image(systemName:step<0 ? "chevron.left":"chevron.right")
+                .font(.subheadline.bold()).frame(width:48,height:44).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        .accessibilityLabel(step<0 ? "Précédent":"Suivant")
+        .accessibilityIdentifier(step<0 ? "home.previous":"home.next")
     }
     var body: some View {
         let depth = reduced || EchoMotion.constrained ? 0 : motion
-        VStack(spacing:12) {
+        VStack(spacing:tight ? 8 : 12) {
             ZStack(alignment:.topTrailing) {
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing:0) {
-                        ForEach(pages) { item in
-                            Button {
-                                if item.id == event.id { opened = true }
-                                else { desk.select(item.id) }
-                            } label: {
-                                EventHero(event:item,localSky:item.id == event.id)
-                            }.buttonStyle(AuraPress())
-                            .containerRelativeFrame(.horizontal)
-                            .scrollTransition(.interactive, axis:.horizontal) { view, phase in
-                                view.scaleEffect(depth == 0 ? 1 : 1-abs(phase.value)*0.07)
-                                    .rotation3DEffect(.degrees(depth < 2 ? 0 : phase.value * -9),axis:(0,1,0))
-                                    .opacity(1-abs(phase.value)*0.24)
-                            }.id(item.id)
+                TabView(selection: selection) {
+                    ForEach(pages) { item in
+                        Button {
+                            if item.id == event.id { opened = true }
+                            else { selection.wrappedValue = item.id }
+                        } label: {
+                            EventHero(event:item,localSky:true,selected:item.id == event.id,homeHeight:coverHeight,depth:scrollTint)
+                                .fixedSize(horizontal:false, vertical:true)
+                                .onGeometryChange(for:CGFloat.self) { $0.size.height.rounded(.up) } action: {
+                                    heights[item.id] = $0
+                                }
+                        }.buttonStyle(.plain)
+                        .accessibilityIdentifier("home.cover."+item.name)
+                        .accessibilityHint("Afficher la couverture en plein écran")
+                        .visualEffect { [pageOrigin] view, geometry in
+                            // Pages are hosted separately. Compare the two frames in the same window.
+                            let left = geometry.frame(in:.global).minX
+                            let x = left - (pageOrigin ?? left)
+                            let phase = min(1,max(-1,x/max(geometry.size.width,1)))
+                            return view.scaleEffect(depth == 0 ? 1 : 1-abs(phase)*0.07)
+                                .rotation3DEffect(.degrees(depth < 2 ? 0 : Double(phase) * -9),axis:(0,1,0))
+                                .opacity(1-Double(abs(phase))*0.24)
                         }
-                    }.scrollTargetLayout()
-                }.scrollIndicators(.hidden).scrollTargetBehavior(.paging)
-                .scrollPosition(id:$page)
-                .onAppear {page=event.id}
-                .onChange(of:event.id) {page=event.id}
-                .task(id:page) {
-                    guard let page, page != event.id else {return}
-                    do {try await Task.sleep(for:.milliseconds(290))} catch {return}
-                    if desk.tab == 0 && pages.contains(where:{$0.id==page}) {desk.select(page)}
-                }.origin(transition)
+                        .frame(maxHeight:.infinity,alignment:.top)
+                        .tag(item.id)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode:.never))
+                .onGeometryChange(for:CGFloat.self) { $0.frame(in:.global).minX } action: { pageOrigin = $0 }
+                .frame(height:max(coverHeight,heights[event.id] ?? 0))
+                .origin(transition)
                 HStack(spacing: 6) {
                     Menu {
                         Button("Ajouter un invité",systemImage:"person.badge.plus") { add = Guest(eventId:event.id) }
@@ -89,17 +122,20 @@ struct LivingHome: View {
                     Button(action:edit) {
                         Image(systemName:"slider.horizontal.3").frame(width:44,height:44).liquid(ambiance.color(event).opacity(0.14+scrollTint*0.26))
                     }.accessibilityLabel("Modifier l’événement")
-                }.padding(8)
+                }.foregroundStyle(.white).padding(12)
             }
             .onGeometryChange(for:CGFloat.self) { g in
-                (max(0,min(1,-g.frame(in:.scrollView).minY/130))*16).rounded()/16
-            } action: { scrollTint = reduced ? 0 : $0 }
+                (max(0,min(1,-g.frame(in:.named("home.scroll")).minY/130))*16).rounded()/16
+            } action: { scrollTint = depth == 0 ? 0 : $0 }
             if pages.count>1 {
-                HStack(spacing:12) {
-                    Button("Précédent",systemImage:"chevron.left"){advance(-1)}
-                    Text("\((pages.firstIndex(where:{$0.id==event.id}) ?? 0)+1) / \(pages.count)").monospacedDigit()
-                    Button("Suivant",systemImage:"chevron.right"){advance(1)}
-                }.labelStyle(.iconOnly).font(.caption.bold()).padding(.horizontal,16).frame(height:44).liquid(event.passInk.opacity(0.13))
+                HStack(spacing:0) {
+                    arrow(-1)
+                    Text("\((pages.firstIndex(where:{$0.id==event.id}) ?? 0)+1) / \(pages.count)")
+                        .font(.subheadline.weight(.semibold)).monospacedDigit()
+                        .accessibilityLabel("Événement \((pages.firstIndex(where:{$0.id==event.id}) ?? 0)+1) sur \(pages.count)")
+                        .padding(.horizontal,5)
+                    arrow(1)
+                }.background { Color.clear.liquid(event.passInk.opacity(0.10)).allowsHitTesting(false) }
             }
             if !minimal { EclipseStrip(event:event).id(event.id) }
         }
@@ -108,16 +144,23 @@ struct LivingHome: View {
         .fullScreenCover(isPresented:$opened) {
             ZStack {
                 Panorama(event:event).ignoresSafeArea()
-                VStack { HStack { Spacer();Button("Fermer",systemImage:"xmark") { opened=false }.labelStyle(.iconOnly).frame(width:44,height:44).liquid() }
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button { opened = false } label: {
+                            Label("Fermer",systemImage:"xmark").labelStyle(.iconOnly)
+                                .frame(width:44,height:44).liquid().contentShape(Circle())
+                        }
+                    }
                     Spacer()
                     Text(event.name).font(.largeTitle.bold())
                     Text(event.ticketDates).font(.headline)
                     Text(event.venue)
-                    HStack {
-                        Button("Invités",systemImage:"person.2") { opened=false;desk.filter=nil;desk.tab=2 }.padding().liquid()
-                        if event.canScan { Button("Scanner",systemImage:"qrcode.viewfinder") { opened=false;desk.tab=3 }.padding().liquid() }
+                    ViewThatFits(in:.horizontal) {
+                        HStack { coverActions }.fixedSize(horizontal:true, vertical:false)
+                        VStack { coverActions }
                     }
-                }.padding(24)
+                }.multilineTextAlignment(.center).foregroundStyle(.white).padding(24)
             }.expand(transition)
         }
         .sheet(item:$add) { GuestEditor(guest:$0,new:true) }
@@ -146,11 +189,6 @@ struct DayLight: View {
             let color:Color = done ? .brown : live ? event.passInk : h < 6 || h >= 21 ? .indigo : h < 10 ? .pink : h < 17 ? .cyan : .orange
             let x = Double((h+6)%12)/12
             RadialGradient(colors:[color.opacity(0.24),.clear],center:UnitPoint(x:x,y:0.18),startRadius:0,endRadius:410)
-                .overlay(alignment:.top) {
-                    Image(systemName:h < 6 || h >= 20 ? "moon.stars.fill" : "sun.max.fill")
-                        .foregroundStyle(color).opacity(0.48).padding(22)
-                        .frame(maxWidth:.infinity,alignment:h < 12 ? .leading : .trailing)
-                }
         }.accessibilityHidden(true).allowsHitTesting(false)
     }
 }

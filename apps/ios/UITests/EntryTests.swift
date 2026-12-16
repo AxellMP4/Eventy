@@ -23,23 +23,118 @@ final class EntryTests: XCTestCase {
     }
     #endif
 
-    @MainActor func testHomeCapacityAndShortcuts() {
+    #if targetEnvironment(simulator)
+    @MainActor private func home(extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
+        app.launchArguments = ["-eventy-demo", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"] + extra
         app.launch()
+        XCTAssertTrue(app.buttons["home.next"].waitForExistence(timeout: 45))
+        XCTAssertTrue(app.buttons["eventy-intro"].waitForNonExistence(timeout: 20))
+        return app
+    }
+
+    @MainActor func testHomeCapacityAndShortcuts() {
+        let app = home()
+        let dashboard = app.buttons["home.Places"]
+        XCTAssertTrue(dashboard.waitForExistence(timeout: 8))
+        if !dashboard.isHittable { app.swipeUp() }
+        dashboard.tap()
         let capacity = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "18 places libres sur 24")).firstMatch
-        XCTAssertTrue(capacity.waitForExistence(timeout:30))
+        XCTAssertTrue(capacity.waitForExistence(timeout: 8))
         capacity.tap()
-        XCTAssertTrue(app.staticTexts["Jade Roy"].firstMatch.waitForExistence(timeout:8))
+        XCTAssertTrue(app.staticTexts["Jade Roy"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertFalse(app.staticTexts["Camille Martin"].exists)
         app.tabBars.buttons["Accueil"].tap()
-        app.scrollViews.buttons["Invités"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Camille Martin"].firstMatch.waitForExistence(timeout:8))
-        app.tabBars.buttons["Accueil"].tap()
-        app.scrollViews.buttons["Scanner"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Simulation locale"].waitForExistence(timeout:8))
+        if app.navigationBars["Tableau de bord"].exists {
+            app.navigationBars["Tableau de bord"].buttons.firstMatch.tap()
+        }
+        let scanner = app.buttons["home.phase.1"]
+        XCTAssertTrue(scanner.waitForExistence(timeout: 8))
+        scanner.tap()
+        XCTAssertTrue(app.staticTexts["Simulation locale"].waitForExistence(timeout: 8))
     }
+
+    @MainActor func testHomeAlignmentAndPaging() {
+        let app = home()
+        let next = app.buttons["home.next"]
+        let previous = app.buttons["home.previous"]
+        let invitations = app.buttons["home.Site"]
+        let planning = app.buttons["home.Organisation"]
+        let cover = app.buttons["home.cover.Nuit Bleue"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 8))
+        XCTAssertTrue(invitations.waitForExistence(timeout: 8))
+        XCTAssertTrue(planning.exists)
+        let bounds = cover.frame
+        XCTAssertEqual(bounds.minX, invitations.frame.minX, accuracy: 1)
+        XCTAssertEqual(bounds.maxX, planning.frame.maxX, accuracy: 1)
+        XCTAssertEqual(invitations.frame.minY, planning.frame.minY, accuracy: 1)
+        XCTAssertEqual(invitations.frame.height, planning.frame.height, accuracy: 1)
+        XCTAssertEqual(next.frame.midY, previous.frame.midY, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(previous.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(next.frame.height, 44)
+        XCTAssertTrue(next.isHittable && previous.isHittable)
+        XCTAssertGreaterThanOrEqual(app.buttons["home.phase.1"].frame.height, 44)
+        XCTAssertGreaterThanOrEqual(app.buttons["Mode soirée"].firstMatch.frame.height, 44)
+        let report = app.buttons["home.Évolution"]
+        let dashboard = app.buttons["home.Places"]
+        XCTAssertEqual(report.frame.minY, dashboard.frame.minY, accuracy: 1)
+        XCTAssertEqual(report.frame.maxY, dashboard.frame.maxY, accuracy: 1)
+        XCTAssertEqual(report.frame.maxX, bounds.maxX, accuracy: 1)
+        if app.frame.height >= 874 && app.frame.width < 760 {
+            XCTAssertLessThanOrEqual(report.frame.maxY, app.tabBars.firstMatch.frame.minY)
+        }
+        capture("Accueil · initial")
+        next.tap()
+        let draft = app.buttons["home.cover.Jardin d’été"]
+        XCTAssertTrue(app.buttons["home.phase.0"].waitForExistence(timeout: 8))
+        XCTAssertTrue(draft.isHittable)
+        app.segmentedControls.buttons["Pendant"].tap()
+        let preview = app.buttons["home.phase.1"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 8))
+        XCTAssertFalse(preview.isEnabled)
+        app.segmentedControls.buttons["Avant"].tap()
+        XCTAssertTrue(app.buttons["home.phase.0"].waitForExistence(timeout: 8))
+        XCTAssertEqual(draft.frame.minX, bounds.minX, accuracy: 1)
+        XCTAssertEqual(draft.frame.height, bounds.height, accuracy: 1)
+        capture("Accueil · brouillon")
+        draft.swipeRight()
+        XCTAssertTrue(app.buttons["home.phase.1"].waitForExistence(timeout: 8))
+        XCTAssertTrue(cover.isHittable)
+        XCTAssertEqual(cover.frame.minX, bounds.minX, accuracy: 1)
+        cover.tap()
+        let close = app.buttons["Fermer"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 8))
+        close.tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 8))
+        app.buttons["Créer, inviter et organiser"].firstMatch.tap()
+        app.buttons["Accueil minimal"].firstMatch.tap()
+        let restore = app.buttons["Afficher les espaces"].firstMatch
+        XCTAssertTrue(restore.waitForExistence(timeout: 8))
+        XCTAssertFalse(invitations.exists)
+        capture("Accueil · minimal")
+        restore.tap()
+        XCTAssertTrue(invitations.waitForExistence(timeout: 8))
+        invitations.tap()
+        XCTAssertTrue(app.navigationBars["Invitations"].waitForExistence(timeout: 8))
+    }
+
+    @MainActor func testHomeLargeText() {
+        let app = home(extra: ["-UIPreferredContentSizeCategoryName","UICTContentSizeCategoryAccessibilityL"])
+        let cover = app.buttons["home.cover.Nuit Bleue"]
+        let next = app.buttons["home.next"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 8))
+        let width = cover.frame.width
+        XCTAssertLessThanOrEqual(cover.frame.maxX, app.frame.maxX)
+        XCTAssertLessThanOrEqual(cover.frame.maxY, next.frame.minY + 1)
+        capture("Accueil · texte agrandi")
+        app.swipeUp()
+        let invitations = app.buttons["home.Site"]
+        XCTAssertTrue(invitations.waitForExistence(timeout: 8))
+        XCTAssertEqual(invitations.frame.width, width, accuracy: 1)
+        capture("Espaces · texte agrandi")
+    }
+    #endif
 
     @MainActor func testOverviewAndFeedbackSettings() {
         continueAfterFailure = false

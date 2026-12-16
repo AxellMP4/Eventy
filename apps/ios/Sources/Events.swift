@@ -127,12 +127,13 @@ struct Home: View {
         GeometryReader { proxy in
             ScrollView {
                 if let event = desk.event {
-                    let wide = proxy.size.width >= 760 && !type.isAccessibilitySize
+                    let wide = proxy.size.width >= 760 && !type.isAccessibilitySize && !minimal
+                    let tight = !wide && proxy.size.height < 750 && !type.isAccessibilitySize
                     let layout = wide
                         ? AnyLayout(HStackLayout(alignment: .top, spacing: 26))
-                        : AnyLayout(VStackLayout(spacing: 16))
+                        : AnyLayout(VStackLayout(spacing: tight ? 12 : 16))
                     layout {
-                        LivingHome(event: event) { edit = event }
+                        LivingHome(event: event, tight: tight) { edit = event }
                             .frame(maxWidth: .infinity)
                             .contextMenu {
                                 Button("Modifier l’événement", systemImage: "pencil") { edit = event }
@@ -146,14 +147,18 @@ struct Home: View {
                                 }
                             }
                         if minimal {
-                            Button("Afficher les espaces",systemImage:"rectangle.grid.2x2") {minimal=false}.padding().liquid()
-                        } else { HomeSpaces(event: event).id(event.id).frame(maxWidth:.infinity) }
+                            Button { minimal = false } label: {
+                                Label("Afficher les espaces",systemImage:"rectangle.grid.2x2")
+                                    .padding().liquid().contentShape(Capsule())
+                            }.buttonStyle(AuraPress())
+                        } else { HomeSpaces(event: event, tight: tight).id(event.id).frame(maxWidth:.infinity) }
                     }
                     .frame(maxWidth: 1160)
-                    .padding(.horizontal, Layout.margin).padding(.vertical, 12)
+                    .padding(.horizontal, Layout.margin).padding(.top, tight ? 8 : 12).padding(.bottom, 28)
                     .frame(maxWidth: .infinity)
                 } else { EmptyEvents().frame(minHeight: proxy.size.height) }
             }
+            .coordinateSpace(name:"home.scroll")
             .refreshable { await desk.refresh() }
         }
         .background { if let e = desk.event { AmbientCover(event:e).ignoresSafeArea() } }
@@ -185,6 +190,7 @@ private struct HomeSpaces: View {
     @Environment(\.dynamicTypeSize) private var type
     @AppStorage("homeOrder") private var order = HomeArea.defaultOrder
     let event: Event
+    let tight: Bool
 
     var body: some View {
         let guests = desk.people
@@ -196,35 +202,43 @@ private struct HomeSpaces: View {
                 HStack { heading; Spacer(); evening }
                 VStack(alignment: .leading) { heading; evening }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: count), spacing: 12) {
-                ForEach(HomeArea.ordered(order)) { area in
-                    NavigationLink {
-                        HomeDetail(area: area)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Image(systemName: area.symbol)
-                                    .font(.headline).foregroundStyle(area.color)
-                                    .frame(width: 36, height: 36)
-                                    .background(area.color.opacity(0.13), in: Circle())
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
-                            }.accessibilityHidden(true).padding(.bottom, 8)
-                            Text(area.title).font(.subheadline.bold())
-                            Text(subtitle(area, seats: seats, entries: entries))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
-                        .padding(14).panel(21).contentShape(Rectangle())
-                        .accessibilityElement(children: .combine)
-                    }.buttonStyle(AuraPress())
-                }
+            let areas = HomeArea.ordered(order)
+            ForEach(Array(stride(from:0, to:areas.count, by:count)),id:\.self) { start in
+                HStack(alignment:.top,spacing:12) {
+                    ForEach(areas[start..<min(start+count,areas.count)]) { area in
+                        tile(area,seats:seats,entries:entries)
+                    }
+                }.fixedSize(horizontal:false,vertical:true)
             }
             if let capacity=event.capacity,capacity>0,seats>=capacity {
                 EchoStars(color:event.passInk)
             }
             CleanupReminders()
         }
+    }
+
+    private func tile(_ area: HomeArea,seats:Int,entries:Int)->some View {
+        NavigationLink {
+            HomeDetail(area: area)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Image(systemName: area.symbol)
+                        .font(.headline).dynamicTypeSize(...DynamicTypeSize.xxLarge).foregroundStyle(area.color)
+                        .frame(width: 36, height: 36)
+                        .background(area.color.opacity(0.13), in: Circle())
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+                }.accessibilityHidden(true).padding(.bottom, tight ? 4 : 8)
+                Text(area.title).font(.subheadline.bold()).fixedSize(horizontal:false,vertical:true)
+                Text(subtitle(area, seats: seats, entries: entries))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            }
+            .frame(maxWidth: .infinity, minHeight: tight ? 82 : 86, maxHeight:.infinity, alignment: .topLeading)
+            .padding(.horizontal,14).padding(.vertical,tight ? 10 : 14).panel(21).contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+        }.buttonStyle(AuraPress())
+        .accessibilityIdentifier("home."+area.rawValue)
     }
 
     private var heading: some View {
@@ -240,7 +254,7 @@ private struct HomeSpaces: View {
             } label: {
                 Label("Mode soirée", systemImage: "moon.stars.fill")
                     .font(.subheadline.bold()).padding(.horizontal, 15).frame(minHeight: 44)
-                    .liquid(event.passInk.opacity(0.12))
+                    .liquid(event.passInk.opacity(0.12)).contentShape(Capsule())
             }.buttonStyle(AuraPress())
         }
     }
