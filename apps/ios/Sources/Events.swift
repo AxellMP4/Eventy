@@ -19,25 +19,29 @@ private struct CleanupReminders: View {
         TimelineView(.periodic(from:.now, by:60)) { context in
             let reminders = desk.data.cleanupEvents(at:context.date)
             if !reminders.isEmpty {
-                VStack(alignment:.leading,spacing:8) {
-                    Label("Conservation des fiches",systemImage:"bell.badge").font(.headline)
-                    Text("Suppression manuelle prévue 30 jours après la fin. L’archivage conserve les fiches.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    ForEach(reminders) { event in
-                        Button {
-                            desk.select(event.id,tab:2)
-                        } label: {
-                            HStack {
-                                VStack(alignment:.leading,spacing:4) {
-                                    Text(event.name).font(.subheadline.bold()).foregroundStyle(.white)
-                                    Text(event.cleanupAt <= context.date ? "Échéance atteinte le " + event.cleanupDate : "À nettoyer le " + event.cleanupDate)
-                                        .font(.caption.bold()).foregroundStyle(event.cleanupAt <= context.date ? Color.orange : Color.ice)
-                                }
-                                Spacer()
-                                Image(systemName:"chevron.right").accessibilityHidden(true)
-                            }.frame(minHeight:44).contentShape(Rectangle())
-                        }.accessibilityHint("Voir les fiches de cet événement")
+                DisclosureGroup {
+                    VStack(alignment:.leading,spacing:8) {
+                        Text("Suppression manuelle prévue 30 jours après la fin. L’archivage conserve les fiches.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        ForEach(reminders) { event in
+                            Button {
+                                desk.select(event.id,tab:2)
+                            } label: {
+                                HStack {
+                                    VStack(alignment:.leading,spacing:4) {
+                                        Text(event.name).font(.subheadline.bold()).foregroundStyle(.white)
+                                        Text(event.cleanupAt <= context.date ? "Échéance atteinte le " + event.cleanupDate : "À nettoyer le " + event.cleanupDate)
+                                            .font(.caption.bold()).foregroundStyle(event.cleanupAt <= context.date ? Color.orange : Color.ice)
+                                    }
+                                    Spacer()
+                                    Image(systemName:"chevron.right").accessibilityHidden(true)
+                                }.frame(minHeight:44).contentShape(Rectangle())
+                            }.accessibilityHint("Voir les fiches de cet événement")
+                        }
                     }
+                } label: {
+                    Label("Fiches à nettoyer (\(reminders.count))", systemImage:"bell.badge")
+                        .foregroundStyle(reminders.contains { $0.cleanupAt <= context.date } ? Color.orange : .ice)
                 }.padding(16).panel()
             }
         }
@@ -70,74 +74,89 @@ private struct RetentionAction: View {
     }
 }
 
+enum HomeArea: String, CaseIterable, Identifiable {
+    // Conserver les clés des anciennes cartes pour reprendre l’ordre enregistré.
+    case invitations = "Site", planning = "Organisation", dashboard = "Places", report = "Évolution"
+
+    var id: String { rawValue }
+    static var defaultOrder: String { allCases.map(\.rawValue).joined(separator: ",") }
+    static func ordered(_ storage: String) -> [Self] {
+        let saved = storage.components(separatedBy: ",").compactMap(Self.init(rawValue:))
+        var result: [Self] = []
+        for area in saved + allCases where !result.contains(area) { result.append(area) }
+        return result
+    }
+
+    var title: String {
+        switch self {
+        case .invitations: "Invitations"
+        case .planning: "Organisation"
+        case .dashboard: "Tableau de bord"
+        case .report: "Bilan"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .invitations: "envelope.open.fill"
+        case .planning: "checklist"
+        case .dashboard: "square.grid.2x2.fill"
+        case .report: "chart.xyaxis.line"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .invitations: .ice
+        case .planning: Color(red: 1, green: 0.79, blue: 0.58)
+        case .dashboard: Color(red: 0.80, green: 0.72, blue: 1)
+        case .report: Color(red: 0.97, green: 0.68, blue: 0.77)
+        }
+    }
+}
+
 struct Home: View {
     @Environment(Desk.self) private var desk
     @Environment(\.dynamicTypeSize) private var type
     @State private var new = false
-    @AppStorage("homeOrder") private var homeOrder = "Places,Site,Évolution"
     @State private var overviewOpen = false
     @State private var edit: Event?
+
     var body: some View {
-        ScrollView {
-            VStack(alignment:.leading,spacing:10) {
-                if let e = desk.event {
-                    if desk.demo { Label("Données fictives",systemImage:"theatermasks").font(.caption).foregroundStyle(.secondary) }
-                    LivingHome(event:e) { edit=e }
-                    .contextMenu {
-                        Button("Modifier l’événement",systemImage:"pencil") { edit = e }
-                        Button("Demandes en attente",systemImage:"person.2") {
-                            desk.filter = .pending
-                            desk.tab = 2
-                        }
-                        Button("Derniers scans",systemImage:"clock") {
-                            desk.scansOnly = true
-                            desk.tab = 4
-                        }
+        GeometryReader { proxy in
+            ScrollView {
+                if let event = desk.event {
+                    let wide = proxy.size.width >= 760 && !type.isAccessibilitySize
+                    let layout = wide
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 26))
+                        : AnyLayout(VStackLayout(spacing: 16))
+                    layout {
+                        LivingHome(event: event) { edit = event }
+                            .frame(maxWidth: .infinity)
+                            .contextMenu {
+                                Button("Modifier l’événement", systemImage: "pencil") { edit = event }
+                                Button("Demandes en attente", systemImage: "person.2") {
+                                    desk.filter = .pending
+                                    desk.tab = 2
+                                }
+                                Button("Derniers scans", systemImage: "clock") {
+                                    desk.scansOnly = true
+                                    desk.tab = 4
+                                }
+                            }
+                        HomeSpaces(event: event)
+                            .frame(maxWidth: .infinity)
                     }
-                    if e.canScan {
-                        Button { desk.evening = true; desk.tab = 3 } label: {
-                            Label("Mode soirée",systemImage:"moon.stars.fill").font(.headline)
-                                .frame(maxWidth:.infinity,minHeight:48).liquid(e.passInk.opacity(0.10))
-                        }.buttonStyle(.plain)
-                        if !desk.demo { LiveDoorButton(event:e).id(e.id) }
-                    }
-                    NavigationLink { Coordination(event:e).id(e.id) } label: {
-                        HStack {
-                            Label("Organisation et équipe",systemImage:"person.2.badge.gearshape")
-                            Spacer()
-                            Image(systemName:"chevron.right").font(.caption)
-                        }.font(.subheadline.bold()).padding(16).panel()
-                    }
-                    AuraHome(event:e).id(e.id)
-                    CleanupReminders()
-                    ForEach(homeOrder.components(separatedBy:","),id:\.self) { key in
-                        switch key {
-                        case "Site": InvitationSite(event:e) { edit=e }.id(e.id)
-                        case "Évolution": Trend(people:desk.people).id(e.id)
-                        default: overview(e)
-                        }
-                    }
-                    HStack {
-                        Text("\(desk.people.count) demandes")
-                        Spacer()
-                        Text("\(desk.people.filter { $0.ticketId != nil }.count) billets")
-                    }.font(.caption).foregroundStyle(.secondary)
-                    HStack {
-                        Text("Activité récente").font(.headline)
-                        Spacer()
-                        Button("Tout voir") { desk.scansOnly = false; desk.tab = 4 }.font(.subheadline)
-                    }.padding(.top,6)
-                    if desk.feed.isEmpty { Text("Aucune activité pour le moment.").foregroundStyle(.secondary) }
-                    ForEach(desk.feed.prefix(3)) { item in ActivityRow(item:item) }
-                    if let date = desk.synced {
-                        Text("Actualisé à \(date.formatted(date:.omitted,time:.standard))").font(.caption).foregroundStyle(.secondary)
-                    }
-                } else { EmptyEvents() }
-            }.padding(.horizontal,Layout.margin).padding(.vertical,12)
-        }.background { if let e = desk.event { AmbientCover(event:e).ignoresSafeArea() } }
-        .navigationTitle(desk.demo ? "Accueil · Démo" : "Vue d’ensemble")
+                    .frame(maxWidth: 1160)
+                    .padding(.horizontal, Layout.margin).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity)
+                } else { EmptyEvents().frame(minHeight: proxy.size.height) }
+            }
+            .refreshable { await desk.refresh() }
+        }
+        .background { if let e = desk.event { AmbientCover(event:e).ignoresSafeArea() } }
+        .navigationTitle(desk.demo ? "Accueil · Démo" : "Accueil")
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await desk.refresh() }
         .toolbar {
             ToolbarItem(placement:.topBarLeading) {
                 Menu {
@@ -145,7 +164,7 @@ struct Home: View {
                     Button("Créer un événement",systemImage:"plus") { new = true }
                     Divider()
                     ForEach(desk.data.events) { e in
-                        Button { desk.activeID = e.id } label: {
+                        Button { desk.select(e.id) } label: {
                             if desk.activeID == e.id { Label(e.name,systemImage:"checkmark") }
                             else { Text(e.name) }
                         }
@@ -157,6 +176,181 @@ struct Home: View {
         .sheet(isPresented:$new) { EventEditor(event:Event(),new:true) }
         .sheet(item:$edit) { EventEditor(event:$0,new:false) }
     }
+}
+
+private struct HomeSpaces: View {
+    @Environment(Desk.self) private var desk
+    @Environment(\.dynamicTypeSize) private var type
+    @AppStorage("homeOrder") private var order = HomeArea.defaultOrder
+    let event: Event
+
+    var body: some View {
+        let guests = desk.people
+        let seats = guests.lazy.filter { $0.status == .accepted }.reduce(0) { $0 + $1.seats }
+        let entries = guests.lazy.filter { $0.usedAt != nil }.reduce(0) { $0 + $1.arrived }
+        let count = type >= .xxLarge ? 1 : 2
+        VStack(alignment: .leading, spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                HStack { heading; Spacer(); evening }
+                VStack(alignment: .leading) { heading; evening }
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: count), spacing: 12) {
+                ForEach(HomeArea.ordered(order)) { area in
+                    NavigationLink {
+                        HomeDetail(area: area)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Image(systemName: area.symbol)
+                                    .font(.headline).foregroundStyle(area.color)
+                                    .frame(width: 36, height: 36)
+                                    .background(area.color.opacity(0.13), in: Circle())
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+                            }.accessibilityHidden(true).padding(.bottom, 8)
+                            Text(area.title).font(.subheadline.bold())
+                            Text(subtitle(area, seats: seats, entries: entries))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
+                        .padding(14).panel(21).contentShape(Rectangle())
+                        .accessibilityElement(children: .combine)
+                    }.buttonStyle(AuraPress())
+                }
+            }
+            CleanupReminders()
+        }
+    }
+
+    private var heading: some View {
+        Text("Espaces").font(.title2.bold()).fixedSize(horizontal: true, vertical: false)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var evening: some View {
+        if event.canScan {
+            Button {
+                desk.evening = true
+                desk.tab = 3
+            } label: {
+                Label("Mode soirée", systemImage: "moon.stars.fill")
+                    .font(.subheadline.bold()).padding(.horizontal, 15).frame(minHeight: 44)
+                    .liquid(event.passInk.opacity(0.12))
+            }.buttonStyle(AuraPress())
+        }
+    }
+
+    private func subtitle(_ area: HomeArea, seats: Int, entries: Int) -> String {
+        switch area {
+        case .invitations: event.canScan && !desk.demo ? "Lien et QR code" : "Site et invités"
+        case .planning: event.delegation == nil ? "Équipe et budget" : "Tâches et direct"
+        case .dashboard: event.capacity.map { "\(seats) / \($0) places" } ?? (seats == 1 ? "1 place" : "\(seats) places")
+        case .report: entries == 1 ? "1 entrée" : "\(entries) entrées"
+        }
+    }
+}
+
+private struct HomeDetail: View {
+    @Environment(Desk.self) private var desk
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var edit: Event?
+    @State private var guest: Guest?
+    let area: HomeArea
+
+    var body: some View {
+        Group {
+            if let event = desk.event {
+                if area == .planning {
+                    organization(event)
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Text(event.name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                            switch area {
+                            case .invitations:
+                                InvitationSite(event: event) { edit = event }
+                                Button("Ajouter un invité", systemImage: "person.badge.plus") {
+                                    guest = Guest(eventId: event.id)
+                                }.buttonStyle(.borderedProminent).controlSize(.large)
+                                if event.delegation == nil {
+                                    NavigationLink("Liste d’attente") { Coordination(event: event, initial: "Attente") }
+                                        .frame(minHeight: 44)
+                                }
+                            case .dashboard:
+                                overview(event)
+                                if event.canScan && !desk.demo { LiveDoorButton(event: event) }
+                                AuraHome(event: event)
+                            case .report:
+                                Trend(people: desk.people)
+                                report
+                            case .planning: EmptyView()
+                            }
+                        }
+                        .frame(maxWidth: 760, alignment: .leading)
+                        .padding(Layout.margin).frame(maxWidth: .infinity)
+                    }
+                    .background { AmbientCover(event: event).ignoresSafeArea() }
+                }
+            } else { EmptyEvents() }
+        }
+        .navigationTitle(area.title).navigationBarTitleDisplayMode(.inline)
+        .refreshable { await desk.refresh() }
+        .sheet(item: $edit) { EventEditor(event: $0, new: false) }
+        .sheet(item: $guest) { GuestEditor(guest: $0, new: true) }
+    }
+
+    private func organization(_ event: Event) -> some View {
+        List {
+            Section(event.name) {
+                NavigationLink { Coordination(event: event, initial: "Préparation") } label: {
+                    Label("Tâches et budget", systemImage: "checklist")
+                }
+                if event.delegation == nil {
+                    NavigationLink { Coordination(event: event, initial: "Tables") } label: {
+                        Label("Plan de table", systemImage: "chair")
+                    }
+                    NavigationLink { CrewView(event: event) } label: {
+                        Label("Accès de l’équipe", systemImage: "person.2.badge.gearshape")
+                    }
+                }
+                if !desk.demo && (event.delegation == nil || event.delegation == "editor") {
+                    NavigationLink { EclipseDesk(event: event) } label: {
+                        Label("Régie Éclipse", systemImage: "square.3.layers.3d")
+                    }
+                }
+            }
+            Section("Pendant l’événement") {
+                NavigationLink { Coordination(event: event) } label: {
+                    Label("Direct", systemImage: "dot.radiowaves.left.and.right")
+                }
+                NavigationLink { Coordination(event: event, initial: "Invités") } label: {
+                    Label("Sondages et contributions", systemImage: "bubble.left.and.bubble.right")
+                }
+                NavigationLink { AuraHub(event: event) } label: {
+                    Label("Espaces et passeports", systemImage: "sparkles.rectangle.stack")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var report: some View {
+        HStack {
+            Text("\(desk.people.count) demandes")
+            Spacer()
+            Text("\(desk.people.filter { $0.ticketId != nil }.count) billets")
+        }.font(.caption).foregroundStyle(.secondary)
+        HStack {
+            Text("Activité récente").font(.headline)
+            Spacer()
+            Button("Tout voir") { desk.scansOnly = false; desk.tab = 4 }.font(.subheadline)
+        }.padding(.top,6)
+        if desk.feed.isEmpty { Text("Aucune activité pour le moment.").foregroundStyle(.secondary) }
+        ForEach(desk.feed.prefix(3)) { item in ActivityRow(item:item) }
+        if let date = desk.synced {
+            Text("Actualisé à \(date.formatted(date:.omitted,time:.standard))").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
     @ViewBuilder
     private func overview(_ event: Event) -> some View {
         let accepted = desk.people.filter { $0.status == .accepted }.reduce(0) { $0 + $1.seats }
@@ -203,7 +397,6 @@ struct Home: View {
 
         // Les entrées comptent les billets contrôlés, indépendamment de la capacité.
         counters(entries: entries)
-        quickActions(event)
     }
 
     private func counters(entries: Int) -> some View {
@@ -236,32 +429,6 @@ struct Home: View {
                 Text(title).font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, minHeight: 46).contentShape(Rectangle())
-        }.buttonStyle(.plain)
-    }
-
-    private func quickActions(_ event: Event) -> some View {
-        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            shortcut("Invités", "person.2") { desk.filter = nil; desk.tab = 2 }
-            if event.canScan {
-                shortcut("Scanner", "qrcode.viewfinder", prominent: true) { desk.tab = 3 }
-            } else {
-                shortcut("Modifier", "slider.horizontal.3", prominent: true) { edit = event }
-            }
-            shortcut("Activité", "waveform.path.ecg") { desk.scansOnly = false; desk.tab = 4 }
-        }
-    }
-
-    private func shortcut(_ title: String, _ symbol: String, prominent: Bool = false,
-                          action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: symbol).font(.body.weight(.medium))
-                Text(title).font(.caption.weight(.semibold))
-            }
-            .foregroundStyle(prominent ? Color.ink : Color.ice)
-            .frame(maxWidth: .infinity, minHeight: 54)
-            .background(prominent ? Color.ice : Color.surface, in: RoundedRectangle(cornerRadius: 16))
         }.buttonStyle(.plain)
     }
 

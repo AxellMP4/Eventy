@@ -4,7 +4,7 @@
 
 **Une invitation partageable, une décision privée.** Le visiteur fait sa demande sur le web. L’organisateur garde la main sur chaque billet depuis son iPhone.
 
-**3.1.1 Éclipse** · [Scanner et stabilité](docs/suivi.html#stabilite) · [Suivi des 15 priorités](docs/suivi.html#eclipse) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
+**3.2 Espaces** · [Nouvel accueil](docs/suivi.html#espaces) · [Scanner et stabilité](docs/suivi.html#stabilite) · [Suivi des 15 priorités](docs/suivi.html#eclipse) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
 
 Pour partager une invitation, ouvrir l’événement et copier son lien dans « Site des invités ». L’adresse d’accueil du portail ne contient aucun identifiant d’événement.
 
@@ -17,6 +17,10 @@ Pour partager une invitation, ouvrir l’événement et copier son lien dans « 
 </p>
 
 [Portail privé HTTPS](https://eventy-axellmp4.netlify.app) · [Introduction filmée](docs/iphone/introduction.mp4) · [Vue globale](docs/iphone/synthese.png)
+
+## Eventy 3.2 · Espaces
+
+L’accueil propose quatre destinations. **Invitations** regroupe le site, les ajouts et la liste d’attente. **Organisation** ouvre les tâches, les tables, les accès et le direct selon votre rôle. **Tableau de bord** affiche la capacité et les widgets. **Bilan** réunit le graphique et l’activité récente. Pour les déplacer, touchez **+ → Organiser l’accueil** sur la couverture. Le calendrier permet de changer d’événement.
 
 ## Eventy 3.1 · Éclipse
 
@@ -73,7 +77,7 @@ Dans **Invités**, filtrez la liste par envoi, entrée ou absence avant d’expo
 
 1. Dans **Événements**, créez ou modifiez une fiche. Touchez **Choisir la couverture**, puis **Personnaliser le site et le formulaire** pour le texte et les questions.
 2. Activez **Publier l’événement** et **Ouvrir les demandes**, puis enregistrez.
-3. Sur **Accueil → Site des invités**, touchez **Copier le lien**, **Partager**, l’adresse pour ouvrir le site ou le QR pour le faire scanner.
+3. Sur **Accueil → Invitations → Site des invités**, touchez **Copier le lien**, **Partager**, l’adresse pour ouvrir le site ou le QR pour le faire scanner.
 4. Suivez les demandes dans **Invités → En attente** pour cet événement. Le QR d’inscription ouvre la page. Seul le billet personnel créé après acceptation donne accès à l’événement.
 
 Chaque lien utilise le chemin `/i/<identifiant aléatoire>`. La page d’accueil du portail ne liste aucun événement. Toute personne ayant le lien peut consulter le lieu et le contenu du site publié. Fermer les demandes laisse la page visible. Dépublier, archiver ou atteindre la date de fin la rend indisponible.

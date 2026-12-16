@@ -172,7 +172,7 @@ struct Coordination:View {
     init(event:Event,initial:String="Direct") {
         self.event=event
         _mode=State(initialValue:initial)
-        _kind=State(initialValue:initial=="Tables" ? "table":initial=="Direct" ? "news":"task")
+        _kind=State(initialValue:initial=="Tables" ? "table":initial=="Direct" ? "news":initial=="Invités" ? "poll":"task")
     }
     private var owner:Bool {event.delegation==nil}
     private var people:[Guest] {desk.data.guests.filter{$0.eventId==event.id}}

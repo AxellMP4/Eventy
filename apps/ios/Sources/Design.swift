@@ -107,8 +107,15 @@ struct EventHero: View {
         VStack(alignment:.leading,spacing:9) {
             HStack(spacing:7) {
                 Circle().fill(event.canScan ? Color.mint : Color.secondary).frame(width:7,height:7)
-                Text(event.state.uppercased()).font(.caption2.weight(.bold)).tracking(1.3)
+                Text(event.state.uppercased()).font(.caption2.weight(.bold)).tracking(1.3).layoutPriority(1)
+                if localSky && event.startsAt > .now && event.published {
+                    ViewThatFits(in: .horizontal) {
+                        Text(event.startsAt, style: .relative).font(.caption.bold().monospacedDigit()).fixedSize()
+                        Color.clear.frame(width: 0, height: 0)
+                    }
+                }
             }.padding(.horizontal,10).padding(.vertical,6).background(.black.opacity(0.36),in:Capsule())
+                .padding(.trailing, localSky ? 96 : 0).frame(minHeight: localSky ? 44 : 0)
             Text(event.name.isEmpty ? "Mon événement" : event.name).font(.system(compact ? .title2 : .largeTitle,design:event.appearance.design,weight:.bold))
                 .lineLimit(2).minimumScaleFactor(0.78).padding(.trailing,65)
             VStack(alignment:.leading,spacing:5) {

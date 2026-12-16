@@ -63,18 +63,25 @@ footer{padding-top:22px;color:var(--muted);font-size:14px}
 #gallery figcaption{font-size:.9rem;font-weight:550;margin-top:.4em}
 </style>
 <main>
-<header><img class="logo" src="../apps/web/app/apple-icon.png" alt=""> Eventy <time datetime="2026-12-15">15 décembre 2026</time></header>
+<header><img class="logo" src="../apps/web/app/apple-icon.png" alt=""> Eventy <time datetime="2026-12-16">16 décembre 2026</time></header>
 <section class="hero">
 <article>
-<small>Suivi du projet · <a href="#stabilite">3.1.1 Scanner</a> · <a href="#eclipse">3.1 Éclipse</a> · <a href="#aura">3.0 Aura</a></small>
+<small>Suivi du projet · <a href="#espaces">3.2 Espaces</a> · <a href="#stabilite">3.1.1 Scanner</a> · <a href="#eclipse">3.1 Éclipse</a> · <a href="#aura">3.0 Aura</a></small>
 <h1>Le point sur Eventy</h1>
-<p>Chaque événement publié a son site. Dans <strong>Accueil → Site des invités</strong>, choisissez <strong>Copier le lien</strong>, Partager ou le QR. Les réponses se retrouvent dans Invités pour cet événement.</p>
+<p>Chaque événement publié a son site. Dans <strong>Accueil → Invitations → Site des invités</strong>, choisissez <strong>Copier le lien</strong>, Partager ou le QR. Les réponses se retrouvent dans Invités pour cet événement.</p>
 <div class="tests"><span>50 collections et favoris</span><span>Export CSV filtré</span><span>SMS personnalisable</span><span>Calendrier et itinéraire</span></div>
 <p style="margin-top:16px"><strong>300 couvertures</strong> ou une photo personnelle, avec teinte et mouvement. Dans Invités, la carte se complète pendant la saisie et le badge reste privé par défaut.</p>
 <p style="margin-top:16px"><a href="iphone/couvertures.jpg">Galerie sur iPhone</a> · <a href="iphone/profil.jpg">Profil invité</a> · <a href="iphone/galerie.jpg">Collection originale</a> · <a href="iphone/galerie1.jpg">Les 36 nouveautés</a> · <a href="iphone/site-invites.jpg">Site des invités</a> · <a href="iphone/introduction.mp4">Introduction filmée</a> · <a href="iphone/accueil.png">Accueil</a> · <a href="iphone/synthese.png">Synthèse</a> · <a href="iphone/raccourcis.png">Appui prolongé</a></p>
 </article>
 <a class="preview" href="iphone/profil.jpg"><img src="iphone/profil.jpg" alt="Aperçu de la carte invité sur simulateur"></a>
 </section>
+<aside id="espaces"><h2>3.2 · Espaces</h2>
+<p>Version 3.2 (9) · Installation sur iPhone et vérification en conditions réelles à venir. Aucun test fonctionnel lancé.</p>
+<details open><summary>Quatre destinations depuis l’accueil</summary>
+<p><strong>Invitations</strong> réunit le lien, le QR, l’ajout d’un invité et la liste d’attente. <strong>Organisation</strong> donne accès aux tâches, au budget, aux tables, à l’équipe et au direct selon les droits de chacun.</p>
+<p><strong>Tableau de bord</strong> affiche les places et les widgets. <strong>Bilan</strong> rassemble la courbe des inscriptions et l’activité récente. Le mode soirée reste sur l’accueil.</p>
+<p>Sur un écran large, les espaces se placent à côté de la couverture. Sur iPhone, touchez <strong>+ → Organiser l’accueil</strong> pour changer leur ordre. Le calendrier permet de choisir l’événement.</p></details>
+<details><summary>Hébergement du portail</summary><p>Les liens existants restent inchangés. <a href="hebergement.md">Estimation pour Cloudflare Workers Free</a> à partir des intervalles de mise à jour des billets. Aucune migration effectuée.</p></details></aside>
 <aside id="stabilite"><h2>3.1.1 · Scanner et fluidité</h2>
 <p>Version 3.1.1 (8) · Mise à jour de la version 3.1 (7) vers 3.1.1 (8) confirmée sur iPhone 16 Pro le 15 décembre 2026. Application non lancée, aucun test fonctionnel effectué. La fluidité en conditions réelles reste à confirmer.</p>
 <details open><summary>Viseur et gestes</summary>
@@ -527,7 +534,7 @@ const phases = [
 [0,"Duplication en brouillon","Le menu de chaque carte prépare une copie avec un nouveau lien, sans invités ni billets. Publication et demandes désactivées par défaut."],
 [0,"Recherche et tri","Recherche par nom ou lieu, archives, tri par date croissante, décroissante ou par nom."],
 [0,"Statistiques par événement","Inscriptions et entrées sur 7 jours, 30 jours ou toute la période des fiches disponibles. Les longues périodes sont regroupées par intervalle."],
-[0,"Lien d’invitation","Accueil → Site des invités. Ouvrir la page, copier le lien, partager ou présenter le QR d’inscription. URL du test publié vérifiée en HTTPS. Version installée et lancée sur l’iPhone."],
+[0,"Lien d’invitation","Accueil → Invitations → Site des invités. Ouvrir la page, copier le lien, partager ou présenter le QR d’inscription. URL du test publié vérifiée en HTTPS. Version installée et lancée sur l’iPhone."],
 [0,"Présentation personnalisée","Choisir la couverture propose 300 illustrations, 50 collections, des favoris ou une photo. Régler la teinte et choisir Fixe, Halo, Lucioles ou Neige. Le site reprend les réglages sans changer le lien."],
 [0,"Vue d’ensemble globale","Depuis le calendrier de l’accueil, Tous les événements affiche les totaux, le graphique, les demandes et les dernières actions, archives comprises."]]],
 ["Site public",[

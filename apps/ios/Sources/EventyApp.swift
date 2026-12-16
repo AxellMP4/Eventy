@@ -255,7 +255,7 @@ struct Workspace: View {
                                 }
                             }
                         }
-                }.tabItem { SignatureTab(name:"Accueil",icon:"house.fill",selected:desk.tab == 0) }.tag(0)
+                }.id(desk.activeID).tabItem { SignatureTab(name:"Accueil",icon:"house.fill",selected:desk.tab == 0) }.tag(0)
                 NavigationStack { EventsView() }
                     .tabItem { SignatureTab(name:"Événements",icon:"calendar",selected:desk.tab == 1) }.tag(1)
                 NavigationStack(path:$guestPath) { PeopleView(path:$guestPath) }

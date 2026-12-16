@@ -15,3 +15,19 @@ Le rôle dédié eventy_vercel hérite uniquement du rôle invitation_portal. La
 Pour une nouvelle publication, lancer `node scripts/prepare-vercel.mjs` depuis la racine. Dans le répertoire temporaire indiqué, utiliser `vercel link --project eventy-aura --scope axell-mp-4 --yes` puis `vercel deploy --prod --scope axell-mp-4`. Le script inclut uniquement le portail et le SVG commun. Les illustrations sont régénérées pendant la compilation.
 
 Le domaine [eventy-aura.vercel.app](https://eventy-aura.vercel.app) est publié. Dans la version 3.0, ouvrir Réglages → Portail d’invitation → Modifier le site → Choisir Aura sur Vercel et confirmer l’adresse. Le widget a son propre sélecteur. Le choix reste manuel. Les liens déjà partagés restent sur leur domaine d’origine. Conserver celui-ci pour les invités concernés. Ne pas recopier le fragment personnel dans des paramètres de requête.
+
+## Option Cloudflare Workers Free · 16 décembre 2026
+
+Aucune migration effectuée. Le [quota gratuit](https://developers.cloudflare.com/workers/platform/limits/) est partagé entre les Workers du compte. Il autorise 100 000 appels par jour, avec remise à zéro à minuit UTC et un plafond de 10 ms de calcul par appel. Si le quota quotidien est épuisé, le portail dynamique peut devenir indisponible. [Les ressources statiques servies directement](https://developers.cloudflare.com/workers/platform/pricing/) sont gratuites.
+
+Estimations à partir des minuteries dans \`apps/web/app/billet\`, sans mesure de trafic. Elles supposent un appel du Worker par requête API, une page visible, des réponses rapides et aucun échec.
+
+| Usage | Appels périodiques estimés pour 200 invités |
+| --- | ---: |
+| QR agrandi durant 5 minutes, une vérification toutes les 5 secondes | 12 000 |
+| Billet actif en vue normale durant 10 minutes, onglet Actualités, sans file ni effets en direct | 13 000 |
+| Même vue normale durant une heure | 78 000 |
+
+En vue normale, les intervalles sont de 45 secondes pour le billet, 30 secondes chacun pour Club et Aura, 90 secondes pour les actualités et 120 secondes pour le direct au repos. Le QR agrandi masque les espaces communautaires et arrête leurs minuteries. Ajouter les chargements initiaux, inscriptions, actions des invités, autres événements et appels éventuels de robots. Le direct interactif, les jeux et la file d’attente accélèrent les mises à jour.
+
+Le portail utilise des routes dynamiques, des actions serveur et PostgreSQL. Une migration demanderait un [déploiement Next.js sur Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/), une vérification du temps de calcul et un accès dédié au portail Supabase. Conserver les anciens domaines pour les liens déjà diffusés. Les limites de Supabase sont indépendantes.
