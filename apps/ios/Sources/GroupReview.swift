@@ -7,10 +7,11 @@ struct GroupReview: View {
     @State private var selected = Set<UUID>()
     @State private var decision: String?
     @State private var result: String?
+    @State private var group=""
     @State private var running = false
 
     private var pending: [Guest] {
-        desk.data.guests.filter { $0.eventId == eventID && $0.status == .pending }
+        desk.data.guests.filter { $0.eventId == eventID && $0.status == .pending && (group.isEmpty || $0.badge==group) }
             .sorted { $0.submittedAt < $1.submittedAt }
     }
     private var chosen: [Guest] { pending.filter { selected.contains($0.id) } }
@@ -23,6 +24,10 @@ struct GroupReview: View {
                         Text("Jusqu’à 25 demandes à la fois, par ordre d’arrivée. Aucun SMS automatique.").font(.footnote)
                         if let result { Text(result).foregroundStyle(Color.ice) }
                     }
+                    Picker("Groupe",selection:$group) {
+                        Text("Tous").tag("")
+                        ForEach(Set(desk.people.map(\.badge).filter{!$0.isEmpty}).sorted(),id:\.self){Text($0)}
+                    }.disabled(running).onChange(of:group){selected=[]}
                     Section("En attente") {
                         if pending.isEmpty { Text("Aucune demande en attente") }
                         ForEach(pending) { guest in

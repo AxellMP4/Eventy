@@ -1,4 +1,5 @@
 "use client";
+import { ReceiptCode } from "./Echo";
 import { useWords } from "./Locale";
 import { useEffect, useRef, useState } from "react";
 import { requestSeat, responseState, amend } from "./request";
@@ -9,6 +10,7 @@ export default function Form({
   askEmail,
   rsvp,
   question,
+  fields = [],
   maxExtra = 0,
 }: {
   slug?: string;
@@ -16,6 +18,7 @@ export default function Form({
   askEmail?: boolean;
   rsvp?: boolean;
   question?: string;
+  fields?: string[];
   maxExtra?: number;
 }) {
   const t = useWords();
@@ -47,6 +50,7 @@ export default function Form({
       </button>
       <details>
         <summary>Mon lien privé et ma réponse</summary>
+        <ReceiptCode receipt={receipt} />
         <p>
           Ce lien permet de modifier la réponse avant acceptation. Gardez-le
           pour vous.
@@ -336,12 +340,26 @@ export default function Form({
             <small>{t("group")}</small>
           </label>
         )}
+        {["Repas", "Allergies", "Transport", "Hébergement"]
+          .filter((k) => fields.includes(k))
+          .map((k) => (
+            <label key={k}>
+              {k} (facultatif)
+              <input name={"echo-" + k} maxLength={42} autoComplete="off" />
+            </label>
+          ))}
+        {fields.includes("Allergies") && (
+          <small>
+            En renseignant ce champ, vous acceptez de transmettre cette
+            information à l’organisateur pour le repas.
+          </small>
+        )}
         {question && (
           <>
             <input type="hidden" name="prompt" value={question} />
             <label>
               {question} (facultatif)
-              <input name="answer" maxLength={300} />
+              <input name="answer" maxLength={fields.length ? 72 : 300} />
             </label>
           </>
         )}

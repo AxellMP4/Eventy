@@ -119,6 +119,7 @@ struct Home: View {
     @Environment(Desk.self) private var desk
     @Environment(\.dynamicTypeSize) private var type
     @State private var new = false
+    @AppStorage("echoMinimal") private var minimal = false
     @State private var overviewOpen = false
     @State private var edit: Event?
 
@@ -144,8 +145,9 @@ struct Home: View {
                                     desk.tab = 4
                                 }
                             }
-                        HomeSpaces(event: event)
-                            .frame(maxWidth: .infinity)
+                        if minimal {
+                            Button("Afficher les espaces",systemImage:"rectangle.grid.2x2") {minimal=false}.padding().liquid()
+                        } else { HomeSpaces(event: event).id(event.id).frame(maxWidth:.infinity) }
                     }
                     .frame(maxWidth: 1160)
                     .padding(.horizontal, Layout.margin).padding(.vertical, 12)
@@ -217,6 +219,9 @@ private struct HomeSpaces: View {
                         .accessibilityElement(children: .combine)
                     }.buttonStyle(AuraPress())
                 }
+            }
+            if let capacity=event.capacity,capacity>0,seats>=capacity {
+                EchoStars(color:event.passInk)
             }
             CleanupReminders()
         }
@@ -317,6 +322,17 @@ private struct HomeDetail: View {
                     NavigationLink { EclipseDesk(event: event) } label: {
                         Label("Régie Éclipse", systemImage: "square.3.layers.3d")
                     }
+                }
+            }
+            if event.delegation==nil {
+                Section("Écho") {
+                    if !desk.demo {
+                        NavigationLink("File et transferts"){EchoDecisions(event:event).id(event.id)}
+                    }
+                    NavigationLink("Créer une série"){EchoSeries(event:event).id(event.id)}
+                    NavigationLink("Partage des dépenses"){EchoLedger(event:event).id(event.id)}
+                    NavigationLink("Répétition"){EchoRehearsal(event:event).id(event.id)}
+                    NavigationLink("Services et confidentialité"){EchoServices()}
                 }
             }
             Section("Pendant l’événement") {

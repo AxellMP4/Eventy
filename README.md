@@ -4,11 +4,11 @@
 
 **Une invitation partageable, une décision privée.** Le visiteur fait sa demande sur le web. L’organisateur garde la main sur chaque billet depuis son iPhone.
 
-**3.2.1 Espaces** · [Portail Cloudflare](https://eventy.axellmp4.workers.dev) · [Nouvel accueil](docs/suivi.html#espaces) · [Scanner et stabilité](docs/suivi.html#stabilite) · [Suivi des 15 priorités](docs/suivi.html#eclipse) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
+**4.0 Écho (11)** · [Parcours Écho](docs/suivi.html#echo) · [Portail Cloudflare](https://eventy.axellmp4.workers.dev) · [Nouvel accueil](docs/suivi.html#espaces) · [Scanner et stabilité](docs/suivi.html#stabilite) · [Suivi des 15 priorités](docs/suivi.html#eclipse) · [Portail Vercel](https://eventy-aura.vercel.app) · [Hébergement](docs/hebergement.md)
 
 Pour utiliser Cloudflare, ouvrir **Réglages → Portail d’invitation → Modifier le site → Choisir Cloudflare** puis confirmer l’adresse. Pour partager une invitation, ouvrir l’événement et copier son lien dans « Site des invités ». L’adresse d’accueil du portail ne contient aucun identifiant d’événement.
 
-[Suivi des huit phases](docs/suivi.html) · [Galerie iPhone](docs/iphone.md) · [Scénario Nuit Bleue](docs/nuit-bleue.md) · [Installation](docs/developpement.md) · [Sécurité](SECURITY.md)
+[Suivi interactif](docs/suivi.html) · [Galerie iPhone](docs/iphone.md) · [Scénario Nuit Bleue](docs/nuit-bleue.md) · [Installation](docs/developpement.md) · [Sécurité](SECURITY.md)
 
 <p>
   <img src="docs/iphone/accueil.png" width="31%" alt="Vue d’ensemble et places libres">
@@ -17,6 +17,16 @@ Pour utiliser Cloudflare, ouvrir **Réglages → Portail d’invitation → Modi
 </p>
 
 [Portail privé HTTPS](https://eventy-axellmp4.netlify.app) · [Introduction filmée](docs/iphone/introduction.mp4) · [Vue globale](docs/iphone/synthese.png)
+
+## Eventy 4.0 · Écho
+
+- **Accueil** permet de balayer les couvertures. Le bouton + donne accès au mode minimal. Sur grand écran, l’inspecteur regroupe suivi et journal.
+- **Modifier → Studio de l’événement → Écho** affiche quatre moments simulés avec Jade. Le mot, le lien audio et les questions sont publics. L’ouverture du média contacte l’hébergeur audio. La surprise est réservée au billet actif et la dédicace commune au souvenir. Les réponses facultatives partagent la limite de 300 caractères.
+- **Organisation → File et transferts** affiche les propositions de la file et les cessions. Le destinataire fournit le code de sa demande individuelle en attente. Le titulaire saisit ce code dans son billet individuel inutilisé. Après accord, le serveur révoque l’ancien billet et émet le nouveau dans la même transaction. L’organisateur le transmet depuis la fiche du destinataire. Une cession expire après 24 h. La priorité de 15 minutes tourne parmi les groupes admissibles, sans réservation de places.
+- **Organisation** propose de créer jusqu’à douze brouillons à la semaine ou au mois. Les comptes entre participants sont indépendants du budget partagé et stockés dans le trousseau local. La répétition utilise des noms fictifs.
+- **Scanner → Contrôle express** conserve le dernier verdict et le nombre de lectures valides sur cet appareil dans la dernière minute. **Activité → Contrôle** compare les portes et les événements. La projection à cinq minutes utilise les deux dernières périodes, avec un plafond égal aux places restantes.
+- **Services et confidentialité** regroupe les rappels à J+30 et l’état de synchronisation. Les compteurs Workers et Hyperdrive sont des relevés manuels. La lettre à six mois est facultative et locale au navigateur. Elle ne modifie pas le délai de nettoyage des fiches. Le verrou temporel est visuel.
+- **Publication** utilise la migration `20261216201623_echo.sql` et le Worker Cloudflare avec Hyperdrive. Les tickets et réponses privées restent hors cache. Les anciennes captures illustrent les versions antérieures. Aucun test fonctionnel pour cette livraison.
 
 ## Eventy 3.2 · Espaces
 

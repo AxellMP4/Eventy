@@ -66,7 +66,7 @@ footer{padding-top:22px;color:var(--muted);font-size:14px}
 <header><img class="logo" src="../apps/web/app/apple-icon.png" alt=""> Eventy <time datetime="2026-12-16">16 décembre 2026</time></header>
 <section class="hero">
 <article>
-<small>Suivi du projet · <a href="#espaces">3.2 Espaces</a> · <a href="#stabilite">3.1.1 Scanner</a> · <a href="#eclipse">3.1 Éclipse</a> · <a href="#aura">3.0 Aura</a></small>
+<small>Suivi du projet · <a href="#echo">4.0 Écho</a> · <a href="#espaces">3.2 Espaces</a> · <a href="#stabilite">3.1.1 Scanner</a> · <a href="#eclipse">3.1 Éclipse</a> · <a href="#aura">3.0 Aura</a></small>
 <h1>Le point sur Eventy</h1>
 <p>Chaque événement publié a son site. Dans <strong>Accueil → Invitations → Site des invités</strong>, choisissez <strong>Copier le lien</strong>, Partager ou le QR. Les réponses se retrouvent dans Invités pour cet événement.</p>
 <div class="tests"><span>50 collections et favoris</span><span>Export CSV filtré</span><span>SMS personnalisable</span><span>Calendrier et itinéraire</span></div>
@@ -75,6 +75,19 @@ footer{padding-top:22px;color:var(--muted);font-size:14px}
 </article>
 <a class="preview" href="iphone/profil.jpg"><img src="iphone/profil.jpg" alt="Aperçu de la carte invité sur simulateur"></a>
 </section>
+<aside id="echo">
+<h2>4.0 · Écho</h2>
+<p>Version 4.0 (11) · 16 décembre 2026. Le <a href="https://eventy.axellmp4.workers.dev">portail Cloudflare</a> et la migration Supabase sont publiés. Cette version iOS reste à installer. Les images plus bas illustrent les versions précédentes.</p>
+<details open><summary>Les cinq priorités</summary>
+<p>Balayez les événements depuis l’accueil et ouvrez le menu + pour alléger la vue. L’inspecteur est disponible sur grand écran. Dans Modifier → Studio de l’événement → Écho, parcourez Invitation, Billet, Sur place et Souvenir avec Jade Roy.</p>
+<p>Le billet horizontal gagne cinq matières, un grattage facultatif et une édition numérotée après validation. Le site regroupe les choix du programme et la carte souvenir. Le scanner express masque les noms. Activité → Contrôle présente les flux par porte et le bilan partageable.</p>
+</details>
+<details><summary>Organisation, confidentialité et limites</summary>
+<p>Les séries produisent des brouillons indépendants. Les demandes de cession de billets individuels expirent au bout de 24 h. L’organisateur doit approuver le transfert et transmettre le nouveau billet. Une priorité de 15 minutes ne réserve aucune place.</p>
+<p>Les remboursements sont consignés sur l’appareil, sans mouvement d’argent. Les quotas Cloudflare sont saisis manuellement. La lettre à six mois reste sur le navigateur choisi, hors des données de l’événement. Les rappels de nettoyage restent à J+30.</p>
+</details>
+<p>Le statut Intégré indique une implémentation sans validation fonctionnelle. <a id="openEcho" href="#echo">Filtrer les travaux Écho</a></p>
+</aside>
 <aside id="espaces"><h2>3.2 · Espaces</h2>
 <p>Version 3.2.1 (10) · Mises à jour 3.2 (9) puis 3.2.1 (10) confirmées sur iPhone 16 Pro le 16 décembre 2026. Application non lancée, aucun test fonctionnel effectué.</p>
 <details open><summary>Quatre destinations depuis l’accueil</summary>
@@ -524,6 +537,20 @@ document.querySelector("#gallery").innerHTML=covers.map((name,i)=>
   '<figure><div style="background-image:url(iphone/galerie'+(Math.floor(i/36)||'')+'.jpg);background-size:600% '+(i>=288?200:600)+'%;background-position:'+i%6*20+'% '+Math.floor((i%36)/6)*(i>=288?100:20)+'%"></div><figcaption>'+name+'</figcaption></figure>'
 ).join("");
 const phases = [
+["4.0 Écho",[
+[3,"Accueil panoramique","Balayage, profondeur, commandes en verre, mode minimal et inspecteur."],
+[3,"Studio temporel","Quatre moments avec un profil fictif et les réglages de l’événement."],
+[3,"Billets collector","Métal brossé, titane, nacre, obsidienne et cristal. Zone à gratter, numéro et dédicace."],
+[3,"Site évolutif","Mot, lien audio, questions, favoris du programme, bannière, effets réduits et carte à retourner."],
+[3,"Scanner et contrôle","Débit local et délai de réponse. Flux partagés, projection indicative, opérateurs, comparaison et bilan."],
+[3,"Mouvement","Trois niveaux, réduction des effets et adaptation des couvertures et billets."],
+[3,"Invités et groupes","Accord daté, historique de présence et traitement des demandes par badge."],
+[3,"Transferts et file","Cession individuelle validée et priorité tournante facultative."],
+[3,"Organisation","Séries, comptes locaux et répétition fictive. Plan de table et détachement des accompagnants conservés."],
+[3,"Souvenirs privés","Médias approuvés téléchargeables et lettre personnelle à six mois sur le navigateur."],
+[3,"Services","Dernière synchronisation, relevé manuel Workers et Hyperdrive, rappels à trente jours."],
+[2,"Livraison iPhone 4.0","Installation sur l’appareil et validation réelle des parcours encore à effectuer. Aucun test lancé pour cette livraison."]
+]],
 ["Socle technique",[
 [0,"Installation iPhone","Version avec galerie et profils signée, installée et ouverte sur iPhone 16 Pro. Profil de développement initial valable jusqu’au 22 décembre 2026."],
 [0,"Compte organisateur","Connexion Supabase et reprise de session vérifiées sur l’iPhone. Le brouillon privé a été retrouvé après relance."],
@@ -636,6 +663,14 @@ if(location.hash==="#huit") eight.checked=true;
 if(location.hash==="#dix") ten.checked=true;
 if(location.hash==="#treize") last.checked=true;
 if(location.hash==="#finition") finish.checked=true;
+document.querySelector("#openEcho").onclick=e=>{
+  e.preventDefault();
+  scopes.forEach(s=>s.checked=false);
+  state=-1;
+  phase.value="0";
+  render();
+  document.querySelector(".scope").scrollIntoView();
+};
 phase.onchange=render;
 function render(){
   const list=eight.checked?focusEight:ten.checked?focusTen:last.checked?thirteen:finish.checked?finishing:scope.checked?resumed:null;

@@ -310,7 +310,7 @@ export function Community({
   return (
     <section className="community">
       {!finished && <Live />}
-      <Club ended={finished}/>
+      <Club ended={finished} />
       <AuraSpace
         compress={(file) => photo(file, "Original", eventTitle, "#fff")}
       />
@@ -339,7 +339,12 @@ export function Community({
         <small>Accès prévu jusqu’au {expiry}, sauf fermeture anticipée.</small>
       )}
       {tab !== "news" && posts.some((p) => p.kind === "news") && (
-        <p className="bulletin">{posts.find((p) => p.kind === "news")?.body}</p>
+        <p
+          className="bulletin echo-news"
+          key={posts.find((p) => p.kind === "news")?.id}
+        >
+          {posts.find((p) => p.kind === "news")?.body}
+        </p>
       )}
       <nav aria-label="Espace privé">
         {options.map((k) => (

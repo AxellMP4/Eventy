@@ -14,6 +14,7 @@ export type ActiveTicket = {
   program?: string;
   map_pin?: string;
   seats: number;
+  single?: boolean;
   qr: string;
   reference?: string;
   art?: number;
@@ -93,6 +94,11 @@ export function design(t: ActiveTicket) {
     "Opale",
     "Chrome noir",
     "Papier gaufré",
+    "Métal brossé",
+    "Titane",
+    "Nacre",
+    "Obsidienne",
+    "Cristal",
   ].indexOf(t.look?.material ?? "Original");
   const color = t.category
     ? [
@@ -139,6 +145,11 @@ export function design(t: ActiveTicket) {
         "e4faff",
         "8f87aa",
         "f5e1c4",
+        "ccd5de",
+        "909ab3",
+        "ffe6ef",
+        "534c71",
+        "beeeff",
       ][finish] ?? "ffffff",
     ...theme,
     stage,

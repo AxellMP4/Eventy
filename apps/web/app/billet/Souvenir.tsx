@@ -3,6 +3,8 @@ import catalog from "./TicketThemes.json";
 export type MemoryTicket = {
   status: "used";
   stamp?: string;
+  edition?: string;
+  dedication?: string;
   event?: string;
   style?: number;
   art?: number;
@@ -40,7 +42,7 @@ export default function Souvenir({ ticket: t }: { ticket: MemoryTicket }) {
           }}
         />
         <div className="memory-text">
-          <small>🦅 EVENTY · SOUVENIR</small>
+          <small>🦅 EVENTY · {t.edition || "SOUVENIR"}</small>
           <h1>{t.event || "Votre soirée"}</h1>
           <div className="validated">Entrée validée</div>
           <strong>{time}</strong>

@@ -194,6 +194,8 @@ struct Workspace: View {
     @AppStorage("incomingAlerts") private var incomingAlerts = false
     @AppStorage("portal") private var portal = Supabase.portalURL
 
+    @AppStorage("echoMotion") private var motion = 1
+    @State private var inspector=false
     @Environment(\.horizontalSizeClass) private var sizeClass
     var body: some View {
         if sizeClass == .regular {
@@ -213,11 +215,15 @@ struct Workspace: View {
                             }
                         }
                     }.listStyle(.sidebar)
+                    Button("Inspecteur",systemImage:"sidebar.right"){inspector.toggle()}.padding(.horizontal)
                     Button("Nouvel événement",systemImage:"plus"){newEvent=true}.keyboardShortcut("n").padding()
                     Button("Scanner",systemImage:"qrcode.viewfinder"){desk.tab=3}.keyboardShortcut("k").padding()
                 }.frame(width:248)
                 Divider()
                 workspace.frame(maxWidth:.infinity)
+                    .inspector(isPresented:$inspector) {
+                        if let event=desk.event { EchoInspector(event:event).id(event.id).inspectorColumnWidth(min:260,ideal:315,max:420) }
+                    }
             }
         } else {workspace}
     }
@@ -255,7 +261,7 @@ struct Workspace: View {
                                 }
                             }
                         }
-                }.id(desk.activeID).tabItem { SignatureTab(name:"Accueil",icon:"house.fill",selected:desk.tab == 0) }.tag(0)
+                }.tabItem { SignatureTab(name:"Accueil",icon:"house.fill",selected:desk.tab == 0) }.tag(0)
                 NavigationStack { EventsView() }
                     .tabItem { SignatureTab(name:"Événements",icon:"calendar",selected:desk.tab == 1) }.tag(1)
                 NavigationStack(path:$guestPath) { PeopleView(path:$guestPath) }
@@ -304,8 +310,14 @@ struct Workspace: View {
         .sheet(isPresented:$settings) {
             NavigationStack {
                 Form {
+                    Picker("Animations",selection:$motion) {
+                        Text("Discret").tag(0)
+                        Text("Équilibré").tag(1)
+                        Text("Immersif").tag(2)
+                    }
                     NavigationLink { MessageSettings() } label: { Label("SMS des billets",systemImage:"message") }
                     NavigationLink { FieldTests() } label: { Label("Essais sur cet iPhone",systemImage:"checklist") }
+                    NavigationLink("Services et confidentialité"){EchoServices()}
                     PortalSettings(portal:$portal)
                     if !desk.demo { NavigationLink("Répertoire local"){AuraDirectory()}; LockSettings() }
                     Section("Synchronisation") {

@@ -69,12 +69,24 @@ function Media({ item }: { item: Entry }) {
         {failed ? "Réessayer" : "Ouvrir le média"}
       </button>
     );
-  return item.format === "image/jpeg" ? (
-    <img src={src} alt={item.body} />
-  ) : item.format?.startsWith("video") ? (
-    <video controls playsInline src={src} />
-  ) : (
-    <audio controls src={src} />
+  return (
+    <>
+      {item.format === "image/jpeg" ? (
+        <img src={src} alt={item.body} />
+      ) : item.format?.startsWith("video") ? (
+        <video controls playsInline src={src} />
+      ) : (
+        <audio controls src={src} />
+      )}
+      {item.approved && (
+        <a
+          download={"Eventy-" + item.id + "." + item.format?.split("/")[1]}
+          href={src}
+        >
+          Télécharger le souvenir
+        </a>
+      )}
+    </>
   );
 }
 function timer(seconds: number) {

@@ -42,7 +42,15 @@ export async function requestSeat(slug: string, data: FormData) {
   if (!/^\+[1-9]\d{7,14}$/.test(phone))
     return "Indiquez un numéro français à 10 chiffres ou un numéro avec son indicatif international.";
   const email = field("email").toLowerCase(),
-    answer = field("answer"),
+    answer = [
+      field("answer"),
+      ...["Repas", "Allergies", "Transport", "Hébergement"].map((k) => {
+        const value = field("echo-" + k);
+        return value ? k + " · " + value : "";
+      }),
+    ]
+      .filter(Boolean)
+      .join("\n"),
     prompt = field("prompt");
   const extra = field("companions") || "0",
     attendance = field("attendance");
@@ -89,9 +97,18 @@ export async function responseState(key: string) {
   if (typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key))
     return "Suivi indisponible.";
   const { rows } = await portal().query(
-    "select public.response_state($1) as state",
+    "select public.response_state($1) as state,public.echo_priority($1) as priority",
     [key],
   );
+  if (rows[0]?.priority)
+    return (
+      "Votre demande est prioritaire jusqu’à " +
+      new Date(Number(rows[0].priority) * 1000).toLocaleTimeString("fr-FR", {
+        timeZone: "Europe/Paris",
+        timeStyle: "short",
+      }) +
+      " (Paris). Seul un billet confirmé donne accès."
+    );
   const labels: Record<string, string> = {
     accepted: "Acceptée · seul le billet personnel donne accès.",
     declined: "Demande refusée.",

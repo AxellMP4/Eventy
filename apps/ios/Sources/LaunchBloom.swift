@@ -2,7 +2,9 @@ import SwiftUI
 
 /// The authenticated workspace loads underneath the introduction.
 struct LaunchBloom: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemMotion
+    @AppStorage("echoMotion") private var motion=1
+    private var reduceMotion:Bool {systemMotion || motion==0 || EchoMotion.constrained}
     @Environment(\.scenePhase) private var phase
     @AppStorage("introFeedback") private var introFeedback = true
     @State private var expanded = false
@@ -23,7 +25,7 @@ struct LaunchBloom: View {
                     Color.black
                     ForEach(colors.indices, id: \.self) { i in
                         let angle = Double(i) * 2 * .pi / Double(colors.count) - 2.24
-                        let reach = side * (expanded ? 0.51 : 0.12)
+                        let reach = side * (expanded ? (motion==2 ? 0.66 : 0.51) : 0.12)
                         Circle()
                             .fill(RadialGradient(colors: [colors[i].opacity(0.94), colors[i].opacity(0.4), colors[i].opacity(0)],
                                                  center: .center, startRadius: 0, endRadius: side * 0.61))

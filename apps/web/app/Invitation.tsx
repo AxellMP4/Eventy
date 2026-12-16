@@ -1,5 +1,6 @@
 import { LanguageChoice } from "./Locale";
 import { Scene, Trailer } from "./Eclipse";
+import { Welcome } from "./Echo";
 import Opening from "./Opening";
 import { Concierge } from "./Signature";
 import { Visit } from "./Pulse";
@@ -151,6 +152,7 @@ export default function Invitation({
           start={event.starts_at.toISOString()}
           end={event.ends_at?.toISOString()}
         />
+        <Welcome echo={look?.echo} />
         {event.intro && <p className="intro">{event.intro}</p>}
         <dl>
           <div>
@@ -234,6 +236,11 @@ export default function Invitation({
                 slug={slug}
                 name={event.name}
                 question={event.question}
+                fields={
+                  event.question && Array.isArray(look?.echo?.questions)
+                    ? look.echo.questions
+                    : []
+                }
                 askEmail={event.ask_email}
                 maxExtra={event.max_extra}
                 rsvp={event.rsvp}

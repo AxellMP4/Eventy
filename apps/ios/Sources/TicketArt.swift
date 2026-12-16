@@ -92,7 +92,8 @@ struct TicketArt: View {
     @State private var visible = false
     @State private var tilt = CGSize.zero
     @GestureState private var drag: CGSize?
-    private var active: Bool { visible && !stationary && !mini && !reduced && phase == .active && event.ticketTilt > 0 }
+    @AppStorage("echoMotion") private var motion=1
+    private var active: Bool { motion>0 && !EchoMotion.constrained && visible && !stationary && !mini && !reduced && phase == .active && event.ticketTilt > 0 }
     private var theme: TicketTheme { event.ticketTheme }
     private var alternate: Event {
         var scene = event.ticketScene
@@ -148,7 +149,7 @@ struct TicketArt: View {
             if event.ticketFoil && !mini {
                 GeometryReader { proxy in
                     let size = proxy.size.width * 0.135
-                    EagleSeal(angle:d.width*115+d.height*55)
+                    EagleSeal(angle:d.width*115+d.height*55).phaseAnimator([0.0,1.0],trigger:active) { seal,p in seal.scaleEffect(active && motion==2 ? 1+p*0.08 : 1) } animation:{_ in .smooth(duration:0.55)}
                         .transition(.scale.combined(with:.opacity))
                         .frame(width:size,height:size)
                         .position(x:proxy.size.width*0.882,y:proxy.size.height*0.207)
@@ -175,12 +176,12 @@ struct TicketArt: View {
     @MainActor private func followPhone() async {
         let manager = CMMotionManager()
         guard manager.isDeviceMotionAvailable else { return }
-        manager.deviceMotionUpdateInterval = 1.0/60
+        manager.deviceMotionUpdateInterval = motion==2 ? 1.0/60 : 1.0/30
         manager.startDeviceMotionUpdates()
         defer { manager.stopDeviceMotionUpdates() }
         var zero: CMAcceleration?
         while !Task.isCancelled {
-            do { try await Task.sleep(for:.milliseconds(16)) } catch { break }
+            do { try await Task.sleep(for:.milliseconds(motion==2 ? 16 : 33)) } catch { break }
             guard let g = manager.deviceMotion?.gravity else { continue }
             guard let origin = zero else { zero = g; continue }
             let x = max(-1,min(1,(g.x-origin.x)*2.8))

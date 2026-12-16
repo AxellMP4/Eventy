@@ -18,6 +18,7 @@ extension Guest {
 struct GuestBadge: View {
     let guest: Guest
     var live = true
+    @AppStorage("echoMotion") private var motion=1
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var phase
@@ -29,7 +30,7 @@ struct GuestBadge: View {
                 .background(.black.opacity(0.55),in:Capsule())
                 .background(LinearGradient(colors:[guest.accent,.white,guest.accent,.black,guest.accent],startPoint:.topLeading,endPoint:.bottomTrailing),in:Capsule())
                 .overlay {
-                    if live && !reduced && phase == .active && guest.shimmer { Glint().clipShape(Capsule()) }
+                    if live && !reduced && motion>0 && !EchoMotion.constrained && phase == .active && guest.shimmer { Glint().clipShape(Capsule()) }
                     Capsule().strokeBorder(guest.accent.opacity(0.9),lineWidth:1)
                 }.accessibilityLabel("Badge " + guest.badge)
         }
@@ -50,7 +51,7 @@ private struct Glint: View {
 
 extension Event {
     func pass(for guest:Guest) -> Event {
-        guard appearance.categories, ["VIP","Équipe","Staff","Artiste","Presse","Famille"].contains(guest.badge.clean) else {return self}
+        guard appearance.categories, ["VIP","Équipe","Staff","Artiste","Presse","Famille","Amis"].contains(guest.badge.clean) else {return self}
         var copy=self
         let gate=entryFields.door.map{"Porte "+$0+" · "} ?? ""
         copy.ticketLabel=gate+guest.badge.clean
@@ -174,7 +175,7 @@ struct GuestEditor: View {
                                     .onChange(of:guest.badge) { guest.badge = String(guest.badge.unicodeScalars.prefix(24)) }
                                 ScrollView(.horizontal) {
                                     HStack {
-                                        ForEach(["VIP","Équipe","Staff","Artiste","Presse","Famille"],id:\.self) { tag in
+                                        ForEach(["VIP","Équipe","Staff","Artiste","Presse","Famille","Amis"],id:\.self) { tag in
                                             Button(tag) { guest.badge = guest.badge == tag ? "" : tag; focus = nil }
                                                 .font(.caption.bold()).buttonStyle(.bordered)
                                                 .tint(guest.badge == tag ? guest.accent : .white).frame(minHeight:44)
@@ -193,7 +194,7 @@ struct GuestEditor: View {
                                 }
                                 Toggle("Reflet animé",isOn:$guest.shimmer).disabled(guest.badge.clean.isEmpty).tint(guest.accent)
                             }.padding(.horizontal,16).padding(.bottom,14).panel()
-                            Text("Placez un emoji au début du badge pour remplacer les initiales de l’avatar. Si les catégories sont activées, les six badges prédéfinis apparaissent sur le billet. L’entrée nécessite un billet validé.").font(.footnote).foregroundStyle(.secondary)
+                            Text("Placez un emoji au début du badge pour remplacer les initiales de l’avatar. Si les catégories sont activées, les sept badges prédéfinis apparaissent sur le billet. L’entrée nécessite un billet validé.").font(.footnote).foregroundStyle(.secondary)
                             if let error { Text(error).font(.callout).foregroundStyle(.orange) }
                             Button { save() } label: {
                                 Label(new ? "Ajouter aux demandes" : "Enregistrer", systemImage:"checkmark")

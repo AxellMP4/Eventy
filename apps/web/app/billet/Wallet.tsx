@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Letter } from "../Echo";
 import Souvenir, { type MemoryTicket } from "./Souvenir";
 const key = "eventy:collection:v1";
 export default function Wallet({ current }: { current?: MemoryTicket }) {
@@ -32,10 +33,20 @@ export default function Wallet({ current }: { current?: MemoryTicket }) {
     }
   }
   function save(t: MemoryTicket) {
-    const { event, stamp, art, hue, style, tint } = t;
+    const { event, stamp, art, hue, style, tint, edition, dedication } = t;
     update(
       [
-        { status: "used" as const, event, stamp, art, hue, style, tint },
+        {
+          status: "used" as const,
+          event,
+          stamp,
+          art,
+          hue,
+          style,
+          tint,
+          edition,
+          dedication,
+        },
         ...saved,
       ].slice(0, 40),
     );
@@ -61,6 +72,9 @@ export default function Wallet({ current }: { current?: MemoryTicket }) {
               {new Date(t.stamp!).toLocaleDateString("fr-FR")}
             </p>
             <Souvenir ticket={t} />
+            {t.edition && t.edition !== current?.edition && (
+              <Letter edition={t.edition} />
+            )}
             <button
               className="back"
               onClick={() => update(saved.filter((_, n) => n !== i))}

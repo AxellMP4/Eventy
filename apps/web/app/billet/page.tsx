@@ -1,4 +1,5 @@
 "use client";
+import { Scratch, Postcard, Energy, Handoff, Letter } from "../Echo";
 import { Visit } from "../Pulse";
 import { Dock } from "../Atmosphere";
 import { Countdown, Program } from "../GuestExperience";
@@ -207,6 +208,7 @@ export default function TicketPage() {
         <p>Vérification en cours…</p>
       ) : ticket.status === "active" ? (
         <>
+          <Energy start={ticket.start} />
           <p>Bienvenue, {ticket.name}</p>
           {!large && (
             <Dock personal program={ticket.program} pin={ticket.venue} />
@@ -242,6 +244,10 @@ export default function TicketPage() {
               pin={ticket.map_pin}
             />
           )}
+          {!large && ticket.look?.echo?.surprise && (
+            <Scratch message={ticket.look.echo.surprise} />
+          )}
+          {!large && ticket.seats === 1 && ticket.single && <Handoff />}
           {!large && <Community title={ticket.event} />}
           <OfflineTicket
             key={[
@@ -290,6 +296,10 @@ export default function TicketPage() {
           <div className={torn ? "tear-now" : ""}>
             <Souvenir ticket={ticket} />
           </div>
+          <Postcard ticket={ticket} />
+          {ticket.edition && (
+            <Letter key={ticket.edition} edition={ticket.edition} />
+          )}
           <Community used title={ticket.event ?? "Eventy"} />
         </>
       ) : (

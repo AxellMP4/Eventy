@@ -43,6 +43,9 @@ struct ScannerView: View {
     @State private var typed = ""
     @State private var retryCode: String?
     @AppStorage("scanSounds") private var scanSounds = false
+    @State private var echoUntil = Date.distantPast
+    @State private var echoSamples:[Date]=[]
+    @State private var quality="En attente"
     @State private var latency: Duration?
     private enum GateField {case door,badge}
     @FocusState private var gateField:GateField?
@@ -145,7 +148,7 @@ struct ScannerView: View {
             if running && entry == nil {
                 ScanStage(station:station, door:gateName, leaving:$leaving, compact:immersive,
                           checking:checking, outdoor:outdoor, count:count, burst:burst && !voiceOver,
-                          notice:notice, hint:framing, slow:slow, settings:{editingGate=true}, manual:{paused=true}) {
+                          exitCompact:{immersive=false}, last:notes.first?.result.result, samples:echoSamples, quality:quality, notice:notice, hint:framing, slow:slow, settings:{editingGate=true}, manual:{paused=true}) {
                     controls
                 }
             } else {
@@ -205,14 +208,16 @@ struct ScannerView: View {
         }
         .task(id:entry?.result) {
             guard let entry else{return}
+            echoUntil=Date.now.addingTimeInterval(4)
             notes.insert(GateNote(result:entry,door:door),at:0);notes=Array(notes.prefix(5))
-            guard entry.result=="valid",burst,running,!voiceOver,entry.remaining==0 else{return}
+            guard entry.result=="valid",(burst || immersive),running,!voiceOver,entry.remaining==0 else{return}
             try? await Task.sleep(for:.milliseconds(festival ? 1950:1200))
             if !Task.isCancelled && running {next()}
         }
         .eventyPage(desk.evening ? "Mode soirée" : "Scanner")
         .toolbar{
             Menu {
+                Button("Contrôle express",systemImage:"bolt.fill"){immersive=true}.disabled(!running || leaving || entry != nil)
                 Toggle("Contraste extérieur",isOn:$outdoor)
                 Toggle("Masquer les identités",isOn:$privacy)
                 Toggle("Sons du scanner",isOn:$scanSounds)
@@ -300,10 +305,12 @@ struct ScannerView: View {
             if result.result=="uncertain" {Text("Ne faites entrer personne sans vérifier le journal.")}
             if transfer { Text("Demandez à l’invité d’ouvrir le lien sur son téléphone, puis scannez le QR du billet. Aucune entrée enregistrée.") }
             if duplicate { Text("Ce billet a déjà servi. Ne laissez pas entrer une deuxième fois.") }
-            if !privacy && !desk.evening, let name = result.name { HStack {
+            if !immersive && !privacy && !desk.evening, let name = result.name {
+                TimelineView(.explicit([Date.now,echoUntil])) { time in
+                    if time.date < echoUntil { HStack {
                 Text(name.split(separator:" ").prefix(2).compactMap{$0.first}.map(String.init).joined()).font(.headline).frame(width:48,height:48).background(LensPalette.champagne.opacity(0.19),in:Circle())
                 Text(name).font(.title3.bold())
-            }.padding(.horizontal,13).padding(.vertical,6).liquid().foregroundStyle(.white).transition(reduced ? .opacity:.scale(scale:0.84).combined(with:.opacity)) }
+            }.padding(.horizontal,13).padding(.vertical,6).liquid().foregroundStyle(.white).transition(reduced ? .opacity:.scale(scale:0.84).combined(with:.opacity)) } } }
             if let seats = result.seats, seats > 1 {
                 Text("\(seats) personnes").font(.headline)
             }
@@ -459,7 +466,7 @@ struct ScannerView: View {
         stationRefresh?.cancel();stationRevision=UUID()
         framing = .ready;slow=false
         if torch {updateTorch(false)}
-        editingGate=false;paused=false;multi=false;directory=false;zoom.end();gateField=nil;torch=false;immersive=false;notes=[];history=false;notice="";count=0;station=Station();zone="";pendingSync=false
+        editingGate=false;paused=false;multi=false;directory=false;zoom.end();gateField=nil;torch=false;immersive=false;notes=[];echoSamples=[];quality="En attente";history=false;notice="";count=0;station=Station();zone="";pendingSync=false
         cycle = UUID()
         leaving = false
         checking = false
@@ -506,6 +513,10 @@ struct ScannerView: View {
                 guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase != .background else { return }
                 latency = start.duration(to:.now)
                 checking = false
+                if result.result=="valid" {
+                    echoSamples=echoSamples.filter{$0.timeIntervalSinceNow > -60} + [Date.now]
+                }
+                if let latency { quality=latency < .milliseconds(450) ? "Fluide" : latency < .seconds(1) ? "Moyen" : "Lent" }
                 entry = result
                 if let client=desk.source as? Supabase, !device.isEmpty && running {
                     stationRefresh?.cancel()
@@ -521,6 +532,7 @@ struct ScannerView: View {
                 guard request == cycle, desk.activeID == event.id, desk.tab == 3, phase != .background else { return }
                 latency = start.duration(to:.now)
                 if !(error is Failure) { desk.stale = true; retryCode = code;pendingSync=true }
+                quality="À vérifier"
                 entry = Entry(result:error is Failure ? "event_closed" : "network")
             }
         }

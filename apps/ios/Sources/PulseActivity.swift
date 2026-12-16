@@ -59,6 +59,9 @@ struct HistoryView:View {
                 if let event=desk.event {
                     if error {Label("Actualisation impossible",systemImage:"wifi.slash").foregroundStyle(.orange)}
                     if page==0 || page==2 {
+                        NavigationLink { EchoControl(event:event,report:report,stamp:stamp).id(event.id) } label:{
+                            Label("Contrôle · Flux et bilan",systemImage:"waveform.path.ecg").frame(maxWidth:.infinity).padding(12).liquid(event.passInk.opacity(0.14))
+                        }
                         if let n=report.duplicates,n>=3 {
                             Button {page=3} label:{Label("\(n) billets déjà utilisés en 5 min",systemImage:"exclamationmark.triangle.fill").foregroundStyle(.orange)}.padding().panel()
                         }

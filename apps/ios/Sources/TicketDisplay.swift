@@ -34,6 +34,7 @@ struct TicketDisplay: View {
             }
             if !zoomed, let details {
                 DesignedTicket(event:details, name:name, seats:seats, token:token) { zoomed = true }
+                if !details.echo.surprise.clean.isEmpty {EchoScratch(message:details.echo.surprise)}
             } else {
                 if !zoomed {
                     Label("Billet personnel",systemImage:"ticket.fill")

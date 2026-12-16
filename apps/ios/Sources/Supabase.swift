@@ -192,6 +192,16 @@ enum Vault {
         else { _ = try await rpc("remove_event",["p_event":event.uuidString]) }
         eraseTickets(event:event,guest:guest)
     }
+    func handoff(_ event:UUID,_ request:UUID,accept:Bool,old:UUID?) async throws {
+        let data=try await rpc("echo_manage",["p_event":event.uuidString,"p_action":accept ? "accept":"reject","p_id":request.uuidString])
+        if accept {
+            let result=try json.decode(Grant.self,from:data)
+            if let id=result.ticketId,let token=result.token {
+                try Vault.store(token,id.uuidString)
+                if let old {Vault.erase(old.uuidString)}
+            }
+        }
+    }
     func detach(_ g:Guest, first:String,last:String,phone:String) async throws {
         let data=try await rpc("eclipse_split",["p_event":g.eventId.uuidString,"p_guest":g.id.uuidString,
             "p_first":first.clean,"p_last":last.clean,"p_phone":phone.normalizedPhone,"p_expected":g.companions])

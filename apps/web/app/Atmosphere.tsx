@@ -2,6 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Layers } from "./Pulse";
 export type Look = {
+  echo?: {
+    welcome?: string;
+    audio?: string;
+    questions?: string[];
+    surprise?: string;
+    dedication?: string;
+  };
   glaze?: string[];
   pulse?: {
     opening?: string;

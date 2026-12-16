@@ -65,6 +65,11 @@ export function Countdown({
   );
 }
 
+function locationKey(text?: string) {
+  let n = 0;
+  for (const ch of text || "") n = (Math.imul(n, 31) + ch.charCodeAt(0)) | 0;
+  return String(n);
+}
 export function Program({
   text,
   pin,
@@ -75,6 +80,15 @@ export function Program({
   start?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [stars, star] = useState<string[]>([]);
+  const [personal, filter] = useState(false);
+  const key = "eventy:program:" + start + ":" + locationKey(text);
+  useEffect(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem(key) || "[]");
+      if (Array.isArray(data)) star(data.filter((x) => typeof x === "string"));
+    } catch {}
+  }, [key]);
   const steps = (text ?? "")
     .split(/\r?\n/)
     .map((x) => x.trim())
@@ -111,14 +125,48 @@ export function Program({
           <summary>
             Programme · {steps.length} {steps.length > 1 ? "étapes" : "étape"}
           </summary>
+          <button
+            type="button"
+            className="back"
+            aria-pressed={personal}
+            onClick={() => filter(!personal)}
+          >
+            {personal ? "Tout afficher" : "Mon programme · " + stars.length}
+          </button>
+          {personal && !stars.length && (
+            <p>Ajoutez des étapes avec l’étoile dans le programme complet.</p>
+          )}
           <ol>
             {steps.map((s, i) => {
+              const favorite = stars.includes(String(i));
+              if (personal && !favorite) return null;
               const [time, ...title] = s.split("·");
               return (
                 <li key={i} aria-current={active === i ? "step" : undefined}>
                   {active === i && <small>En cours</small>}
                   {title.length > 0 && <b>{time.trim()}</b>}
                   <span>{title.length ? title.join("·").trim() : s}</span>
+                  <button
+                    type="button"
+                    className="back"
+                    aria-label={
+                      (favorite ? "Retirer de" : "Ajouter à") +
+                      " mon programme · " +
+                      s
+                    }
+                    aria-pressed={favorite}
+                    onClick={() => {
+                      const next = favorite
+                        ? stars.filter((x) => x !== String(i))
+                        : [...stars, String(i)];
+                      star(next);
+                      try {
+                        localStorage.setItem(key, JSON.stringify(next));
+                      } catch {}
+                    }}
+                  >
+                    {favorite ? "★" : "☆"}
+                  </button>
                   {start && <Reminder start={start} steps={steps} index={i} />}
                 </li>
               );

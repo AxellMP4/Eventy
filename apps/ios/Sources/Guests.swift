@@ -184,6 +184,8 @@ struct GuestView: View {
     @State private var zoom: String?
     @AppStorage("portal") private var portal = Supabase.portalURL
     @State private var sms = false
+    @AppStorage("echoMotion") private var echoMotion=1
+    @Environment(\.accessibilityReduceMotion) private var echoReduced
     @State private var transfer = false
     @State private var closed = false
     private let actions = ["reissue":"Réaccepter et créer un nouveau billet","accepted":"Accepter et créer le billet","declined":"Refuser la demande",
@@ -225,7 +227,11 @@ struct GuestView: View {
                     }
                 }
                 if let stamp = g.usedAt,g.remaining==0 {
-                    Section("Billet souvenir") { Keepsake(event:e,time:stamp).listRowInsets(EdgeInsets()) }
+                    Section("Billet souvenir") {
+                        Keepsake(event:e,time:stamp).listRowInsets(EdgeInsets())
+                        if let id=g.ticketId {Text("ÉDITION  ·  "+id.uuidString.prefix(8)).font(.caption.monospaced().bold())}
+                        if !e.echo.dedication.clean.isEmpty {Text(e.echo.dedication).font(.system(.title3,design:.serif).italic())}
+                    }
                 }
                 if g.status == .accepted {
                     if !closed && g.remaining > 0 && e.canScan {
@@ -287,6 +293,7 @@ struct GuestView: View {
                     }
                 }
             }
+            .animation(echoReduced || echoMotion==0 ? nil : .smooth(duration:0.36),value:g.ticketId)
             .task(id:e.endsAt) {
                 closed = false
                 while e.endsAt > .now {
@@ -317,6 +324,7 @@ struct GuestView: View {
                         .allowsHitTesting(false)
                 }.buttonStyle(.plain).contentShape(Rectangle()).origin(ticketOrigin)
                  .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                 .transition(echoReduced || echoMotion==0 ? .opacity : .scale(scale:0.94).combined(with:.opacity))
                  .accessibilityLabel("Afficher le billet de "+guest.name+" et agrandir le QR")
             } else {
                 Text("Le QR n’est pas enregistré sur cet iPhone. Renouvelez le billet pour remplacer le précédent.")

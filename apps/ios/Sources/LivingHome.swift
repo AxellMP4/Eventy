@@ -25,6 +25,12 @@ struct LivingHome: View {
     @AppStorage("ambiance") private var ambiance = Ambiance.automatic
     @AppStorage("haptics") private var haptics = true
     @State private var scrollTint:CGFloat=0
+    @AppStorage("echoMinimal") private var minimal = false
+    @AppStorage("echoMotion") private var motion = 1
+    @State private var page: UUID?
+    private var pages:[Event] {
+        desk.data.events.filter { $0.id == event.id || (!$0.archived && $0.delegation == nil) }
+    }
     @State private var opened = false
     @State private var add:Guest?
     @State private var create = false
@@ -32,12 +38,42 @@ struct LivingHome: View {
     @AppStorage("portal") private var portal = Supabase.portalURL
     @AppStorage("homeOrder") private var order = HomeArea.defaultOrder
     @State private var layout = false
+    private func advance(_ offset:Int) {
+        guard let index=pages.firstIndex(where:{$0.id==event.id}) else {return}
+        withAnimation(reduced || motion==0 ? nil : .smooth(duration:0.28)) {
+            page=pages[(index+offset+pages.count)%pages.count].id
+        }
+    }
     var body: some View {
+        let depth = reduced || EchoMotion.constrained ? 0 : motion
         VStack(spacing:12) {
             ZStack(alignment:.topTrailing) {
-                Button { opened = true } label: {
-                    EventHero(event:event,localSky:true)
-                }.buttonStyle(AuraPress()).origin(transition).accessibilityHint("Voir en plein écran")
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing:0) {
+                        ForEach(pages) { item in
+                            Button {
+                                if item.id == event.id { opened = true }
+                                else { desk.select(item.id) }
+                            } label: {
+                                EventHero(event:item,localSky:item.id == event.id)
+                            }.buttonStyle(AuraPress())
+                            .containerRelativeFrame(.horizontal)
+                            .scrollTransition(.interactive, axis:.horizontal) { view, phase in
+                                view.scaleEffect(depth == 0 ? 1 : 1-abs(phase.value)*0.07)
+                                    .rotation3DEffect(.degrees(depth < 2 ? 0 : phase.value * -9),axis:(0,1,0))
+                                    .opacity(1-abs(phase.value)*0.24)
+                            }.id(item.id)
+                        }
+                    }.scrollTargetLayout()
+                }.scrollIndicators(.hidden).scrollTargetBehavior(.paging)
+                .scrollPosition(id:$page)
+                .onAppear {page=event.id}
+                .onChange(of:event.id) {page=event.id}
+                .task(id:page) {
+                    guard let page, page != event.id else {return}
+                    do {try await Task.sleep(for:.milliseconds(290))} catch {return}
+                    if desk.tab == 0 && pages.contains(where:{$0.id==page}) {desk.select(page)}
+                }.origin(transition)
                 HStack(spacing: 6) {
                     Menu {
                         Button("Ajouter un invité",systemImage:"person.badge.plus") { add = Guest(eventId:event.id) }
@@ -46,6 +82,7 @@ struct LivingHome: View {
                         if !desk.demo,let link = event.invitationURL(portal:portal) {
                             ShareLink(item:link,label:{Label("Partager l’invitation",systemImage:"square.and.arrow.up")})
                         }
+                        Toggle("Accueil minimal",isOn:$minimal)
                         Button("Organiser l’accueil",systemImage:"rectangle.3.group") { layout = true }
                     } label: { Image(systemName:"plus").font(.headline).frame(width:44,height:44).liquid(event.passInk.opacity(0.16)) }
                     .accessibilityLabel("Créer, inviter et organiser")
@@ -53,11 +90,18 @@ struct LivingHome: View {
                         Image(systemName:"slider.horizontal.3").frame(width:44,height:44).liquid(ambiance.color(event).opacity(0.14+scrollTint*0.26))
                     }.accessibilityLabel("Modifier l’événement")
                 }.padding(8)
-            }.id(event.id).transition(reduced ? .opacity : .asymmetric(insertion:.move(edge:.trailing).combined(with:.opacity),removal:.move(edge:.leading).combined(with:.opacity)))
+            }
             .onGeometryChange(for:CGFloat.self) { g in
                 (max(0,min(1,-g.frame(in:.scrollView).minY/130))*16).rounded()/16
             } action: { scrollTint = reduced ? 0 : $0 }
-            EclipseStrip(event:event).id(event.id)
+            if pages.count>1 {
+                HStack(spacing:12) {
+                    Button("Précédent",systemImage:"chevron.left"){advance(-1)}
+                    Text("\((pages.firstIndex(where:{$0.id==event.id}) ?? 0)+1) / \(pages.count)").monospacedDigit()
+                    Button("Suivant",systemImage:"chevron.right"){advance(1)}
+                }.labelStyle(.iconOnly).font(.caption.bold()).padding(.horizontal,16).frame(height:44).liquid(event.passInk.opacity(0.13))
+            }
+            if !minimal { EclipseStrip(event:event).id(event.id) }
         }
         .sensoryFeedback(.impact(weight:.light),trigger:opened) { _,v in v && haptics }
         .sensoryFeedback(.selection,trigger:event.id) { _,_ in haptics }

@@ -3,8 +3,11 @@ import CoreMotion
 
 struct AuraPress: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) var reduced
+    @AppStorage("echoMotion") private var motion=1
     func makeBody(configuration:Configuration)->some View {
-        configuration.label.scaleEffect(configuration.isPressed && !reduced ? 0.96:1)
+        let animate = !reduced && motion>0 && !EchoMotion.constrained
+        configuration.label.scaleEffect(configuration.isPressed && animate ? 0.98:1)
+            .offset(y:configuration.isPressed && animate && motion==2 ? -3:0)
             .opacity(configuration.isPressed ? 0.78:1)
             .animation(reduced ? nil:.spring(duration:0.22,bounce:0.21),value:configuration.isPressed)
     }

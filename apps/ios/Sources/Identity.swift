@@ -3,6 +3,7 @@ import PhotosUI
 import CoreImage
 
 struct Identity:Codable,Hashable {
+    var echo:EchoSettings?
     var pulse:Composition?
     var glaze:[String]?
     var theme = "Midnight"
@@ -21,9 +22,9 @@ struct Identity:Codable,Hashable {
     var categories = false
     var location = ""
     static let themes = ["Midnight","Riviera","Botanical","Champagne","Festival","Polaroid","Cinema","Editorial","Nordic","Neon"]
-    static let finishes = ["Original","Aurora","Titanium","Pearl","Carbon","Gold Edition","Frosted Glass","Prism","Vintage","Obsidian","Chrome","Liquid Metal", "Diamond", "Satin Gold", "Black Card", "Frost", "Pearlescent", "Carbon", "Polaroid", "Aurora polaire", "Solar", "Vinyl", "Velvet","Platine","Or rose","Argent liquide","Opale","Chrome noir","Papier gaufré"]
+    static let finishes = ["Original","Aurora","Titanium","Pearl","Carbon","Gold Edition","Frosted Glass","Prism","Vintage","Obsidian","Chrome","Liquid Metal", "Diamond", "Satin Gold", "Black Card", "Frost", "Pearlescent", "Carbon", "Polaroid", "Aurora polaire", "Solar", "Vinyl", "Velvet","Platine","Or rose","Argent liquide","Opale","Chrome noir","Papier gaufré","Métal brossé","Titane","Nacre","Obsidienne","Cristal"]
     static let colors = ["acdcff","88eed8","c3e6ab","ffd39d","ff9bc4","ffdab8","ffaf98","f1e7da","bfe3ef","a9ffa6"]
-    static let materials = ["ffffff","63ffd6","bac7d6","ffe2fd","586379","ffd284","d5faff","fa91ff","eebd8a","8973cc","cadbff","d2ecff", "dfdeff", "f6c577", "44414d", "ddf1ff", "ffd9ef", "676780", "fcdfa7", "8ce7ce", "ff9e59", "bb9dff", "a55281","e3eff7","ffb2a1","e0edff","e4faff","8f87aa","f5e1c4"]
+    static let materials = ["ffffff","63ffd6","bac7d6","ffe2fd","586379","ffd284","d5faff","fa91ff","eebd8a","8973cc","cadbff","d2ecff", "dfdeff", "f6c577", "44414d", "ddf1ff", "ffd9ef", "676780", "fcdfa7", "8ce7ce", "ff9e59", "bb9dff", "a55281","e3eff7","ffb2a1","e0edff","e4faff","8f87aa","f5e1c4","ccd5de","909ab3","ffe6ef","534c71","beeeff"]
     var paint:Color { Color(ticketRGB: Self.materials[Self.finishes.firstIndex(of:material) ?? 0]) }
     var design:Font.Design {
         switch typeface { case "Éditoriale": .serif
@@ -68,17 +69,17 @@ struct Skin:View {
                 let x = size.width*(0.5+shift.width*0.35)
                 let end = CGPoint(x:x+size.width*0.38,y:size.height*(0.3+shift.height*0.23))
                 let layer = Path(CGRect(origin:.zero,size:size))
-                let shades:[Color] = [1,7,11,16,19,20,26].contains(index) ? [.purple,color,.cyan,.pink,.indigo] : [.black,color,.white,color,.black]
+                let shades:[Color] = [1,7,11,16,19,20,26,31,33].contains(index) ? [.purple,color,.cyan,.pink,.indigo] : [.black,color,.white,color,.black]
                 context.opacity = 0.14+look.light*0.34
                 context.fill(layer,with:.linearGradient(Gradient(colors:shades),startPoint:CGPoint(x:x-size.width*0.36,y:0),endPoint:end))
                 context.opacity = look.texture * 0.32
                 var grain = Path()
                 for n in 0..<90 {
                     let t = CGFloat(n)/90
-                    if [3,9,16,21,25,26].contains(index) {
+                    if [3,9,16,21,25,26,31,32].contains(index) {
                         let r = t*size.width
                         grain.addEllipse(in:CGRect(x:x-r,y:size.height-r,width:2*r,height:2*r))
-                    } else if [4,8,12,14,17,22,23,27].contains(index) {
+                    } else if [4,8,12,14,17,22,23,27,30].contains(index) {
                         grain.move(to:CGPoint(x:t*size.width,y:0))
                         grain.addLine(to:CGPoint(x:t*size.width,y:size.height))
                     } else {

@@ -62,12 +62,19 @@ export default function TicketArt({
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
-      setReduced(media.matches);
-      if (media.matches) setEnabled(false);
+      const quiet =
+        media.matches ||
+        document.documentElement.classList.contains("echo-lite");
+      setReduced(quiet);
+      if (quiet) setEnabled(false);
     };
     sync();
     media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    window.addEventListener("echo-motion", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+      window.removeEventListener("echo-motion", sync);
+    };
   }, []);
   async function toggle() {
     setMessage("");

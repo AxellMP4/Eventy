@@ -11,6 +11,9 @@ struct EventStudio: View {
     var body: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:16) {
+                NavigationLink { EchoStudio(event:$event) } label: {
+                    Label("Écho · Parcours de Jade",systemImage:"clock.arrow.2.circlepath").padding().frame(maxWidth:.infinity).liquid(accent.opacity(0.17))
+                }
                 Picker("Aperçu",selection:$surface) {
                     Text("Accueil").tag(0)
                     Text("Invitation").tag(1)

@@ -35,6 +35,12 @@ export async function POST(request: Request) {
       !/^(?:[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}){2}$/.test(token)
     )
       return reply(null, 400);
+    if (op === "echo.request") {
+      if (typeof body !== "string" || !/^([0-9a-f]{16}|cancel)$/.test(body))
+        return reply(null, 400);
+      await portal().query("select public.echo_request($1,$2)", [token, body]);
+      return reply({ ok: true });
+    }
     if (typeof op === "string" && op.startsWith("club.")) {
       const action = op.slice(5);
       const input: Record<string, string> = { op: action };

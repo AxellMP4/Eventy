@@ -2,6 +2,8 @@ import SwiftUI
 
 private struct ContactCard:Codable,Identifiable {
     let first,last,phone:String
+    var agreement:Date?
+    var group:String?
     var id:String {phone}
 }
 struct AuraDirectory:View {
@@ -22,7 +24,7 @@ struct AuraDirectory:View {
                     Section(g.name) {
                         Toggle("Cette personne accepte d’être conservée pour d’autres invitations.",isOn:$consent)
                         Button("Mémoriser les coordonnées"){
-                            save([ContactCard(first:g.firstName,last:g.lastName,phone:g.phone)]+cards.filter{$0.id != g.phone})
+                            save([ContactCard(first:g.firstName,last:g.lastName,phone:g.phone,agreement:Date.now,group:g.badge)]+cards.filter{$0.id != g.phone})
                             consent=false
                         }.disabled(!consent || !g.validPhone)
                     }
@@ -33,6 +35,14 @@ struct AuraDirectory:View {
                         VStack(alignment:.leading){
                             Text(c.first+" "+c.last).bold()
                             Text(c.phone).font(.caption)
+                            if let stamp=c.agreement {Text("Accord noté le "+stamp.eventyTime).font(.caption2)}
+                            let past=desk.data.guests.filter{$0.phone==c.phone && $0.usedAt != nil}
+                            Text((c.group ?? "")+" · "+String(past.count)+" présence(s)").font(.caption)
+                            DisclosureGroup("Historique"){
+                                ForEach(past){g in
+                                    if let e=desk.data.events.first(where:{$0.id==g.eventId}){Text(e.name+" · "+e.ticketDates).font(.caption)}
+                                }
+                            }
                             if let choose {Button("Utiliser ces coordonnées"){choose(c.first,c.last,c.phone);dismiss()}}
                         }.swipeActions {Button("Oublier",role:.destructive){save(cards.filter{$0.id != c.id})}}
                     }

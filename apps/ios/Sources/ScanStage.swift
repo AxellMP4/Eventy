@@ -66,6 +66,10 @@ struct ScanStage<Controls: View>: View {
     let outdoor: Bool
     let count: Int
     let burst: Bool
+    let exitCompact:()->Void
+    let last:String?
+    let samples:[Date]
+    let quality:String
     let notice: String
     let hint: ScanHint
     let slow: Bool
@@ -155,15 +159,23 @@ struct ScanStage<Controls: View>: View {
                             }
                         }
                     }
-                    gate.disabled(checking)
-                    metrics
+                    if !compact {gate.disabled(checking);metrics}
+                    TimelineView(.periodic(from:.now,by:5)) { t in
+                        HStack(spacing:10){
+                            if compact, let last { Text(Entry.label(last)).foregroundStyle(LensPalette.champagne) }
+                            Text("\(samples.filter{t.date.timeIntervalSince($0)<60}.count) scans / min")
+                            Label(quality,systemImage:"wifi")
+                        }.font(.caption.bold().monospacedDigit()).padding(8).background(.black.opacity(0.55),in:Capsule())
+                    }
                     if !warning.isEmpty {
                         Text(warning).font(.caption.bold()).foregroundStyle(.orange).multilineTextAlignment(.center)
                     }
                     PulseLens(locked: checking, outdoor: outdoor)
                         .frame(minHeight: scroll ? 182 : 115, maxHeight: .infinity)
                     status
-                    controls()
+                    if compact {
+                        Button("Quitter le plein écran",systemImage:"arrow.down.right.and.arrow.up.left",action:exitCompact).padding(10).liquid()
+                    } else { controls() }
                     if !compact && !desk.evening {
                         Button(action: manual) {
                             Label("Photo ou saisie manuelle", systemImage: "photo.on.rectangle")

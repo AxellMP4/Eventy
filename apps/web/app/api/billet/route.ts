@@ -53,8 +53,19 @@ export async function POST(request: Request) {
     if (!ticket) return reply({ status: "invalid" }, 404);
     if (compact && ticket.status === "active") return reply(ticket);
     if (ticket.status === "used") {
-      const { stamp, event, style, tint, art, hue } = ticket;
-      return reply({ status: "used", stamp, event, style, tint, art, hue });
+      const { stamp, event, style, tint, art, hue, edition, dedication } =
+        ticket;
+      return reply({
+        status: "used",
+        edition,
+        dedication,
+        stamp,
+        event,
+        style,
+        tint,
+        art,
+        hue,
+      });
     }
     if (ticket.status !== "active") return reply({ status: ticket.status });
     return reply({

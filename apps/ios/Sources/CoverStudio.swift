@@ -80,6 +80,7 @@ private struct CoverImage:View {
 }
 
 struct Landscape: View {
+    @AppStorage("echoMotion") private var motion=1
     let event: Event
     var live = true
     var localSky = false
@@ -100,9 +101,9 @@ struct Landscape: View {
                         Horizon(daylight:daylight,progress:t)
                     }
                 } else { Horizon(daylight:!event.published) }
-                if live && !reduced && phase == .active && event.motion > 0 {
+                if live && !reduced && motion>0 && !EchoMotion.constrained && phase == .active && event.motion > 0 {
                     SkyMotion(effect:event.motion).id(event.motion)
-                    if event.art>=150 && event.cover.isEmpty {
+                    if motion==2 && event.art>=150 && event.cover.isEmpty {
                         EclipseDust(variant:(event.art-150)/6%3).allowsHitTesting(false)
                     }
                 }
