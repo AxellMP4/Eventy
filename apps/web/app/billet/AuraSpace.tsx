@@ -1,4 +1,5 @@
 "use client";
+import { useVisiblePanel } from "./useVisiblePanel";
 import { useEffect, useRef, useState } from "react";
 import "./aura.css";
 type Entry = {
@@ -89,6 +90,7 @@ export default function AuraSpace({
 }: {
   compress: (file: File) => Promise<string>;
 }) {
+  const { panel, visible } = useVisiblePanel();
   const [hub, set] = useState<Hub>(),
     [page, show] = useState(0),
     [kind, choose] = useState("moment"),
@@ -144,10 +146,11 @@ export default function AuraSpace({
   useEffect(() => {
     void refresh();
     const poll = setInterval(() => {
-      if (!document.hidden) void refresh();
+      if (!document.hidden && visible.current) void refresh();
     }, 30000);
     const step = setInterval(() => {
-      if (!document.hidden) tick(clock.current + performance.now() / 1000);
+      if (!document.hidden && visible.current)
+        tick(clock.current + performance.now() / 1000);
     }, 1000);
     const reset = () => {
       version.current++;
@@ -222,7 +225,7 @@ export default function AuraSpace({
       form.reset();
   }
   return (
-    <div className="aura-hub">
+    <div ref={panel} className="aura-hub">
       <div className="ah-title">
         <h2>Mon espace</h2>
         <button

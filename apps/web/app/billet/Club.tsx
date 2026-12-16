@@ -1,4 +1,5 @@
 "use client";
+import { useVisiblePanel } from "./useVisiblePanel";
 import { useEffect, useRef, useState } from "react";
 type Entry = {
   id: string;
@@ -97,6 +98,7 @@ function Reader({
   );
 }
 export default function Club({ ended }: { ended: boolean }) {
+  const { panel, visible } = useVisiblePanel();
   const [meeting, plan] = useState(""),
     [invite, enter] = useState("");
   const [items, update] = useState<Entry[]>([]),
@@ -198,7 +200,7 @@ export default function Club({ ended }: { ended: boolean }) {
     }
     window.addEventListener("hashchange", reset);
     const timer = setInterval(() => {
-      if (!ended) run();
+      if (!ended && (visible.current || alertsOn.current)) void run();
     }, 30000);
     const initial = setTimeout(() => run(), 0);
     return () => {
@@ -212,7 +214,7 @@ export default function Club({ ended }: { ended: boolean }) {
   const songs = group("song").filter((x) => !x.done),
     next = songs.find((x) => x.approved);
   return (
-    <div className="club">
+    <div ref={panel} className="club">
       {group("cue").map((x) => (
         <p key={x.id} role="status" className="spotlight">
           ✦ {x.body}

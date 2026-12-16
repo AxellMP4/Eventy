@@ -67,7 +67,7 @@ export function Live() {
       opt ? 6000 : line?.rank ? 10000 : line?.open ? 45000 : 120000,
     );
     return () => clearInterval(poll);
-  }, [opt, line?.rank]);
+  }, [opt, line?.rank, line?.open]);
   useEffect(() => {
     shine(false);
     if (!opt || !line?.flash) return;

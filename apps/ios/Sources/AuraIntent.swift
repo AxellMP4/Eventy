@@ -1,5 +1,11 @@
 import AppIntents
 
+enum EventyPortal {
+    static let cloudflare = "https://eventy.axellmp4.workers.dev"
+    static let vercel = "https://eventy-aura.vercel.app"
+    static let netlify = "https://eventy-axellmp4.netlify.app"
+}
+
 struct AuraScannerIntent:AppIntent {
     static var title:LocalizedStringResource {"Ouvrir le scanner Eventy"}
     static var openAppWhenRun:Bool {true}

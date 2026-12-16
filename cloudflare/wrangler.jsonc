@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eventy",
+  "main": "vinext/server/fetch-handler",
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "297b4a1592254c27a159d7ac52edf890" }
+  ],
+  "vars": {
+    "DEMO_MODE": "false",
+    "PORTAL_IP_HEADER": "cf-connecting-ip"
+  },
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": [
+      "/*",
+      "!/_next/static/*",
+      "!/*/_next/static/*",
+      "!/assets/*",
+      "!/landscapes/*",
+      "!/sw.js",
+      "!/offline.html",
+      "!/nuit.svg",
+      "!/eagle.svg"
+    ]
+  }
+}

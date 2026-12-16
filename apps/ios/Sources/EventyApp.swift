@@ -366,8 +366,9 @@ private struct PortalSettings: View {
                     Button("Confirmer cette adresse") { confirming = true }
                         .disabled(URL.portal(candidate) == nil || authorizing)
                 }
-                Button("Choisir Aura sur Vercel") { candidate = "https://eventy-aura.vercel.app" }
-                Button("Rétablir Netlify") { candidate = Supabase.portalURL }
+                Button("Choisir Cloudflare") { candidate = EventyPortal.cloudflare }
+                Button("Choisir Aura sur Vercel") { candidate = EventyPortal.vercel }
+                Button("Rétablir Netlify") { candidate = EventyPortal.netlify }
                 Text("Le changement concerne les prochains liens. Les liens déjà envoyés conservent leur adresse.").font(.footnote)
                 if denied { Text("Changement annulé. Adresse inchangée.").foregroundStyle(.orange) }
             }
